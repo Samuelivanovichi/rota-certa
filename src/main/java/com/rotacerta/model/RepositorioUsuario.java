@@ -8,6 +8,7 @@ import java.io.ObjectOutputStream;
 import java.nio.file.Path;
 import java.util.ArrayList;
 
+// Salva e carrega usuarios em arquivo serializado (.ser), no mesmo modelo do projeto da clinica
 public class RepositorioUsuario implements IUsuario {
     private File arquivo;
 
