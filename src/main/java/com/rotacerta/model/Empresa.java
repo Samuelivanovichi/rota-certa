@@ -1,7 +1,7 @@
 package com.rotacerta.model;
 
-// Empresa que cadastra, atribui e acompanha entregas
 public class Empresa extends Usuario {
+    private static final long serialVersionUID = 1L;
     private String endereco;
 
     public Empresa(String id, String nome, String cnpj, String telefone,
@@ -10,11 +10,5 @@ public class Empresa extends Usuario {
         this.endereco = endereco == null ? "" : endereco.trim();
     }
 
-    public String getEndereco() {
-        return endereco;
-    }
-
-    public void setEndereco(String endereco) {
-        this.endereco = endereco == null ? "" : endereco.trim();
-    }
+    public String getEndereco() { return endereco; }
 }

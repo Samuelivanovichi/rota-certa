@@ -1,53 +1,118 @@
 package com.rotacerta.controller;
 
+import com.rotacerta.model.Cliente;
+import com.rotacerta.model.Empresa;
+import com.rotacerta.model.Entregador;
+import com.rotacerta.model.Pedido;
+import com.rotacerta.model.PessoaAutorizada;
+import com.rotacerta.model.StatusPedido;
 import com.rotacerta.model.Usuario;
 
-// Guarda a sessao ativa do usuario logado e os controladores compartilhados entre as telas
+import java.time.LocalDate;
+import java.util.ArrayList;
+
+// Guarda a sessao ativa e carrega os dados iniciais de demonstracao (Vitoria da Conquista - BA)
 public class SessaoSistema {
     private static SessaoSistema instancia;
-
     private ControleUsuario controleUsuario;
     private ControlePedido controlePedido;
     private Usuario usuarioLogado;
 
     private SessaoSistema() {
-        this.controleUsuario = new ControleUsuario();
-        this.controlePedido = new ControlePedido();
-
-        // na primeira execucao carrega automaticamente o cenario de demonstracao
+        controleUsuario = new ControleUsuario();
+        controlePedido = new ControlePedido();
         if (!controleUsuario.existeBaseSalva() || controleUsuario.listarTodos().isEmpty()) {
-            controleUsuario.carregarDadosDemonstracao(controlePedido);
+            restaurarDemonstracao();
         }
     }
 
     public static SessaoSistema getInstance() {
-        if (instancia == null) {
-            instancia = new SessaoSistema();
-        }
+        if (instancia == null) instancia = new SessaoSistema();
         return instancia;
     }
 
-    public ControleUsuario getControleUsuario() {
-        return controleUsuario;
-    }
-
-    public ControlePedido getControlePedido() {
-        return controlePedido;
-    }
-
-    public Usuario getUsuarioLogado() {
-        return usuarioLogado;
-    }
-
-    public void setUsuarioLogado(Usuario usuarioLogado) {
-        this.usuarioLogado = usuarioLogado;
-    }
-
-    public void encerrarSessao() {
-        this.usuarioLogado = null;
-    }
+    public ControleUsuario getControleUsuario() { return controleUsuario; }
+    public ControlePedido getControlePedido() { return controlePedido; }
+    public Usuario getUsuarioLogado() { return usuarioLogado; }
+    public void setUsuarioLogado(Usuario u) { this.usuarioLogado = u; }
+    public void encerrarSessao() { this.usuarioLogado = null; }
 
     public void restaurarDemonstracao() {
-        controleUsuario.carregarDadosDemonstracao(controlePedido);
+        ArrayList<Usuario> usuarios = new ArrayList<>();
+        Empresa vitoria = new Empresa("EMP-1", "Papelaria Vitória", "12.345.678/0001-10",
+                "(77) 3424-1100", "vitoria@rotacerta.com", "123", "Praça Barão do Rio Branco, 85 - Centro");
+        Empresa kalunga = new Empresa("EMP-2", "Papelaria Kalunga", "98.765.432/0001-55",
+                "(77) 3424-2200", "kalunga@rotacerta.com", "123", "Av. Olívia Flores, 2500 - Shopping Boulevard");
+
+        Entregador lucas = new Entregador("ENT-1", "Lucas Oliveira", "111.222.333-44",
+                "(77) 98811-1001", "lucas@rotacerta.com", "123", "Moto CG 160", true);
+        Entregador carla = new Entregador("ENT-2", "Carla Menezes", "222.333.444-55",
+                "(77) 98822-2002", "carla@rotacerta.com", "123", "Fiorino Baú", true);
+        Entregador pedro = new Entregador("ENT-3", "Pedro Santana", "333.444.555-66",
+                "(77) 98833-3003", "pedro@rotacerta.com", "123", "Moto Factor", true);
+
+        Cliente ana = new Cliente("CLI-1", "Ana Paula Souza", "444.555.666-77",
+                "(77) 99101-1111", "ana@email.com", "123", "Av. Olívia Flores, 1240 - Candeias");
+        ana.getPessoasAutorizadas().add(new PessoaAutorizada("AUT-1", "Marcos Souza", "Cônjuge", "555.111.222-33", "(77) 99101-9999"));
+        ana.getPessoasAutorizadas().add(new PessoaAutorizada("AUT-2", "José Carlos", "Porteiro", "RG 09452118", "(77) 3421-4400"));
+
+        Cliente bruno = new Cliente("CLI-2", "Bruno Ferreira", "555.666.777-88",
+                "(77) 99102-2222", "bruno@email.com", "123", "Rua Siqueira Campos, 410 - Recreio");
+        Cliente camila = new Cliente("CLI-3", "Camila Rocha", "666.777.888-99",
+                "(77) 99103-3333", "camila@email.com", "123", "Av. Juracy Magalhães, 880 - Boa Vista");
+        Cliente diego = new Cliente("CLI-4", "Diego Almeida", "777.888.999-00",
+                "(77) 99104-4444", "diego@email.com", "123", "Av. Brumado, 1520 - Brasil");
+
+        usuarios.add(vitoria); usuarios.add(kalunga);
+        usuarios.add(lucas); usuarios.add(carla); usuarios.add(pedro);
+        usuarios.add(ana); usuarios.add(bruno); usuarios.add(camila); usuarios.add(diego);
+        controleUsuario.substituirTodos(usuarios);
+
+        LocalDate hoje = LocalDate.now();
+        ArrayList<Pedido> pedidos = new ArrayList<>();
+
+        Pedido p1 = new Pedido("PED-1", "Kit Escolar Completo", "RC-4821", vitoria.getId(), ana.getId(),
+                lucas.getId(), ana.getEndereco(), hoje, hoje, "14:00 - 18:00", StatusPedido.AGUARDANDO_CONFIRMACAO);
+        p1.registrarHistorico("Pedido cadastrado por Papelaria Vitória (RC-4821).");
+
+        Pedido p2 = new Pedido("PED-2", "2 Caixas de Papel A4", "RC-7392", vitoria.getId(), ana.getId(),
+                lucas.getId(), ana.getEndereco(), hoje.minusDays(1), hoje, "08:00 - 12:00", StatusPedido.EM_ROTA);
+        p2.registrarHistorico("Cliente confirmou presença. Pedido em rota de tentativa.");
+
+        Pedido p3 = new Pedido("PED-3", "Impressora Multifuncional", "RC-5190", vitoria.getId(), bruno.getId(),
+                carla.getId(), bruno.getEndereco(), hoje.minusDays(1), hoje, "14:00 - 18:00", StatusPedido.REAGENDAMENTO_SOLICITADO);
+        p3.setDataSugerida(hoje.plusDays(1));
+        p3.setHorarioSugerido("18:00 - 20:00");
+        p3.setMotivoReagendamento("Aula na UESB à tarde");
+        p3.registrarHistorico("Cliente solicitou reagendamento para amanhã (18:00 - 20:00).");
+
+        Pedido p4 = new Pedido("PED-4", "Cadernos Universitários", "RC-6104", vitoria.getId(), camila.getId(),
+                lucas.getId(), camila.getEndereco(), hoje.minusDays(1), hoje, "14:00 - 18:00", StatusPedido.CONFIRMADO);
+        p4.registrarHistorico("Cliente confirmou disponibilidade.");
+
+        Pedido p5 = new Pedido("PED-5", "Mesa Digitalizadora", "RC-2045", vitoria.getId(), ana.getId(),
+                lucas.getId(), ana.getEndereco(), hoje.minusDays(4), hoje.minusDays(3), "08:00 - 12:00", StatusPedido.ENTREGUE);
+        p5.setRecebidoPor("Marcos Souza (Cônjuge)");
+        p5.registrarHistorico("Entregue com código RC-2045 para Marcos Souza.");
+
+        Pedido p6 = new Pedido("PED-6", "Cadeira de Escritório", "RC-3318", vitoria.getId(), bruno.getId(),
+                carla.getId(), bruno.getEndereco(), hoje.minusDays(5), hoje.minusDays(4), "18:00 - 20:00", StatusPedido.ENTREGUE);
+        p6.setFoiReagendado(true);
+        p6.setRecebidoPor("Bruno Ferreira");
+        p6.registrarHistorico("Reagendado e entregue com código RC-3318.");
+
+        Pedido p7 = new Pedido("PED-7", "Toner Laser Preto", "RC-8820", vitoria.getId(), diego.getId(),
+                pedro.getId(), diego.getEndereco(), hoje.minusDays(3), hoje.minusDays(2), "08:00 - 12:00", StatusPedido.NAO_REALIZADO);
+        p7.getMotivosInsucesso().add("Destinatário ausente");
+        p7.registrarHistorico("Tentativa malsucedida: Destinatário ausente.");
+
+        Pedido p8 = new Pedido("PED-8", "Kit Escritório Kalunga", "RC-1579", kalunga.getId(), diego.getId(),
+                pedro.getId(), diego.getEndereco(), hoje.minusDays(2), hoje.minusDays(1), "14:00 - 18:00", StatusPedido.ENTREGUE);
+        p8.setRecebidoPor("Diego Almeida");
+        p8.registrarHistorico("Entregue com código RC-1579.");
+
+        pedidos.add(p1); pedidos.add(p2); pedidos.add(p3); pedidos.add(p4);
+        pedidos.add(p5); pedidos.add(p6); pedidos.add(p7); pedidos.add(p8);
+        controlePedido.substituirTodos(pedidos);
     }
 }

@@ -1,7 +1,7 @@
 package com.rotacerta.model;
 
-// Entregador responsavel pelas entregas atribuidas pela empresa
 public class Entregador extends Usuario {
+    private static final long serialVersionUID = 1L;
     private String veiculo;
     private boolean disponivel;
 
@@ -12,21 +12,7 @@ public class Entregador extends Usuario {
         this.disponivel = disponivel;
     }
 
-    public String getVeiculo() {
-        return veiculo;
-    }
-
-    public void setVeiculo(String veiculo) {
-        if (veiculo != null && !veiculo.isBlank()) {
-            this.veiculo = veiculo.trim();
-        }
-    }
-
-    public boolean isDisponivel() {
-        return disponivel;
-    }
-
-    public void setDisponivel(boolean disponivel) {
-        this.disponivel = disponivel;
-    }
+    public String getVeiculo() { return veiculo; }
+    public boolean isDisponivel() { return disponivel; }
+    public void setDisponivel(boolean disponivel) { this.disponivel = disponivel; }
 }

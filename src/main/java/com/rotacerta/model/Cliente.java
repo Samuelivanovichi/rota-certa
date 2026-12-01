@@ -2,8 +2,8 @@ package com.rotacerta.model;
 
 import java.util.ArrayList;
 
-// Usuario (Cliente) destinatario das entregas
 public class Cliente extends Usuario {
+    private static final long serialVersionUID = 1L;
     private String endereco;
     private ArrayList<PessoaAutorizada> pessoasAutorizadas = new ArrayList<>();
 
@@ -13,30 +13,7 @@ public class Cliente extends Usuario {
         this.endereco = endereco == null ? "" : endereco.trim();
     }
 
-    public String getEndereco() {
-        return endereco;
-    }
-
-    public void setEndereco(String endereco) {
-        this.endereco = endereco == null ? "" : endereco.trim();
-    }
-
-    public ArrayList<PessoaAutorizada> getPessoasAutorizadas() {
-        return pessoasAutorizadas;
-    }
-
-    public void adicionarPessoaAutorizada(PessoaAutorizada pessoa) {
-        if (pessoa != null) {
-            pessoasAutorizadas.add(pessoa);
-        }
-    }
-
-    public void removerPessoaAutorizada(String pessoaId) {
-        for (int i = 0; i < pessoasAutorizadas.size(); i++) {
-            if (pessoasAutorizadas.get(i).getId().equals(pessoaId)) {
-                pessoasAutorizadas.remove(i);
-                break;
-            }
-        }
-    }
+    public String getEndereco() { return endereco; }
+    public void setEndereco(String endereco) { this.endereco = endereco == null ? "" : endereco.trim(); }
+    public ArrayList<PessoaAutorizada> getPessoasAutorizadas() { return pessoasAutorizadas; }
 }

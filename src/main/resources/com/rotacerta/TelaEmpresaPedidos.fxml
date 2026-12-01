@@ -1,134 +1,77 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.geometry.Insets?>
-<?import javafx.scene.control.Button?>
-<?import javafx.scene.control.ComboBox?>
-<?import javafx.scene.control.DatePicker?>
-<?import javafx.scene.control.Label?>
-<?import javafx.scene.control.TableColumn?>
-<?import javafx.scene.control.TableView?>
-<?import javafx.scene.control.TextField?>
-<?import javafx.scene.layout.BorderPane?>
-<?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.Region?>
-<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
 <?import javafx.scene.text.Font?>
 
-<BorderPane fx:id="raizPane" prefHeight="740.0" prefWidth="1180.0"
+<BorderPane fx:id="raizPane" prefHeight="700.0" prefWidth="1120.0"
             xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.rotacerta.controller.TelaEmpresaPedidosController">
-
     <top>
         <HBox fx:id="barraTopo" alignment="CENTER_LEFT" spacing="10.0">
-            <padding>
-                <Insets bottom="14.0" left="20.0" right="20.0" top="14.0"/>
-            </padding>
+            <padding><Insets top="12" right="18" bottom="12" left="18"/></padding>
             <VBox spacing="2.0">
-                <Label fx:id="lblTituloTopo" text="Rota Certa • Painel da Empresa">
-                    <font>
-                        <Font name="System Bold" size="18.0"/>
-                    </font>
-                </Label>
-                <Label fx:id="lblNomeEmpresa" text="Empresa logada"/>
+                <Label fx:id="lblTituloTopo" text="Rota Certa • Painel da Empresa"><font><Font name="System Bold" size="17.0"/></font></Label>
+                <Label fx:id="lblNomeEmpresa" text="Empresa"/>
             </VBox>
             <Region HBox.hgrow="ALWAYS"/>
             <Button fx:id="btnNavPedidos" text="Pedidos"/>
-            <Button fx:id="btnNavIndicadores" onAction="#handleAbrirIndicadores" text="Painel de Indicadores"/>
-            <Button fx:id="btnGerenciarCadastros" onAction="#handleGerenciarCadastros" text="Clientes e Entregadores"/>
+            <Button fx:id="btnNavIndicadores" onAction="#handleAbrirIndicadores" text="Indicadores"/>
+            <Button fx:id="btnCadastros" onAction="#handleGerenciarCadastros" text="Clientes e Entregadores"/>
             <Button fx:id="btnSair" onAction="#handleSair" text="Sair"/>
         </HBox>
     </top>
 
     <center>
-        <VBox spacing="14.0">
-            <padding>
-                <Insets bottom="16.0" left="20.0" right="20.0" top="14.0"/>
-            </padding>
+        <VBox spacing="12.0">
+            <padding><Insets top="12" right="18" bottom="14" left="18"/></padding>
 
-            <VBox fx:id="cardCadastroPedido" spacing="10.0">
-                <padding>
-                    <Insets bottom="14.0" left="16.0" right="16.0" top="12.0"/>
-                </padding>
-                <Label text="Registrar Novo Pedido (gera código automático e inicia em Aguardando confirmação)">
-                    <font>
-                        <Font name="System Bold" size="14.0"/>
-                    </font>
+            <VBox fx:id="cardCadastro" spacing="8.0">
+                <padding><Insets top="12" right="14" bottom="12" left="14"/></padding>
+                <Label text="Registrar Novo Pedido (status inicial: Aguardando confirmação)">
+                    <font><Font name="System Bold" size="13.0"/></font>
                 </Label>
-
-                <HBox spacing="10.0">
-                    <VBox spacing="3.0" HBox.hgrow="ALWAYS">
-                        <Label text="Descrição da encomenda"/>
-                        <TextField fx:id="txtDescricaoPedido" promptText="Ex: Caixa com material de escritório"/>
-                    </VBox>
-                    <VBox prefWidth="250.0" spacing="3.0">
-                        <Label text="Cliente destinatário"/>
-                        <ComboBox fx:id="cbClientePedido" maxWidth="Infinity" promptText="Selecione o cliente"/>
-                    </VBox>
-                    <VBox prefWidth="230.0" spacing="3.0">
-                        <Label text="Entregador atribuído"/>
-                        <ComboBox fx:id="cbEntregadorPedido" maxWidth="Infinity" promptText="Selecione o entregador"/>
-                    </VBox>
+                <HBox spacing="8.0">
+                    <TextField fx:id="txtDescricao" promptText="Descrição da encomenda" HBox.hgrow="ALWAYS"/>
+                    <ComboBox fx:id="cbCliente" prefWidth="230.0" promptText="Cliente"/>
+                    <ComboBox fx:id="cbEntregador" prefWidth="210.0" promptText="Entregador"/>
                 </HBox>
-
-                <HBox alignment="BOTTOM_LEFT" spacing="10.0">
-                    <VBox spacing="3.0" HBox.hgrow="ALWAYS">
-                        <Label text="Endereço de entrega"/>
-                        <TextField fx:id="txtEnderecoPedido" promptText="Preenchido automaticamente pelo cliente"/>
-                    </VBox>
-                    <VBox prefWidth="150.0" spacing="3.0">
-                        <Label text="Data prevista"/>
-                        <DatePicker fx:id="dpDataPrevista" maxWidth="Infinity"/>
-                    </VBox>
-                    <VBox prefWidth="170.0" spacing="3.0">
-                        <Label text="Horário previsto"/>
-                        <ComboBox fx:id="cbHorarioPrevisto" maxWidth="Infinity"/>
-                    </VBox>
+                <HBox spacing="8.0">
+                    <TextField fx:id="txtEndereco" promptText="Endereço de entrega" HBox.hgrow="ALWAYS"/>
+                    <DatePicker fx:id="dpData" prefWidth="140.0"/>
+                    <ComboBox fx:id="cbHorario" prefWidth="150.0"/>
                     <Button fx:id="btnCadastrarPedido" onAction="#handleCadastrarPedido" text="Cadastrar Pedido"/>
                 </HBox>
             </VBox>
 
-            <VBox fx:id="cardAcompanhamento" spacing="10.0" VBox.vgrow="ALWAYS">
-                <padding>
-                    <Insets bottom="14.0" left="16.0" right="16.0" top="12.0"/>
-                </padding>
-
+            <VBox fx:id="cardLista" spacing="8.0" VBox.vgrow="ALWAYS">
+                <padding><Insets top="12" right="14" bottom="12" left="14"/></padding>
                 <HBox alignment="CENTER_LEFT" spacing="10.0">
-                    <Label text="Acompanhamento de Pedidos">
-                        <font>
-                            <Font name="System Bold" size="14.0"/>
-                        </font>
-                    </Label>
-                    <ComboBox fx:id="cbFiltroStatus" prefWidth="210.0"/>
-                    <TextField fx:id="txtBuscaPedido" prefWidth="250.0"
-                               promptText="Buscar por código, descrição ou cliente..."/>
+                    <Label text="Acompanhamento de Pedidos"><font><Font name="System Bold" size="13.0"/></font></Label>
+                    <ComboBox fx:id="cbFiltroStatus" prefWidth="200.0"/>
+                    <TextField fx:id="txtBusca" prefWidth="230.0" promptText="Buscar código, item ou cliente..."/>
                     <Region HBox.hgrow="ALWAYS"/>
-                    <Label fx:id="lblResumoContagem" text="0 pedidos"/>
+                    <Label fx:id="lblContagem" text="0 pedidos"/>
                 </HBox>
 
                 <TableView fx:id="tabelaPedidos" VBox.vgrow="ALWAYS">
                     <columns>
-                        <TableColumn fx:id="colPedCodigo" prefWidth="95.0" text="Código"/>
-                        <TableColumn fx:id="colPedDescricao" prefWidth="220.0" text="Encomenda"/>
-                        <TableColumn fx:id="colPedCliente" prefWidth="165.0" text="Cliente"/>
-                        <TableColumn fx:id="colPedDataHora" prefWidth="155.0" text="Data / Horário"/>
-                        <TableColumn fx:id="colPedEntregador" prefWidth="145.0" text="Entregador"/>
-                        <TableColumn fx:id="colPedStatus" prefWidth="180.0" text="Status"/>
-                        <TableColumn fx:id="colPedReagendamento" prefWidth="150.0" text="Sugestão / Obs"/>
+                        <TableColumn fx:id="colCod" prefWidth="90.0" text="Código"/>
+                        <TableColumn fx:id="colDesc" prefWidth="210.0" text="Encomenda"/>
+                        <TableColumn fx:id="colCli" prefWidth="155.0" text="Cliente"/>
+                        <TableColumn fx:id="colData" prefWidth="150.0" text="Data / Horário"/>
+                        <TableColumn fx:id="colEnt" prefWidth="140.0" text="Entregador"/>
+                        <TableColumn fx:id="colStatus" prefWidth="175.0" text="Status"/>
+                        <TableColumn fx:id="colObs" prefWidth="150.0" text="Sugestão / Obs"/>
                     </columns>
                 </TableView>
 
-                <HBox fx:id="barraAcoes" alignment="CENTER_LEFT" spacing="10.0">
-                    <Label text="Ações rápidas no pedido selecionado:">
-                        <font>
-                            <Font name="System Bold" size="12.0"/>
-                        </font>
-                    </Label>
-                    <Button fx:id="btnAprovarReagendamento" onAction="#handleAprovarReagendamento"
-                            text="Aprovar / Definir Reagendamento"/>
+                <HBox spacing="8.0">
+                    <Button fx:id="btnAprovarReag" onAction="#handleAprovarReagendamento" text="Aprovar / Definir Reagendamento"/>
                     <Button fx:id="btnEnviarRota" onAction="#handleEnviarRota" text="Enviar para Tentativa"/>
-                    <Button fx:id="btnReatribuirEntregador" onAction="#handleReatribuirEntregador"
-                            text="Reatribuir Entregador"/>
-                    <Button fx:id="btnVerHistorico" onAction="#handleVerHistorico" text="Ver Histórico"/>
+                    <Button fx:id="btnReatribuir" onAction="#handleReatribuir" text="Reatribuir Entregador"/>
+                    <Button onAction="#handleVerHistorico" text="Ver Histórico"/>
                 </HBox>
             </VBox>
         </VBox>

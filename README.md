@@ -1,56 +1,25 @@
 # Rota Certa — Sistema de Gerenciamento e Confirmação de Entregas
 
-Aplicação desktop em **Java 21 + JavaFX 21** (sem CSS externo, apenas componentes JavaFX puros e persistência local em CSV) desenvolvida para a disciplina de **Algoritmos e Programação II (APII)** com foco no cenário de entregas locais em **Vitória da Conquista - BA**.
+Aplicação desktop em **Java 21 + JavaFX 21** (sem CSS externo, apenas componentes JavaFX puros e persistência local em arquivos `.ser`) desenvolvida para a disciplina de **Algoritmos e Programação II (APII)** com foco em entregas locais em **Vitória da Conquista - BA**.
 
-## Proposta e Limites do Projeto
+## Proposta e Limites
+O **Rota Certa** reduz tentativas de entrega sem sucesso por meio da **confirmação antecipada de disponibilidade**, **autorização de terceiros**, **reagendamento** e **validação da entrega por código exclusivo**.
+- **Limites:** o sistema não possui mapas, GPS, rastreamento em tempo real, geração de rotas, compras ou pagamentos.
 
-O **Rota Certa** tem como objetivo reduzir tentativas de entrega malsucedidas por meio da **confirmação antecipada de disponibilidade** do destinatário, **autorização de terceiros**, **reagendamento integrado** e **validação da entrega por código exclusivo**.
+## As 5 Telas Principais
+1. `TelaLoginCadastro.fxml` (Compartilhada): login, recuperação de senha, cadastro com seleção de perfil e acesso rápido demo.
+2. `TelaUsuario.fxml` (Cliente): lembretes, pedidos ativos com código `RC-XXXX`, confirmação de disponibilidade (`Disponível`, `Indisponível`, `Pendente`), reagendamento, CRUD de pessoas autorizadas e histórico.
+3. `TelaEmpresaPedidos.fxml` (Empresa): cadastro de pedidos, filtros por status com badges, aprovação de reagendamentos, envio para tentativa, reatribuição de entregador e gestão de clientes/entregadores.
+4. `TelaEmpresaIndicadores.fxml` (Empresa): dashboard por período com total de pedidos, concluídas vs. não realizadas, reagendados, taxa de sucesso, motivos mais frequentes de insucesso e desempenho por entregador.
+5. `TelaEntregador.fxml` (Entregador): lista de pedidos atribuídos, aviso de disponibilidade do cliente, pessoas autorizadas, validação obrigatória do código e registro de tentativa malsucedida.
 
-- **Limites definidos:** o sistema **não** possui mapas, GPS, rastreamento em tempo real, geração de rotas, compras ou pagamentos.
-
-## Perfis de Usuários e Telas Principais (5 Telas)
-
-| Tela | Arquivo FXML | Perfil | Principais Funcionalidades |
-| --- | --- | --- | --- |
-| 01 | `TelaLoginCadastro.fxml` | Compartilhada | Login por e-mail/senha, recuperação de senha, cadastro com seleção obrigatória de perfil e acesso rápido de demonstração |
-| 02 | `TelaUsuario.fxml` | Usuário (Cliente) | Lembretes/notificações, pedidos ativos com código `RC-XXXX` em destaque, confirmação de disponibilidade (`Disponível`, `Indisponível`, `Pendente`), solicitação de reagendamento, CRUD de pessoas autorizadas e histórico |
-| 03 | `TelaEmpresaPedidos.fxml` | Empresa | Cadastro de novos pedidos com código automático, acompanhamento de todos os 9 status com filtros e badges coloridos, aprovação de reagendamento, reatribuição de entregador, envio para tentativa, histórico e gestão de clientes/entregadores |
-| 04 | `TelaEmpresaIndicadores.fxml` | Empresa | Dashboard com filtro por período (`Todos`, `Hoje`, `7 dias`, `30 dias`), total de pedidos, concluídas vs. não realizadas, reagendados, % de sucesso, motivos mais frequentes de insucesso e desempenho individual por entregador |
-| 05 | `TelaEntregador.fxml` | Entregador | Lista de pedidos atribuídos ordenada por prioridade/data, aviso visual de disponibilidade do cliente, lista completa de pessoas autorizadas, validação obrigatória do código para concluir entrega e registro de tentativa malsucedida com motivo |
-
-## Estrutura do Projeto
-
-```text
-src/
-├── main/
-│   ├── java/com/rotacerta/
-│   │   ├── Launcher.java
-│   │   ├── RotaCertaApplication.java
-│   │   ├── model/         # Entidades, enums, interfaces (IUsuario, IPedido) e repositórios CSV
-│   │   ├── controller/    # ControleUsuario, ControlePedido, SessaoSistema, exceções próprias e 5 controllers
-│   │   └── util/          # EstiloUi (JavaFX puro sem CSS) e MaskUtil
-│   └── resources/com/rotacerta/
-│       ├── TelaLoginCadastro.fxml
-│       ├── TelaUsuario.fxml
-│       ├── TelaEmpresaPedidos.fxml
-│       ├── TelaEmpresaIndicadores.fxml
-│       └── TelaEntregador.fxml
-└── test/java/com/rotacerta/controller/
-    └── SistemaEntregasTest.java
-```
-
-## Contas Prontas de Demonstração (senha padrão: `123`)
-
-- **Usuário (Cliente):** `ana@email.com` (também `bruno@email.com`, `camila@email.com`, `diego@email.com`)
-- **Empresa:** `vitoria@rotacerta.com` (Papelaria Vitória) e `kalunga@rotacerta.com` (Papelaria Kalunga)
-- **Entregador:** `lucas@rotacerta.com` (também `carla@rotacerta.com`, `pedro@rotacerta.com`)
+## Contas Demo (senha: `123`)
+- **Cliente:** `ana@email.com` (`bruno@email.com`, `camila@email.com`, `diego@email.com`)
+- **Empresa:** `vitoria@rotacerta.com` e `kalunga@rotacerta.com`
+- **Entregador:** `lucas@rotacerta.com` (`carla@rotacerta.com`, `pedro@rotacerta.com`)
 
 ## Como Executar
-
 ```bash
-# Rodar os testes automatizados
 mvn clean test
-
-# Executar a aplicação JavaFX
 mvn javafx:run
 ```

@@ -13,16 +13,7 @@ public enum StatusPedido {
 
     private String descricao;
 
-    StatusPedido(String descricao) {
-        this.descricao = descricao;
-    }
-
-    public String getDescricao() {
-        return descricao;
-    }
-
-    @Override
-    public String toString() {
-        return descricao;
-    }
+    StatusPedido(String descricao) { this.descricao = descricao; }
+    public String getDescricao() { return descricao; }
+    @Override public String toString() { return descricao; }
 }
