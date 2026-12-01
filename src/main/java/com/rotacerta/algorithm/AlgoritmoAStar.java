@@ -1,45 +1,33 @@
 package com.rotacerta.algorithm;
 
+import com.rotacerta.exception.RotaException;
 import com.rotacerta.model.Aresta;
 import com.rotacerta.model.PontoMapa;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.PriorityQueue;
-import java.util.Set;
 
-/**
- * Implementação do algoritmo A* para encontrar o menor caminho pelas ruas do grafo.
- * Usa f(n) = g(n) + h(n), onde g(n) é a distância real percorrida até o ponto n
- * e h(n) é a distância de Haversine até o destino (nunca superestima a distância real,
- * pois o peso das vias usa fator 1.18).
- */
+// Algoritmo A* simples usando ArrayList para achar o menor caminho entre dois pontos do mapa
 public class AlgoritmoAStar {
 
-    private final GrafoConquista grafo;
+    private GrafoConquista grafo;
 
     public AlgoritmoAStar(GrafoConquista grafo) {
         if (grafo == null) {
-            throw new IllegalArgumentException("Grafo não pode ser nulo.");
+            throw new IllegalArgumentException("Grafo nao pode ser nulo.");
         }
         this.grafo = grafo;
     }
 
     public static class ResultadoCaminho {
-        private final List<PontoMapa> nos;
-        private final double distanciaKm;
+        private ArrayList<PontoMapa> nos;
+        private double distanciaKm;
 
-        public ResultadoCaminho(List<PontoMapa> nos, double distanciaKm) {
+        public ResultadoCaminho(ArrayList<PontoMapa> nos, double distanciaKm) {
             this.nos = new ArrayList<>(nos);
             this.distanciaKm = distanciaKm;
         }
 
-        public List<PontoMapa> getNos() {
+        public ArrayList<PontoMapa> getNos() {
             return nos;
         }
 
@@ -48,97 +36,105 @@ public class AlgoritmoAStar {
         }
     }
 
-    private static class NoFila {
-        final int pontoId;
-        final double fScore;
+    private static class NoCaminho {
+        PontoMapa ponto;
+        double custoG;
+        double custoTotalF;
+        NoCaminho anterior;
 
-        NoFila(int pontoId, double fScore) {
-            this.pontoId = pontoId;
-            this.fScore = fScore;
+        NoCaminho(PontoMapa ponto, double custoG, double custoTotalF, NoCaminho anterior) {
+            this.ponto = ponto;
+            this.custoG = custoG;
+            this.custoTotalF = custoTotalF;
+            this.anterior = anterior;
         }
     }
 
     public ResultadoCaminho calcularMenorCaminho(PontoMapa origem, PontoMapa destino) {
         if (origem == null || destino == null) {
-            throw new IllegalArgumentException("Origem e destino são obrigatórios.");
+            throw new IllegalArgumentException("Origem e destino sao obrigatorios.");
         }
         return calcularMenorCaminho(origem.getId(), destino.getId());
     }
 
-    // Complexidade de pior caso O((V + E) log V) usando PriorityQueue
     public ResultadoCaminho calcularMenorCaminho(int origemId, int destinoId) {
         PontoMapa origem = grafo.getPontoObrigatorio(origemId);
         PontoMapa destino = grafo.getPontoObrigatorio(destinoId);
 
         if (origemId == destinoId) {
-            List<PontoMapa> unico = new ArrayList<>();
+            ArrayList<PontoMapa> unico = new ArrayList<>();
             unico.add(origem);
             return new ResultadoCaminho(unico, 0.0);
         }
 
-        PriorityQueue<NoFila> abertos = new PriorityQueue<>(new Comparator<NoFila>() {
-            @Override
-            public int compare(NoFila a, NoFila b) {
-                int cmp = Double.compare(a.fScore, b.fScore);
-                return cmp != 0 ? cmp : Integer.compare(a.pontoId, b.pontoId);
-            }
-        });
+        int tamanho = grafo.getMaiorId() + 1;
+        boolean[] visitados = new boolean[tamanho];
+        double[] menorCusto = new double[tamanho];
+        for (int i = 0; i < tamanho; i++) {
+            menorCusto[i] = Double.MAX_VALUE;
+        }
 
-        Map<Integer, Double> gScore = new HashMap<>();
-        Map<Integer, Integer> anterior = new HashMap<>();
-        Set<Integer> fechados = new HashSet<>();
-
-        gScore.put(origemId, 0.0);
-        double hInicial = GrafoConquista.calcularHaversineKm(origem, destino);
-        abertos.add(new NoFila(origemId, hInicial));
+        ArrayList<NoCaminho> abertos = new ArrayList<>();
+        menorCusto[origemId] = 0.0;
+        double distanciaInicial = GrafoConquista.calcularHaversineKm(origem, destino);
+        abertos.add(new NoCaminho(origem, 0.0, distanciaInicial, null));
 
         while (!abertos.isEmpty()) {
-            NoFila atual = abertos.poll();
-            int atualId = atual.pontoId;
+            // Procura na lista qual caminho tem o menor f(n) = g(n) + h(n)
+            int melhorPos = 0;
+            for (int i = 1; i < abertos.size(); i++) {
+                if (abertos.get(i).custoTotalF < abertos.get(melhorPos).custoTotalF) {
+                    melhorPos = i;
+                }
+            }
 
-            if (fechados.contains(atualId)) {
+            NoCaminho atual = abertos.remove(melhorPos);
+            int atualId = atual.ponto.getId();
+
+            if (visitados[atualId]) {
                 continue;
             }
-            fechados.add(atualId);
+            visitados[atualId] = true;
 
+            // Quando chega no destino, volta pelos ponteiros "anterior" para montar a rota
             if (atualId == destinoId) {
-                List<PontoMapa> caminho = montarCaminho(anterior, destinoId);
-                return new ResultadoCaminho(caminho, gScore.get(destinoId));
+                ArrayList<PontoMapa> caminho = montarCaminho(atual);
+                return new ResultadoCaminho(caminho, atual.custoG);
             }
 
-            double gAtual = gScore.get(atualId);
-            for (Aresta aresta : grafo.getAdjacencias(atualId)) {
-                int vizinhoId = aresta.getDestinoId();
-                if (fechados.contains(vizinhoId)) {
+            for (Aresta rua : atual.ponto.getRuas()) {
+                PontoMapa vizinho = rua.getDestino();
+                int vizinhoId = vizinho.getId();
+
+                if (visitados[vizinhoId]) {
                     continue;
                 }
 
-                double novoG = gAtual + aresta.getDistanciaKm();
-                double melhorG = gScore.getOrDefault(vizinhoId, Double.POSITIVE_INFINITY);
-
-                if (novoG < melhorG) {
-                    anterior.put(vizinhoId, atualId);
-                    gScore.put(vizinhoId, novoG);
-
-                    PontoMapa pontoVizinho = grafo.getPontoObrigatorio(vizinhoId);
-                    double heuristica = GrafoConquista.calcularHaversineKm(pontoVizinho, destino);
-                    abertos.add(new NoFila(vizinhoId, novoG + heuristica));
+                double novoCustoG = atual.custoG + rua.getDistanciaKm();
+                if (novoCustoG < menorCusto[vizinhoId]) {
+                    menorCusto[vizinhoId] = novoCustoG;
+                    double heuristica = GrafoConquista.calcularHaversineKm(vizinho, destino);
+                    abertos.add(new NoCaminho(vizinho, novoCustoG, novoCustoG + heuristica, atual));
                 }
             }
         }
 
-        throw new IllegalStateException(
-                "Não foi possível encontrar caminho de " + origem.getNome() + " até " + destino.getNome());
+        throw new RotaException("Nao foi possivel encontrar caminho de "
+                + origem.getNome() + " ate " + destino.getNome());
     }
 
-    private List<PontoMapa> montarCaminho(Map<Integer, Integer> anterior, int destinoId) {
-        List<PontoMapa> caminho = new ArrayList<>();
-        Integer cursor = destinoId;
+    private ArrayList<PontoMapa> montarCaminho(NoCaminho destino) {
+        ArrayList<PontoMapa> caminhoInvertido = new ArrayList<>();
+        NoCaminho cursor = destino;
         while (cursor != null) {
-            caminho.add(grafo.getPontoObrigatorio(cursor));
-            cursor = anterior.get(cursor);
+            caminhoInvertido.add(cursor.ponto);
+            cursor = cursor.anterior;
         }
-        Collections.reverse(caminho);
-        return caminho;
+
+        ArrayList<PontoMapa> caminhoCorreto = new ArrayList<>();
+        for (int i = caminhoInvertido.size() - 1; i >= 0; i--) {
+            caminhoCorreto.add(caminhoInvertido.get(i));
+        }
+        return caminhoCorreto;
     }
 }

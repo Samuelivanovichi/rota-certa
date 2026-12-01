@@ -1,15 +1,12 @@
 package com.rotacerta.model;
 
-/**
- * Perfis de acesso disponíveis no sistema Rota Certa.
- * Cada perfil define as permissões, telas e fluxos apresentados na interface.
- */
+// Tipos de usuario do sistema
 public enum PerfilUsuario {
     EMPRESA("Empresa"),
     CLIENTE("Cliente"),
     ENTREGADOR("Entregador");
 
-    private final String descricao;
+    private String descricao;
 
     PerfilUsuario(String descricao) {
         this.descricao = descricao;

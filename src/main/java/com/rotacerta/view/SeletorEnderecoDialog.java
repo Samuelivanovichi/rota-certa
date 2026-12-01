@@ -20,19 +20,15 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Optional;
 
-/**
- * Janela simples para buscar um ponto no mapa por nome, bairro ou CEP.
- */
-public final class SeletorEnderecoDialog {
+// Janela para buscar um ponto no mapa por nome, bairro ou CEP
+public class SeletorEnderecoDialog {
 
     private SeletorEnderecoDialog() {
     }
 
-    public static Optional<PontoMapa> exibir(String titulo, PontoMapa pontoInicial) {
+    public static PontoMapa exibir(String titulo, PontoMapa pontoInicial) {
         Dialog<PontoMapa> dialog = new Dialog<>();
         dialog.setTitle(titulo);
         dialog.setHeaderText("Escolha na lista (nome, bairro ou CEP) ou clique diretamente no mapa:");
@@ -41,7 +37,7 @@ public final class SeletorEnderecoDialog {
         ButtonType btnCancelar = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
         dialog.getDialogPane().getButtonTypes().addAll(btnConfirmar, btnCancelar);
 
-        final PontoMapa[] selecionado = new PontoMapa[]{
+        PontoMapa[] selecionado = new PontoMapa[]{
                 pontoInicial != null ? pontoInicial : MapaConquistaData.getPontosPrincipais().get(0)
         };
 
@@ -63,7 +59,7 @@ public final class SeletorEnderecoDialog {
         painelLista.setPrefWidth(330);
 
         MapaCanvasRenderer mapa = new MapaCanvasRenderer();
-        mapa.configurarDados(MapaConquistaData.getGrafo(), null, new ArrayList<>(), new HashMap<>(), new HashMap<>());
+        mapa.configurarDados(MapaConquistaData.getGrafo(), null, new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
         mapa.setPontoSelecionadoNoMapa(selecionado[0]);
 
         Pane containerMapa = new Pane();
@@ -100,7 +96,7 @@ public final class SeletorEnderecoDialog {
         HBox.setHgrow(painelMapa, Priority.ALWAYS);
 
         txtBusca.textProperty().addListener((obs, o, termo) -> {
-            List<PontoMapa> filtrados = MapaConquistaData.buscarPontos(termo);
+            ArrayList<PontoMapa> filtrados = MapaConquistaData.buscarPontos(termo);
             listaPontos.getItems().setAll(filtrados);
             lblContador.setText(filtrados.size() + " pontos encontrados");
         });
@@ -113,7 +109,7 @@ public final class SeletorEnderecoDialog {
             }
         });
 
-        mapa.setOnPontoClicado(clicado -> {
+        mapa.setCliqueMapaListener(clicado -> {
             selecionado[0] = clicado;
             listaPontos.getSelectionModel().select(clicado);
             lblPontoAtual.setText("Selecionado no mapa: " + clicado.toString());
@@ -125,6 +121,8 @@ public final class SeletorEnderecoDialog {
 
         dialog.getDialogPane().setContent(root);
         dialog.setResultConverter(bt -> bt == btnConfirmar ? selecionado[0] : null);
-        return dialog.showAndWait();
+
+        Optional<PontoMapa> resposta = dialog.showAndWait();
+        return resposta.orElse(null);
     }
 }

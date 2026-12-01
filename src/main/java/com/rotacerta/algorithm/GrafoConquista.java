@@ -1,72 +1,67 @@
 package com.rotacerta.algorithm;
 
+import com.rotacerta.exception.RotaException;
 import com.rotacerta.model.Aresta;
 import com.rotacerta.model.PontoMapa;
 
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Queue;
-import java.util.Set;
 
-/**
- * Grafo das ruas de Vitória da Conquista usando lista de adjacência.
- * Cada ponto tem uma lista com as ruas que saem dele para os pontos vizinhos.
- */
+// Grafo com as ruas de Vitoria da Conquista guardado em ArrayList
 public class GrafoConquista {
 
     private static final double RAIO_TERRA_KM = 6371.0;
-    // Fator para aproximar curvas e retornos em cima da distância em linha reta
+    // Multiplicador para simular curvas e retornos sobre a distancia em linha reta
     public static final double FATOR_VIARIO = 1.18;
 
-    private final Map<Integer, PontoMapa> pontos = new LinkedHashMap<>();
-    private final Map<Integer, List<Aresta>> adjacencias = new LinkedHashMap<>();
+    private ArrayList<PontoMapa> pontos = new ArrayList<>();
+    // Vetor auxiliar para achar rapidamente um ponto pelo id sem precisar varrer a lista toda vez
+    private PontoMapa[] indiceRapido = new PontoMapa[20000];
+    private int maiorId = 0;
 
     public void adicionarPonto(PontoMapa ponto) {
         if (ponto == null) {
-            throw new IllegalArgumentException("O ponto do mapa não pode ser nulo.");
+            throw new IllegalArgumentException("O ponto nao pode ser nulo.");
         }
-        pontos.put(ponto.getId(), ponto);
-        if (!adjacencias.containsKey(ponto.getId())) {
-            adjacencias.put(ponto.getId(), new ArrayList<>());
+
+        PontoMapa existente = getPonto(ponto.getId());
+        if (existente != null) {
+            existente.setNome(ponto.getNome());
+            existente.setBairro(ponto.getBairro());
+            existente.setCep(ponto.getCep());
+            return;
+        }
+
+        pontos.add(ponto);
+        if (ponto.getId() >= 0 && ponto.getId() < indiceRapido.length) {
+            indiceRapido[ponto.getId()] = ponto;
+        }
+        if (ponto.getId() > maiorId) {
+            maiorId = ponto.getId();
         }
     }
 
     public void adicionarArestaBidirecional(int idOrigem, int idDestino, String nomeVia) {
-        PontoMapa origem = pontos.get(idOrigem);
-        PontoMapa destino = pontos.get(idDestino);
-        if (origem == null || destino == null) {
-            throw new IllegalArgumentException("Pontos não existem no grafo: " + idOrigem + " e " + idDestino);
-        }
+        PontoMapa origem = getPontoObrigatorio(idOrigem);
+        PontoMapa destino = getPontoObrigatorio(idDestino);
         double distancia = calcularHaversineKm(origem, destino) * FATOR_VIARIO;
         double[] linha = {origem.getLat(), origem.getLon(), destino.getLat(), destino.getLon()};
         adicionarArestaBidirecional(idOrigem, idDestino, distancia, nomeVia, 3, linha);
     }
 
-    public void adicionarArestaBidirecional(
-            int idOrigem,
-            int idDestino,
-            double distanciaViariaKm,
-            String nomeVia,
-            int nivelVia,
-            double[] geometriaIda) {
-        if (!pontos.containsKey(idOrigem) || !pontos.containsKey(idDestino)) {
-            throw new IllegalArgumentException("Pontos não existem no grafo: " + idOrigem + " e " + idDestino);
-        }
+    public void adicionarArestaBidirecional(int idOrigem, int idDestino, double distanciaViariaKm,
+                                            String nomeVia, int nivelVia, double[] geometriaIda) {
+        PontoMapa origem = getPontoObrigatorio(idOrigem);
+        PontoMapa destino = getPontoObrigatorio(idDestino);
+
         double[] ida = geometriaIda == null ? new double[0] : geometriaIda;
         double[] volta = inverterGeometria(ida);
 
-        adjacencias.get(idOrigem).add(new Aresta(idDestino, distanciaViariaKm, nomeVia, nivelVia, ida));
-        adjacencias.get(idDestino).add(new Aresta(idOrigem, distanciaViariaKm, nomeVia, nivelVia, volta));
+        // Como as ruas funcionam nos dois sentidos no nosso grafo, adiciona ida e volta
+        origem.adicionarRua(new Aresta(destino, distanciaViariaKm, nomeVia, nivelVia, ida));
+        destino.adicionarRua(new Aresta(origem, distanciaViariaKm, nomeVia, nivelVia, volta));
     }
 
-    private static double[] inverterGeometria(double[] geom) {
+    private double[] inverterGeometria(double[] geom) {
         if (geom.length < 2) {
             return geom;
         }
@@ -79,7 +74,7 @@ public class GrafoConquista {
         return invertida;
     }
 
-    // Fórmula de Haversine para distância em km entre duas coordenadas (lat, lon)
+    // Formula de Haversine para calcular a distancia em km entre dois pontos
     public static double calcularHaversineKm(PontoMapa a, PontoMapa b) {
         double dLat = Math.toRadians(b.getLat() - a.getLat());
         double dLon = Math.toRadians(b.getLon() - a.getLon());
@@ -92,31 +87,43 @@ public class GrafoConquista {
         return RAIO_TERRA_KM * c;
     }
 
-    public Optional<PontoMapa> getPonto(int id) {
-        return Optional.ofNullable(pontos.get(id));
+    public PontoMapa getPonto(int id) {
+        if (id >= 0 && id < indiceRapido.length) {
+            return indiceRapido[id];
+        }
+        for (PontoMapa p : pontos) {
+            if (p.getId() == id) {
+                return p;
+            }
+        }
+        return null;
     }
 
     public PontoMapa getPontoObrigatorio(int id) {
-        PontoMapa p = pontos.get(id);
+        PontoMapa p = getPonto(id);
         if (p == null) {
-            throw new IllegalArgumentException("Ponto não encontrado: " + id);
+            throw new RotaException("Ponto nao encontrado no mapa: " + id);
         }
         return p;
     }
 
-    public Collection<PontoMapa> getPontos() {
-        return new ArrayList<>(pontos.values());
+    public ArrayList<PontoMapa> getPontos() {
+        return new ArrayList<>(pontos);
     }
 
-    public List<Aresta> getAdjacencias(int pontoId) {
-        List<Aresta> lista = adjacencias.get(pontoId);
-        if (lista == null) {
+    public int getMaiorId() {
+        return maiorId;
+    }
+
+    public ArrayList<Aresta> getAdjacencias(int pontoId) {
+        PontoMapa p = getPonto(pontoId);
+        if (p == null) {
             return new ArrayList<>();
         }
-        return new ArrayList<>(lista);
+        return new ArrayList<>(p.getRuas());
     }
 
-    public Optional<Aresta> buscarMenorArestaEntre(int origemId, int destinoId) {
+    public Aresta buscarMenorArestaEntre(int origemId, int destinoId) {
         Aresta melhor = null;
         for (Aresta a : getAdjacencias(origemId)) {
             if (a.getDestinoId() == destinoId) {
@@ -125,37 +132,38 @@ public class GrafoConquista {
                 }
             }
         }
-        return Optional.ofNullable(melhor);
-    }
-
-    public Map<Integer, List<Aresta>> getMapaAdjacencias() {
-        return adjacencias;
+        return melhor;
     }
 
     public int getQuantidadePontos() {
         return pontos.size();
     }
 
-    // Usa BFS simples para confirmar que dá para chegar em qualquer ponto do mapa a partir de outro
+    // Busca em largura (BFS) usando ArrayList para conferir se todos os pontos estao conectados
     public boolean isConexo() {
         if (pontos.isEmpty()) {
             return true;
         }
-        Integer primeiro = pontos.keySet().iterator().next();
-        Set<Integer> visitados = new LinkedHashSet<>();
-        Queue<Integer> fila = new LinkedList<>();
-        visitados.add(primeiro);
+        boolean[] visitados = new boolean[maiorId + 1];
+        ArrayList<PontoMapa> fila = new ArrayList<>();
+
+        PontoMapa primeiro = pontos.get(0);
+        visitados[primeiro.getId()] = true;
         fila.add(primeiro);
 
-        while (!fila.isEmpty()) {
-            int atual = fila.poll();
-            for (Aresta a : getAdjacencias(atual)) {
-                if (!visitados.contains(a.getDestinoId())) {
-                    visitados.add(a.getDestinoId());
-                    fila.add(a.getDestinoId());
+        int indice = 0;
+        while (indice < fila.size()) {
+            PontoMapa atual = fila.get(indice);
+            indice++;
+
+            for (Aresta rua : atual.getRuas()) {
+                PontoMapa vizinho = rua.getDestino();
+                if (!visitados[vizinho.getId()]) {
+                    visitados[vizinho.getId()] = true;
+                    fila.add(vizinho);
                 }
             }
         }
-        return visitados.size() == pontos.size();
+        return fila.size() == pontos.size();
     }
 }

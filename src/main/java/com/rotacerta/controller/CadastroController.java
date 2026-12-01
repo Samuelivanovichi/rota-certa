@@ -1,5 +1,7 @@
 package com.rotacerta.controller;
 
+import com.rotacerta.exception.CadastroDuplicadoException;
+import com.rotacerta.exception.UsuarioNaoEncontradoException;
 import com.rotacerta.model.Cliente;
 import com.rotacerta.model.Empresa;
 import com.rotacerta.model.Encomenda;
@@ -37,13 +39,9 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
 import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
-/**
- * Controller da tela de pedidos e clientes vinculados à empresa logada.
- */
+// Tela de pedidos e clientes vinculados da empresa logada
 public class CadastroController {
 
     private static final String FILTRO_TODOS = "Todos os Status";
@@ -76,13 +74,15 @@ public class CadastroController {
     @FXML private TableColumn<Encomenda, StatusEntrega> colStatus;
     @FXML private TableColumn<Encomenda, Void> colAcoes;
 
-    private final SessaoService sessaoService = SessaoService.getInstance();
+    private SessaoService sessaoService = SessaoService.getInstance();
     private Empresa empresaLogada;
 
     @FXML
     public void initialize() {
-        empresaLogada = sessaoService.getEmpresaLogada()
-                .orElseThrow(() -> new IllegalStateException("Tela de pedidos exige perfil EMPRESA."));
+        empresaLogada = sessaoService.getEmpresaLogada();
+        if (empresaLogada == null) {
+            throw new IllegalStateException("Tela de pedidos exige perfil EMPRESA.");
+        }
 
         aplicarEstilos();
 
@@ -127,7 +127,7 @@ public class CadastroController {
     }
 
     private void recarregarClientesDaEmpresa(Cliente selecionar) {
-        List<Cliente> clientesDaEmpresa = sessaoService.getUsuarioService()
+        ArrayList<Cliente> clientesDaEmpresa = sessaoService.getUsuarioService()
                 .listarClientesDaEmpresa(empresaLogada.getId());
 
         lblQtdClientesEmpresa.setText(clientesDaEmpresa.size()
@@ -168,18 +168,16 @@ public class CadastroController {
     }
 
     private void configurarTabela() {
-        Map<String, Cliente> clientesPorId = sessaoService.getUsuarioService().getMapaClientesPorId();
-
         colCodigo.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getCodigoEntrega()));
         colNome.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getNome()));
 
         colCliente.setCellValueFactory(data -> {
-            Cliente cli = clientesPorId.get(data.getValue().getClienteId());
+            Cliente cli = sessaoService.getUsuarioService().buscarClientePorId(data.getValue().getClienteId());
             return new SimpleStringProperty(cli != null ? cli.getNome() : "Cliente removido");
         });
 
         colBairro.setCellValueFactory(data -> {
-            Cliente cli = clientesPorId.get(data.getValue().getClienteId());
+            Cliente cli = sessaoService.getUsuarioService().buscarClientePorId(data.getValue().getClienteId());
             return new SimpleStringProperty(cli != null ? cli.getPontoEndereco().toString() : "—");
         });
 
@@ -189,8 +187,8 @@ public class CadastroController {
             if (entId == null) {
                 return new SimpleStringProperty(enc.isPublicadaNoRotaCerta() ? "Mural Rota Certa" : "—");
             }
-            Optional<Entregador> optEnt = sessaoService.getUsuarioService().buscarEntregadorPorId(entId);
-            String nomeEnt = optEnt.isPresent() ? optEnt.get().getNome() : entId;
+            Entregador ent = sessaoService.getUsuarioService().buscarEntregadorPorId(entId);
+            String nomeEnt = ent != null ? ent.getNome() : entId;
             return new SimpleStringProperty(nomeEnt);
         });
 
@@ -210,7 +208,7 @@ public class CadastroController {
         });
 
         colAcoes.setCellFactory(col -> new TableCell<>() {
-            private final Button btnExcluir = new Button("Excluir");
+            private Button btnExcluir = new Button("Excluir");
 
             {
                 EstiloUi.aplicarBotaoPerigo(btnExcluir);
@@ -245,10 +243,10 @@ public class CadastroController {
     }
 
     private void atualizarTabela() {
-        List<Encomenda> todas = sessaoService.getEncomendaService().listarPorEmpresa(empresaLogada.getId());
+        ArrayList<Encomenda> todas = sessaoService.getEncomendaService().listarPorEmpresa(empresaLogada.getId());
         String filtro = cmbFiltroStatus.getValue();
 
-        List<Encomenda> filtradas = new ArrayList<>();
+        ArrayList<Encomenda> filtradas = new ArrayList<>();
         int confirmadas = 0;
         int aguardando = 0;
         int emRota = 0;
@@ -291,7 +289,7 @@ public class CadastroController {
                     "Cliente " + vinculado.getNome() + " (" + vinculado.getCodigoVinculo()
                             + ") adicionado a " + empresaLogada.getNome() + ".",
                     MainController.TipoToast.SUCESSO);
-        } catch (IllegalArgumentException ex) {
+        } catch (UsuarioNaoEncontradoException | CadastroDuplicadoException | IllegalArgumentException ex) {
             MainController.notificar(ex.getMessage(), MainController.TipoToast.ERRO);
             EstiloUi.mostrarAlerta(Alert.AlertType.WARNING, "Vínculo de Cliente", ex.getMessage());
         }
@@ -328,14 +326,13 @@ public class CadastroController {
         EstiloUi.aplicarBotaoSecundario(btnMapa);
         btnMapa.setMinWidth(Button.USE_PREF_SIZE);
         btnMapa.setOnAction(ev -> {
-            Optional<PontoMapa> escolha = SeletorEnderecoDialog.exibir(
+            PontoMapa escolha = SeletorEnderecoDialog.exibir(
                     "Selecionar Endereço do Cliente", cmbPonto.getValue());
-            if (escolha.isPresent()) {
-                PontoMapa p = escolha.get();
-                if (!cmbPonto.getItems().contains(p)) {
-                    cmbPonto.getItems().add(0, p);
+            if (escolha != null) {
+                if (!cmbPonto.getItems().contains(escolha)) {
+                    cmbPonto.getItems().add(0, escolha);
                 }
-                cmbPonto.setValue(p);
+                cmbPonto.setValue(escolha);
             }
         });
 
@@ -381,7 +378,7 @@ public class CadastroController {
                         cmbPonto.getValue(),
                         empresaLogada.getId());
                 dialog.setResult(criado);
-            } catch (IllegalArgumentException ex) {
+            } catch (CadastroDuplicadoException | IllegalArgumentException ex) {
                 lblErro.setText(ex.getMessage());
                 event.consume();
             }
@@ -428,10 +425,7 @@ public class CadastroController {
         }
 
         Encomenda criada = sessaoService.getEncomendaService().cadastrarEncomenda(
-                nome,
-                codigo,
-                empresaLogada.getId(),
-                cliente.getId());
+                nome, codigo, empresaLogada.getId(), cliente.getId());
 
         txtNomeEncomenda.clear();
         txtCodigoEntrega.setText(Encomenda.gerarCodigoPadrao());

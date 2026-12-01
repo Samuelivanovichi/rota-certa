@@ -13,10 +13,7 @@ import com.rotacerta.service.MapaConquistaData;
 import com.rotacerta.view.PaletaCoresRota;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.ArrayList;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -25,22 +22,21 @@ class GrafoEAlgoritmosTest {
     @Test
     void grafoDeVitoriaDaConquistaDeveConterMalhaRealEnderecosECep() {
         GrafoConquista grafo = MapaConquistaData.getGrafo();
-        assertTrue(grafo.getQuantidadePontos() > 5000, "Malha real OSM deve conter milhares de nós viários");
-        assertTrue(grafo.isConexo(), "Grafo viário completo deve ser 100% conexo");
+        assertTrue(grafo.getQuantidadePontos() > 5000, "Malha real deve conter milhares de nos");
+        assertTrue(grafo.isConexo(), "Grafo viario completo deve ser 100% conexo");
         assertFalse(MapaConquistaData.getAreasMapa().isEmpty(), "Deve conter parques e Lagoa das Bateias");
+
         int qtdPontosSelecao = MapaConquistaData.getPontosOrdenados().size();
-        assertTrue(qtdPontosSelecao >= 140 && qtdPontosSelecao <= 210,
-                "Deve oferecer boa quantidade de pontos bem distribuídos para entregas certinhas (atual: " + qtdPontosSelecao + ")");
-        assertEquals(5, PaletaCoresRota.CORES.size(), "Deve oferecer exatamente 5 cores para entregadores");
+        assertTrue(qtdPontosSelecao >= 34 && qtdPontosSelecao <= 55,
+                "Deve ter menos pontos na tela para nao poluir o mapa (atual: " + qtdPontosSelecao + ")");
+        assertEquals(5, PaletaCoresRota.CORES.size(), "Deve oferecer exatamente 5 cores");
 
         for (PontoMapa p : grafo.getPontos()) {
-            assertTrue(p.getLat() >= -14.905 && p.getLat() <= -14.815,
-                    "Latitude fora do intervalo em " + p.getNome() + ": " + p.getLat());
-            assertTrue(p.getLon() >= -40.895 && p.getLon() <= -40.795,
-                    "Longitude fora do intervalo em " + p.getNome() + ": " + p.getLon());
+            assertTrue(p.getLat() >= -14.905 && p.getLat() <= -14.815);
+            assertTrue(p.getLon() >= -40.895 && p.getLon() <= -40.795);
         }
 
-        List<String> nomesObrigatorios = List.of(
+        String[] nomesObrigatorios = {
                 "Centro (Praça Tancredo Neves)", "Av. Olívia Flores", "Boulevard Shopping",
                 "UESB", "Candeias", "Recreio", "Av. Bartolomeu de Gusmão",
                 "Av. Juracy Magalhães", "Shopping Conquista Sul", "Felícia", "Boa Vista",
@@ -49,13 +45,15 @@ class GrafoEAlgoritmosTest {
                 "Jurema", "Lagoa das Bateias", "Av. Integração (BR-116)", "Zabelê",
                 "Miro Cairo", "Campinhos", "Universidade", "Espírito Santo",
                 "São Vicente", "Cruzeiro", "Pedrinhas"
-        );
-        Set<String> nomesNoGrafo = MapaConquistaData.getPontosPrincipais().stream()
-                .map(PontoMapa::getNome)
-                .collect(Collectors.toSet());
+        };
+
+        ArrayList<String> nomesNoGrafo = new ArrayList<>();
+        for (PontoMapa p : MapaConquistaData.getPontosPrincipais()) {
+            nomesNoGrafo.add(p.getNome());
+        }
 
         for (String obrigatorio : nomesObrigatorios) {
-            assertTrue(nomesNoGrafo.contains(obrigatorio), "Nó obrigatório ausente: " + obrigatorio);
+            assertTrue(nomesNoGrafo.contains(obrigatorio), "Ponto obrigatorio ausente: " + obrigatorio);
         }
 
         assertFalse(MapaConquistaData.buscarPontos("45028").isEmpty(), "Busca por CEP deve retornar pontos");
@@ -76,7 +74,8 @@ class GrafoEAlgoritmosTest {
         assertEquals(uesb, res.getNos().get(res.getNos().size() - 1));
 
         Aresta primeiroTrecho = grafo.buscarMenorArestaEntre(
-                res.getNos().get(0).getId(), res.getNos().get(1).getId()).orElseThrow();
+                res.getNos().get(0).getId(), res.getNos().get(1).getId());
+        assertNotNull(primeiroTrecho);
         assertTrue(primeiroTrecho.getGeometriaLatLon().length >= 4);
 
         double distDireta = GrafoConquista.calcularHaversineKm(miroCairo, uesb);
@@ -95,10 +94,13 @@ class GrafoEAlgoritmosTest {
         PontoMapa baseCentro = MapaConquistaData.buscarPorIdObrigatorio(1);
         Empresa emp = new Empresa("emp-1", "Loja Centro", "centro", "123", "", baseCentro);
 
+        ArrayList<String> empLista = new ArrayList<>();
+        empLista.add("emp-1");
+
         Entregador motoEconomica = new Entregador("ent-1", "Moto 45", "m45", "1",
-                TipoVeiculo.MOTO, 45.0, 5, true, "#2563EB", "ENT-1111", Set.of("emp-1"));
+                TipoVeiculo.MOTO, 45.0, 5, true, "#2563EB", "ENT-1111", empLista);
         Entregador motoBeberrona = new Entregador("ent-2", "Moto 25", "m25", "1",
-                TipoVeiculo.MOTO, 25.0, 5, true, "#15803D", "ENT-2222", Set.of("emp-1"));
+                TipoVeiculo.MOTO, 25.0, 5, true, "#15803D", "ENT-2222", empLista);
         Entregador bike = new Entregador("ent-b", "Bike Eco", "bike", "123",
                 TipoVeiculo.BICICLETA, 5, true, "#EA580C");
 
@@ -107,19 +109,22 @@ class GrafoEAlgoritmosTest {
         Cliente c3 = new Cliente("c3", "Cli 3", "c3", "1", "77", MapaConquistaData.buscarPorIdObrigatorio(5));
         Cliente c4 = new Cliente("c4", "Cli 4", "c4", "1", "77", MapaConquistaData.buscarPorIdObrigatorio(25));
 
-        List<Encomenda> encomendas = List.of(
-                new Encomenda("e1", "Pacote 1", "RC-1001", "emp-1", "c1", null, StatusEntrega.CONFIRMADA),
-                new Encomenda("e2", "Pacote 2", "RC-1002", "emp-1", "c2", null, StatusEntrega.CONFIRMADA),
-                new Encomenda("e3", "Pacote 3", "RC-1003", "emp-1", "c3", null, StatusEntrega.CONFIRMADA),
-                new Encomenda("e4", "Pacote 4", "RC-1004", "emp-1", "c4", null, StatusEntrega.CONFIRMADA)
-        );
-        Map<String, Cliente> mapCli = Map.of("c1", c1, "c2", c2, "c3", c3, "c4", c4);
+        ArrayList<Cliente> listaClientes = new ArrayList<>();
+        listaClientes.add(c1);
+        listaClientes.add(c2);
+        listaClientes.add(c3);
+        listaClientes.add(c4);
 
-        RotaEntregador rotaEco = otimizador.otimizar(emp, motoEconomica, encomendas, mapCli, 6.00);
-        RotaEntregador rotaCaro = otimizador.otimizar(emp, motoBeberrona, encomendas, mapCli, 6.00);
-        RotaEntregador rotaBike = otimizador.otimizar(emp, bike, encomendas, mapCli, 6.00);
+        ArrayList<Encomenda> encomendas = new ArrayList<>();
+        encomendas.add(new Encomenda("e1", "Pacote 1", "RC-1001", "emp-1", "c1", null, StatusEntrega.CONFIRMADA));
+        encomendas.add(new Encomenda("e2", "Pacote 2", "RC-1002", "emp-1", "c2", null, StatusEntrega.CONFIRMADA));
+        encomendas.add(new Encomenda("e3", "Pacote 3", "RC-1003", "emp-1", "c3", null, StatusEntrega.CONFIRMADA));
+        encomendas.add(new Encomenda("e4", "Pacote 4", "RC-1004", "emp-1", "c4", null, StatusEntrega.CONFIRMADA));
 
-        // Mesmo tipo MOTO -> mesmo tempo estimado (velocidade fixa 35 km/h), porém custo distinto pelo km/L individual
+        RotaEntregador rotaEco = otimizador.otimizar(emp, motoEconomica, encomendas, listaClientes, 6.00);
+        RotaEntregador rotaCaro = otimizador.otimizar(emp, motoBeberrona, encomendas, listaClientes, 6.00);
+        RotaEntregador rotaBike = otimizador.otimizar(emp, bike, encomendas, listaClientes, 6.00);
+
         assertEquals(rotaEco.getTempoEstimadoMin(), rotaCaro.getTempoEstimadoMin(), 1e-6);
         assertTrue(rotaCaro.getCustoCombustivel() > rotaEco.getCustoCombustivel());
         assertEquals(0.0, rotaBike.getCustoCombustivel(), 1e-9);
@@ -129,7 +134,7 @@ class GrafoEAlgoritmosTest {
     @Test
     void roteirizadorMultiEntregadorDeveFiltrarStatusEDevolverExcedentes() {
         GrafoConquista grafo = MapaConquistaData.getGrafo();
-        RoteirizadorMultiEntregador cvrp = new RoteirizadorMultiEntregador(grafo);
+        RoteirizadorMultiEntregador roteirizador = new RoteirizadorMultiEntregador(grafo);
 
         Empresa emp = new Empresa("emp-1", "Loja", "loja", "123", "",
                 MapaConquistaData.buscarPorIdObrigatorio(1));
@@ -138,26 +143,27 @@ class GrafoEAlgoritmosTest {
         Entregador indisp = new Entregador("ent-2", "Carro Off", "c1", "1", TipoVeiculo.CARRO, 10, false, "#7E22CE");
         Entregador disp2 = new Entregador("ent-3", "Moto 2", "m2", "1", TipoVeiculo.MOTO, 1, true, "#15803D");
 
-        Cliente cli1 = new Cliente("cli-1", "A", "a", "1", "77", MapaConquistaData.buscarPorIdObrigatorio(2));
-        Cliente cli2 = new Cliente("cli-2", "B", "b", "1", "77", MapaConquistaData.buscarPorIdObrigatorio(6));
-        Cliente cli3 = new Cliente("cli-3", "C", "c", "1", "77", MapaConquistaData.buscarPorIdObrigatorio(16));
-        Cliente cli4 = new Cliente("cli-4", "D", "d", "1", "77", MapaConquistaData.buscarPorIdObrigatorio(19));
-        Cliente cli5 = new Cliente("cli-5", "E", "e", "1", "77", MapaConquistaData.buscarPorIdObrigatorio(12));
+        ArrayList<Entregador> frota = new ArrayList<>();
+        frota.add(disp1);
+        frota.add(indisp);
+        frota.add(disp2);
 
-        List<Encomenda> pedidos = List.of(
-                new Encomenda("p1", "P1", "RC-1001", "emp-1", "cli-1", null, StatusEntrega.CONFIRMADA),
-                new Encomenda("p2", "P2", "RC-1002", "emp-1", "cli-2", null, StatusEntrega.CONFIRMADA),
-                new Encomenda("p3", "P3", "RC-1003", "emp-1", "cli-3", null, StatusEntrega.CONFIRMADA),
-                new Encomenda("p4", "P4", "RC-1004", "emp-1", "cli-4", null, StatusEntrega.CONFIRMADA),
-                new Encomenda("p5", "P5", "RC-1005", "emp-1", "cli-5", null, StatusEntrega.AGUARDANDO_CONFIRMACAO)
-        );
+        ArrayList<Cliente> clientes = new ArrayList<>();
+        clientes.add(new Cliente("cli-1", "A", "a", "1", "77", MapaConquistaData.buscarPorIdObrigatorio(2)));
+        clientes.add(new Cliente("cli-2", "B", "b", "1", "77", MapaConquistaData.buscarPorIdObrigatorio(6)));
+        clientes.add(new Cliente("cli-3", "C", "c", "1", "77", MapaConquistaData.buscarPorIdObrigatorio(16)));
+        clientes.add(new Cliente("cli-4", "D", "d", "1", "77", MapaConquistaData.buscarPorIdObrigatorio(19)));
+        clientes.add(new Cliente("cli-5", "E", "e", "1", "77", MapaConquistaData.buscarPorIdObrigatorio(12)));
 
-        RoteirizadorMultiEntregador.ResultadoRoteirizacao res = cvrp.calcularRotas(
-                emp,
-                pedidos,
-                List.of(disp1, indisp, disp2),
-                Map.of("cli-1", cli1, "cli-2", cli2, "cli-3", cli3, "cli-4", cli4, "cli-5", cli5),
-                5.89);
+        ArrayList<Encomenda> pedidos = new ArrayList<>();
+        pedidos.add(new Encomenda("p1", "P1", "RC-1001", "emp-1", "cli-1", null, StatusEntrega.CONFIRMADA));
+        pedidos.add(new Encomenda("p2", "P2", "RC-1002", "emp-1", "cli-2", null, StatusEntrega.CONFIRMADA));
+        pedidos.add(new Encomenda("p3", "P3", "RC-1003", "emp-1", "cli-3", null, StatusEntrega.CONFIRMADA));
+        pedidos.add(new Encomenda("p4", "P4", "RC-1004", "emp-1", "cli-4", null, StatusEntrega.CONFIRMADA));
+        pedidos.add(new Encomenda("p5", "P5", "RC-1005", "emp-1", "cli-5", null, StatusEntrega.AGUARDANDO_CONFIRMACAO));
+
+        RoteirizadorMultiEntregador.ResultadoRoteirizacao res = roteirizador.calcularRotas(
+                emp, pedidos, frota, clientes, 5.89);
 
         assertEquals(4, res.getTotalConfirmadasConsideradas());
         int totalAlocadas = 0;

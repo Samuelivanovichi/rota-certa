@@ -8,6 +8,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Label;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.Border;
@@ -22,10 +23,8 @@ import javafx.scene.shape.Circle;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
-/**
- * Helper com cores, fontes e bordas usando apenas APIs nativas do JavaFX (sem CSS).
- */
-public final class EstiloUi {
+// Cores, fontes e bordas da interface usando apenas JavaFX (sem CSS)
+public class EstiloUi {
 
     public static final String COR_NAVY = "#1D3557";
     public static final String COR_NAVY_CLARO = "#26466D";
@@ -112,8 +111,8 @@ public final class EstiloUi {
         btn.setOnMouseExited(e -> aplicarFundo(btn, fundoNormal, 4));
     }
 
-    private static void configurarBotao(
-            ButtonBase btn, String corNormal, String corHover, String corTexto, String corBorda) {
+    private static void configurarBotao(ButtonBase btn, String corNormal, String corHover,
+                                        String corTexto, String corBorda) {
         btn.setTextFill(Color.web(corTexto));
         btn.setFont(Font.font("System", FontWeight.BOLD, 12.5));
         btn.setPadding(new Insets(7, 13, 7, 13));
@@ -194,7 +193,7 @@ public final class EstiloUi {
         aplicarBorda(lbl, "#86EFAC", 4, 1);
     }
 
-    public static void estilizarToggleDisponivel(javafx.scene.control.ToggleButton toggle, boolean disponivel) {
+    public static void estilizarToggleDisponivel(ToggleButton toggle, boolean disponivel) {
         toggle.setSelected(disponivel);
         toggle.setText(disponivel ? "Disponível" : "Indisponível");
         toggle.setFont(Font.font("System", FontWeight.BOLD, 12.5));

@@ -26,12 +26,8 @@ import javafx.scene.paint.Color;
 import java.io.IOException;
 import java.net.URL;
 import java.util.ArrayList;
-import java.util.List;
 
-/**
- * Controller da janela principal (main_layout.fxml) com menu lateral,
- * troca rápida de usuário e barra de status inferior.
- */
+// Controla o menu lateral, troca rapida de conta e barra de aviso embaixo
 public class MainController {
 
     public enum TipoToast {
@@ -53,9 +49,8 @@ public class MainController {
     @FXML private HBox boxBarraStatus;
     @FXML private Label lblStatusBarra;
 
-    private final SessaoService sessaoService = SessaoService.getInstance();
-    private final List<Button> botoesNavegacao = new ArrayList<>();
-    private final List<String> caminhosMenu = new ArrayList<>();
+    private SessaoService sessaoService = SessaoService.getInstance();
+    private ArrayList<Button> botoesNavegacao = new ArrayList<>();
     private Button botaoAtivo;
     private boolean atualizandoSessaoProgramaticamente;
 
@@ -154,7 +149,6 @@ public class MainController {
     private void construirMenuDinamico(PerfilUsuario perfil) {
         boxMenuNavegacao.getChildren().clear();
         botoesNavegacao.clear();
-        caminhosMenu.clear();
 
         if (perfil == PerfilUsuario.EMPRESA) {
             Button btnPedidos = adicionarItemMenu("Meus Pedidos", "/com/rotacerta/fxml/cadastro_view.fxml");
@@ -177,7 +171,6 @@ public class MainController {
         botao.setOnAction(e -> selecionarMenu(botao, fxmlPath));
         boxMenuNavegacao.getChildren().add(botao);
         botoesNavegacao.add(botao);
-        caminhosMenu.add(fxmlPath);
         return botao;
     }
 
@@ -193,12 +186,12 @@ public class MainController {
         try {
             URL url = getClass().getResource(fxmlPath);
             if (url == null) {
-                throw new IllegalStateException("Subtela FXML não encontrada: " + fxmlPath);
+                throw new IllegalStateException("Subtela FXML nao encontrada: " + fxmlPath);
             }
             Parent view = FXMLLoader.load(url);
             painelConteudo.getChildren().setAll(view);
         } catch (IOException e) {
-            throw new IllegalStateException("Falha ao carregar subtela: " + fxmlPath, e);
+            System.out.println("Erro ao abrir tela interna: " + e.getMessage());
         }
     }
 

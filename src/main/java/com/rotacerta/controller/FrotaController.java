@@ -1,6 +1,8 @@
 package com.rotacerta.controller;
 
 import com.rotacerta.algorithm.RoteirizadorMultiEntregador.ResultadoRoteirizacao;
+import com.rotacerta.exception.CadastroDuplicadoException;
+import com.rotacerta.exception.UsuarioNaoEncontradoException;
 import com.rotacerta.model.Cliente;
 import com.rotacerta.model.Empresa;
 import com.rotacerta.model.Encomenda;
@@ -39,15 +41,10 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 
-/**
- * Controller da aba "Frota de Entregadores da Loja".
- * Gerencia os entregadores vinculados pelo código {@code ENT-XXXX} e o cadastro local.
- */
+// Tela de gerenciamento da frota de entregadores da loja
 public class FrotaController {
 
     @FXML private VBox cardVincularEntregador;
@@ -63,13 +60,15 @@ public class FrotaController {
     @FXML private Label lblCapacidadeTotal;
     @FXML private FlowPane flowFrotaCards;
 
-    private final SessaoService sessaoService = SessaoService.getInstance();
+    private SessaoService sessaoService = SessaoService.getInstance();
     private Empresa empresaLogada;
 
     @FXML
     public void initialize() {
-        empresaLogada = sessaoService.getEmpresaLogada()
-                .orElseThrow(() -> new IllegalStateException("Tela de frota exige perfil EMPRESA."));
+        empresaLogada = sessaoService.getEmpresaLogada();
+        if (empresaLogada == null) {
+            throw new IllegalStateException("Tela de frota exige perfil EMPRESA.");
+        }
 
         EstiloUi.aplicarPainelBranco(cardVincularEntregador);
         EstiloUi.aplicarPainelBranco(cardMetricTotal);
@@ -82,7 +81,7 @@ public class FrotaController {
     }
 
     private void renderizarFrota() {
-        List<Entregador> entregadores = sessaoService.getUsuarioService()
+        ArrayList<Entregador> entregadores = sessaoService.getUsuarioService()
                 .listarEntregadoresDaEmpresa(empresaLogada.getId());
 
         int disponiveis = 0;
@@ -167,15 +166,19 @@ public class FrotaController {
         btnAlternar.setMaxWidth(Double.MAX_VALUE);
         btnAlternar.setOnAction(e -> {
             boolean novoEstado = !ent.isDisponivel();
-            sessaoService.getUsuarioService().atualizarDisponibilidadeEntregador(ent.getId(), novoEstado);
-            String extraRecalc = "";
-            if (!novoEstado) {
-                extraRecalc = recalcularRotasEmAndamentoSemEntregador();
+            try {
+                sessaoService.getUsuarioService().atualizarDisponibilidadeEntregador(ent.getId(), novoEstado);
+                String extraRecalc = "";
+                if (!novoEstado) {
+                    extraRecalc = recalcularRotasEmAndamentoSemEntregador();
+                }
+                renderizarFrota();
+                MainController.notificar(
+                        ent.getNome() + " agora está " + (novoEstado ? "Disponível" : "Indisponível") + "." + extraRecalc,
+                        MainController.TipoToast.INFO);
+            } catch (UsuarioNaoEncontradoException ex) {
+                EstiloUi.mostrarAlerta(Alert.AlertType.WARNING, "Erro", ex.getMessage());
             }
-            renderizarFrota();
-            MainController.notificar(
-                    ent.getNome() + " agora está " + (novoEstado ? "Disponível" : "Indisponível") + "." + extraRecalc,
-                    MainController.TipoToast.INFO);
         });
 
         Button btnDesvincular = new Button("Desvincular");
@@ -192,18 +195,12 @@ public class FrotaController {
         HBox acoes = new HBox(8, btnAlternar, btnDesvincular);
 
         card.getChildren().addAll(
-                topo,
-                lblCodigo,
-                new Separator(),
-                lblVeiculo,
-                lblConsumo,
-                lblCapacidade,
-                acoes);
+                topo, lblCodigo, new Separator(), lblVeiculo, lblConsumo, lblCapacidade, acoes);
         return card;
     }
 
     private String recalcularRotasEmAndamentoSemEntregador() {
-        List<Encomenda> emRotaLoja = new ArrayList<>();
+        ArrayList<Encomenda> emRotaLoja = new ArrayList<>();
         for (Encomenda enc : sessaoService.getEncomendaService().listarPorEmpresa(empresaLogada.getId())) {
             if (enc.getStatus() == StatusEntrega.EM_ROTA) {
                 emRotaLoja.add(enc);
@@ -213,17 +210,17 @@ public class FrotaController {
             return "";
         }
 
-        List<Entregador> restantesDisponiveis = new ArrayList<>();
+        ArrayList<Entregador> restantesDisponiveis = new ArrayList<>();
         for (Entregador ent : sessaoService.getUsuarioService().listarEntregadoresDaEmpresa(empresaLogada.getId())) {
             if (ent.isDisponivel() && ent.getCapacidadeMaxima() > 0) {
                 restantesDisponiveis.add(ent);
             }
         }
 
-        Map<String, Cliente> clientesPorId = sessaoService.getUsuarioService().getMapaClientesPorId();
+        ArrayList<Cliente> clientes = sessaoService.getUsuarioService().listarClientes();
         boolean cobrirTodas = !restantesDisponiveis.isEmpty();
         ResultadoRoteirizacao recalculo = sessaoService.getRoteirizadorMultiEntregador().calcularRotasParaLista(
-                empresaLogada, emRotaLoja, restantesDisponiveis, clientesPorId, 5.89, cobrirTodas);
+                empresaLogada, emRotaLoja, restantesDisponiveis, clientes, 5.89, cobrirTodas);
 
         sessaoService.getEncomendaService().reatribuirRotasEmAndamento(
                 recalculo.getRotas(), recalculo.getEncomendasExcedentes());
@@ -246,7 +243,7 @@ public class FrotaController {
                     "Entregador " + vinculado.getNome() + " (" + vinculado.getCodigoVinculo()
                             + ") vinculado a " + empresaLogada.getNome() + ".",
                     MainController.TipoToast.SUCESSO);
-        } catch (IllegalArgumentException ex) {
+        } catch (UsuarioNaoEncontradoException | CadastroDuplicadoException | IllegalArgumentException ex) {
             MainController.notificar(ex.getMessage(), MainController.TipoToast.ERRO);
             EstiloUi.mostrarAlerta(Alert.AlertType.WARNING, "Vínculo de Entregador", ex.getMessage());
         }
@@ -352,7 +349,7 @@ public class FrotaController {
                         cmbCor.getValue().getHex(),
                         empresaLogada.getId());
                 dialog.setResult(criado);
-            } catch (IllegalArgumentException ex) {
+            } catch (CadastroDuplicadoException | IllegalArgumentException ex) {
                 lblErro.setText(ex.getMessage());
                 event.consume();
             }

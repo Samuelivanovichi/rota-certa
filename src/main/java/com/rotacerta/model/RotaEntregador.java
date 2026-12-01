@@ -3,33 +3,20 @@ package com.rotacerta.model;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Guarda o resultado da rota calculada para um entregador.
- */
+// Guarda a rota pronta de um entregador (ordem dos pedidos, caminho e valores)
 public class RotaEntregador {
-    private final Entregador entregador;
-    private final Empresa empresa;
-    private final List<Encomenda> encomendasOrdenadas;
-    private final List<PontoMapa> caminhoCompletoNos;
-    private final double distanciaTotalKm;
-    private final double tempoEstimadoMin;
-    private final double custoCombustivel;
-    private final double distanciaSemOtimizacaoKm;
+    private Entregador entregador;
+    private Empresa empresa;
+    private ArrayList<Encomenda> encomendasOrdenadas;
+    private ArrayList<PontoMapa> caminhoCompletoNos;
+    private double distanciaTotalKm, tempoEstimadoMin, custoCombustivel, distanciaSemOtimizacaoKm;
 
-    public RotaEntregador(
-            Entregador entregador,
-            Empresa empresa,
-            List<Encomenda> encomendasOrdenadas,
-            List<PontoMapa> caminhoCompletoNos,
-            double distanciaTotalKm,
-            double tempoEstimadoMin,
-            double custoCombustivel,
-            double distanciaSemOtimizacaoKm) {
-        if (entregador == null) {
-            throw new IllegalArgumentException("Entregador é obrigatório.");
-        }
-        if (empresa == null) {
-            throw new IllegalArgumentException("Empresa é obrigatória.");
+    public RotaEntregador(Entregador entregador, Empresa empresa,
+                          List<Encomenda> encomendasOrdenadas, List<PontoMapa> caminhoCompletoNos,
+                          double distanciaTotalKm, double tempoEstimadoMin,
+                          double custoCombustivel, double distanciaSemOtimizacaoKm) {
+        if (entregador == null || empresa == null) {
+            throw new IllegalArgumentException("Entregador e empresa sao obrigatorios na rota.");
         }
         this.entregador = entregador;
         this.empresa = empresa;
@@ -49,11 +36,11 @@ public class RotaEntregador {
         return empresa;
     }
 
-    public List<Encomenda> getEncomendasOrdenadas() {
+    public ArrayList<Encomenda> getEncomendasOrdenadas() {
         return encomendasOrdenadas;
     }
 
-    public List<PontoMapa> getCaminhoCompletoNos() {
+    public ArrayList<PontoMapa> getCaminhoCompletoNos() {
         return caminhoCompletoNos;
     }
 
@@ -78,7 +65,7 @@ public class RotaEntregador {
     }
 
     public double getEconomiaPercentual() {
-        if (distanciaSemOtimizacaoKm <= 1e-6) {
+        if (distanciaSemOtimizacaoKm <= 0.0001) {
             return 0.0;
         }
         return (getEconomiaKm() / distanciaSemOtimizacaoKm) * 100.0;

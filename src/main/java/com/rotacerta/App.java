@@ -10,9 +10,7 @@ import javafx.stage.Stage;
 import java.io.IOException;
 import java.net.URL;
 
-/**
- * Classe principal do sistema Rota Certa (Java 21 + JavaFX 21).
- */
+// Classe principal que abre a janela do Rota Certa
 public class App extends Application {
 
     private static Stage primaryStage;
@@ -47,7 +45,7 @@ public class App extends Application {
         try {
             URL fxmlUrl = App.class.getResource(fxmlPath);
             if (fxmlUrl == null) {
-                throw new IllegalStateException("Arquivo FXML não encontrado: " + fxmlPath);
+                throw new IllegalStateException("Arquivo FXML nao encontrado: " + fxmlPath);
             }
             Parent root = FXMLLoader.load(fxmlUrl);
 
@@ -59,6 +57,7 @@ public class App extends Application {
                 scene.setRoot(root);
             }
         } catch (IOException e) {
+            System.out.println("Erro ao abrir tela: " + e.getMessage());
             throw new IllegalStateException("Erro ao carregar tela: " + fxmlPath, e);
         }
     }

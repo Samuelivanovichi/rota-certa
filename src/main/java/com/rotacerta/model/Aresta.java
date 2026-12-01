@@ -1,37 +1,42 @@
 package com.rotacerta.model;
 
-/**
- * Representa uma ligação (rua) entre dois pontos no grafo da cidade.
- */
+// Ligacao (rua) de um ponto para outro no mapa
 public class Aresta {
     private static final double[] GEOMETRIA_VAZIA = new double[0];
 
-    private final int destinoId;
-    private final double distanciaKm;
-    private final String nomeVia;
-    private final int nivelVia;
-    private final double[] geometriaLatLon;
+    private PontoMapa destino;
+    private double distanciaKm;
+    private String nomeVia;
+    private int nivelVia;
+    private double[] geometriaLatLon;
 
-    public Aresta(int destinoId, double distanciaKm, String nomeVia) {
-        this(destinoId, distanciaKm, nomeVia, 3, GEOMETRIA_VAZIA);
+    public Aresta(PontoMapa destino, double distanciaKm, String nomeVia) {
+        this(destino, distanciaKm, nomeVia, 3, GEOMETRIA_VAZIA);
     }
 
-    public Aresta(int destinoId, double distanciaKm, String nomeVia, int nivelVia, double[] geometriaLatLon) {
+    public Aresta(PontoMapa destino, double distanciaKm, String nomeVia, int nivelVia, double[] geometriaLatLon) {
+        if (destino == null) {
+            throw new IllegalArgumentException("O destino da rua nao pode ser nulo.");
+        }
         if (distanciaKm < 0) {
-            throw new IllegalArgumentException("A distância da rua não pode ser negativa: " + distanciaKm);
+            throw new IllegalArgumentException("A distancia da rua nao pode ser negativa: " + distanciaKm);
         }
         if (nomeVia == null) {
-            throw new IllegalArgumentException("O nome da via não pode ser nulo.");
+            throw new IllegalArgumentException("O nome da via nao pode ser nulo.");
         }
-        this.destinoId = destinoId;
+        this.destino = destino;
         this.distanciaKm = distanciaKm;
         this.nomeVia = nomeVia;
         this.nivelVia = Math.max(1, Math.min(5, nivelVia));
         this.geometriaLatLon = geometriaLatLon == null ? GEOMETRIA_VAZIA : geometriaLatLon;
     }
 
+    public PontoMapa getDestino() {
+        return destino;
+    }
+
     public int getDestinoId() {
-        return destinoId;
+        return destino.getId();
     }
 
     public double getDistanciaKm() {
@@ -52,6 +57,6 @@ public class Aresta {
 
     @Override
     public String toString() {
-        return String.format("%s -> nó %d (%.2f km)", nomeVia, destinoId, distanciaKm);
+        return String.format("%s -> no %d (%.2f km)", nomeVia, destino.getId(), distanciaKm);
     }
 }

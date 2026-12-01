@@ -1,6 +1,9 @@
 package com.rotacerta.controller;
 
 import com.rotacerta.App;
+import com.rotacerta.exception.CadastroDuplicadoException;
+import com.rotacerta.exception.SenhaIncorretaException;
+import com.rotacerta.exception.UsuarioNaoEncontradoException;
 import com.rotacerta.model.PerfilUsuario;
 import com.rotacerta.model.PontoMapa;
 import com.rotacerta.model.TipoVeiculo;
@@ -28,13 +31,10 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
-import java.util.List;
+import java.util.ArrayList;
 import java.util.Locale;
-import java.util.Optional;
 
-/**
- * Controller da tela de login e cadastro de usuários (Empresa, Cliente e Entregador).
- */
+// Tela de login e cadastro de Empresa, Cliente e Entregador
 public class LoginCadastroController {
 
     @FXML private StackPane rootLoginPane;
@@ -45,7 +45,6 @@ public class LoginCadastroController {
     @FXML private Label lblFeedbackAuth;
     @FXML private TabPane tabPaneAuth;
 
-    // Aba Entrar
     @FXML private TextField txtLoginEntrar;
     @FXML private PasswordField txtSenhaEntrar;
     @FXML private Label lblErroEntrar;
@@ -54,7 +53,6 @@ public class LoginCadastroController {
     @FXML private ListView<Usuario> lstUsuariosRapidos;
     @FXML private Button btnEntrarSelecionado;
 
-    // Aba Novo Cadastro
     @FXML private ComboBox<PerfilUsuario> cmbPerfilCadastro;
     @FXML private TextField txtNomeCadastro;
     @FXML private TextField txtLoginCadastro;
@@ -79,7 +77,7 @@ public class LoginCadastroController {
     @FXML private Label lblErroCadastro;
     @FXML private Button btnConcluirCadastro;
 
-    private final SessaoService sessaoService = SessaoService.getInstance();
+    private SessaoService sessaoService = SessaoService.getInstance();
 
     @FXML
     public void initialize() {
@@ -143,12 +141,14 @@ public class LoginCadastroController {
                 atualizarVisibilidadeCampos(novoPerfil));
         atualizarVisibilidadeCampos(PerfilUsuario.EMPRESA);
 
-        List<PontoMapa> pontos = MapaConquistaData.getPontosOrdenados();
+        ArrayList<PontoMapa> pontos = MapaConquistaData.getPontosOrdenados();
         cmbPontoBaseEmpresa.getItems().setAll(pontos);
         cmbPontoEnderecoCliente.getItems().setAll(pontos);
         if (!pontos.isEmpty()) {
-            cmbPontoBaseEmpresa.setValue(MapaConquistaData.buscarPorId(1).orElse(pontos.get(0)));
-            cmbPontoEnderecoCliente.setValue(MapaConquistaData.buscarPorId(6).orElse(pontos.get(0)));
+            PontoMapa pCentro = MapaConquistaData.buscarPorId(1);
+            PontoMapa pRecreio = MapaConquistaData.buscarPorId(6);
+            cmbPontoBaseEmpresa.setValue(pCentro != null ? pCentro : pontos.get(0));
+            cmbPontoEnderecoCliente.setValue(pRecreio != null ? pRecreio : pontos.get(0));
         }
 
         cmbVeiculoEntregador.getItems().setAll(TipoVeiculo.values());
@@ -193,7 +193,7 @@ public class LoginCadastroController {
     }
 
     private void atualizarAcessoRapido() {
-        List<Usuario> usuarios = sessaoService.getUsuarioService().listarTodosUsuarios();
+        ArrayList<Usuario> usuarios = sessaoService.getUsuarioService().listarTodosUsuarios();
         lblQtdUsuarios.setText(usuarios.size() + (usuarios.size() == 1 ? " usuário" : " usuários"));
         lstUsuariosRapidos.getItems().setAll(usuarios);
         btnEntrarSelecionado.setDisable(usuarios.isEmpty());
@@ -220,19 +220,19 @@ public class LoginCadastroController {
 
     @FXML
     private void onBuscarPontoEmpresa() {
-        Optional<PontoMapa> escolha = SeletorEnderecoDialog.exibir(
+        PontoMapa escolha = SeletorEnderecoDialog.exibir(
                 "Selecionar Ponto Base da Empresa", cmbPontoBaseEmpresa.getValue());
-        if (escolha.isPresent()) {
-            selecionarPontoNoCombo(cmbPontoBaseEmpresa, escolha.get());
+        if (escolha != null) {
+            selecionarPontoNoCombo(cmbPontoBaseEmpresa, escolha);
         }
     }
 
     @FXML
     private void onBuscarPontoCliente() {
-        Optional<PontoMapa> escolha = SeletorEnderecoDialog.exibir(
+        PontoMapa escolha = SeletorEnderecoDialog.exibir(
                 "Selecionar Endereço do Cliente", cmbPontoEnderecoCliente.getValue());
-        if (escolha.isPresent()) {
-            selecionarPontoNoCombo(cmbPontoEnderecoCliente, escolha.get());
+        if (escolha != null) {
+            selecionarPontoNoCombo(cmbPontoEnderecoCliente, escolha);
         }
     }
 
@@ -254,13 +254,13 @@ public class LoginCadastroController {
             return;
         }
 
-        Optional<Usuario> autenticado = sessaoService.getUsuarioService().autenticar(login, senha);
-        if (autenticado.isEmpty()) {
-            mostrarMensagem(lblErroEntrar, "Login ou senha inválidos.");
-            return;
+        // Trata as excecoes de usuario nao encontrado ou senha incorreta
+        try {
+            Usuario autenticado = sessaoService.getUsuarioService().autenticar(login, senha);
+            autenticarDireto(autenticado);
+        } catch (UsuarioNaoEncontradoException | SenhaIncorretaException ex) {
+            mostrarMensagem(lblErroEntrar, ex.getMessage());
         }
-
-        autenticarDireto(autenticado.get());
     }
 
     @FXML
@@ -310,7 +310,7 @@ public class LoginCadastroController {
             }
 
             autenticarDireto(criado);
-        } catch (IllegalArgumentException ex) {
+        } catch (CadastroDuplicadoException | IllegalArgumentException ex) {
             mostrarMensagem(lblErroCadastro, ex.getMessage());
         }
     }

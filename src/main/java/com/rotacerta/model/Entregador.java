@@ -1,14 +1,10 @@
 package com.rotacerta.model;
 
-import java.util.Collection;
-import java.util.HashSet;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
-import java.util.Set;
 
-/**
- * Representa um entregador do sistema.
- * Pode atender lojas onde foi cadastrado (ENT-XXXX) e aceitar entregas abertas no Rota Certa.
- */
+// Entregador com veiculo, cor da rota e lista de lojas onde trabalha
 public class Entregador extends Usuario {
     private static final Random RANDOM = new Random();
 
@@ -16,41 +12,24 @@ public class Entregador extends Usuario {
     private double consumoKmPorLitro;
     private int capacidadeMaxima;
     private boolean disponivel;
-    private String corRotaHex;
-    private String codigoVinculo;
-    private final Set<String> empresasVinculadasIds = new HashSet<>();
+    private String corRotaHex, codigoVinculo;
+    private ArrayList<String> empresasVinculadasIds = new ArrayList<>();
 
-    public Entregador(
-            String id,
-            String nome,
-            String login,
-            String senha,
-            TipoVeiculo veiculo,
-            int capacidadeMaxima,
-            boolean disponivel,
-            String corRotaHex) {
+    public Entregador(String id, String nome, String login, String senha,
+                      TipoVeiculo veiculo, int capacidadeMaxima, boolean disponivel, String corRotaHex) {
         this(id, nome, login, senha, veiculo, veiculo.getRendimentoKmPorLitro(),
-                capacidadeMaxima, disponivel, corRotaHex, gerarCodigoVinculoPadrao(), new HashSet<>());
+                capacidadeMaxima, disponivel, corRotaHex, gerarCodigoVinculoPadrao(), new ArrayList<>());
     }
 
-    public Entregador(
-            String id,
-            String nome,
-            String login,
-            String senha,
-            TipoVeiculo veiculo,
-            double consumoKmPorLitro,
-            int capacidadeMaxima,
-            boolean disponivel,
-            String corRotaHex,
-            String codigoVinculo,
-            Collection<String> empresasVinculadasIds) {
+    public Entregador(String id, String nome, String login, String senha, TipoVeiculo veiculo,
+                      double consumoKmPorLitro, int capacidadeMaxima, boolean disponivel,
+                      String corRotaHex, String codigoVinculo, List<String> empresasVinculadasIds) {
         super(id, nome, login, senha, PerfilUsuario.ENTREGADOR);
         if (capacidadeMaxima <= 0) {
-            throw new IllegalArgumentException("Capacidade máxima do entregador deve ser positiva.");
+            throw new IllegalArgumentException("Capacidade do entregador precisa ser maior que zero.");
         }
         if (veiculo == null) {
-            throw new IllegalArgumentException("Tipo de veículo é obrigatório.");
+            throw new IllegalArgumentException("Tipo de veiculo e obrigatorio.");
         }
         this.veiculo = veiculo;
         setConsumoKmPorLitro(consumoKmPorLitro);
@@ -60,11 +39,11 @@ public class Entregador extends Usuario {
         this.codigoVinculo = (codigoVinculo == null || codigoVinculo.isBlank())
                 ? gerarCodigoVinculoPadrao()
                 : codigoVinculo.trim().toUpperCase();
+
+        // Adiciona as empresas ligadas a esse entregador sem repetir
         if (empresasVinculadasIds != null) {
             for (String empId : empresasVinculadasIds) {
-                if (empId != null && !empId.isBlank()) {
-                    this.empresasVinculadasIds.add(empId.trim());
-                }
+                vincularEmpresa(empId);
             }
         }
     }
@@ -79,7 +58,7 @@ public class Entregador extends Usuario {
 
     public void setVeiculo(TipoVeiculo veiculo) {
         if (veiculo == null) {
-            throw new IllegalArgumentException("Tipo de veículo não pode ser nulo.");
+            throw new IllegalArgumentException("Tipo de veiculo nao pode ser nulo.");
         }
         this.veiculo = veiculo;
         if (veiculo == TipoVeiculo.BICICLETA) {
@@ -97,7 +76,7 @@ public class Entregador extends Usuario {
             return;
         }
         if (consumoKmPorLitro <= 0.0) {
-            throw new IllegalArgumentException("Consumo do veículo (km/L) deve ser maior que zero.");
+            throw new IllegalArgumentException("Consumo (km/L) deve ser maior que zero.");
         }
         this.consumoKmPorLitro = consumoKmPorLitro;
     }
@@ -112,7 +91,7 @@ public class Entregador extends Usuario {
 
     public void setCapacidadeMaxima(int capacidadeMaxima) {
         if (capacidadeMaxima <= 0) {
-            throw new IllegalArgumentException("Capacidade máxima deve ser maior que zero.");
+            throw new IllegalArgumentException("Capacidade maxima deve ser maior que zero.");
         }
         this.capacidadeMaxima = capacidadeMaxima;
     }
@@ -145,8 +124,8 @@ public class Entregador extends Usuario {
         }
     }
 
-    public Set<String> getEmpresasVinculadasIds() {
-        return new HashSet<>(empresasVinculadasIds);
+    public ArrayList<String> getEmpresasVinculadasIds() {
+        return new ArrayList<>(empresasVinculadasIds);
     }
 
     public boolean isVinculadoAEmpresa(String empresaId) {
@@ -155,7 +134,10 @@ public class Entregador extends Usuario {
 
     public void vincularEmpresa(String empresaId) {
         if (empresaId != null && !empresaId.isBlank()) {
-            empresasVinculadasIds.add(empresaId.trim());
+            String limpo = empresaId.trim();
+            if (!empresasVinculadasIds.contains(limpo)) {
+                empresasVinculadasIds.add(limpo);
+            }
         }
     }
 

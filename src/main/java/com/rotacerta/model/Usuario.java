@@ -1,30 +1,25 @@
 package com.rotacerta.model;
 
-/**
- * Classe base abstrata para os usuários do sistema (Empresa, Cliente e Entregador).
- */
+// Classe mae dos usuarios do Rota Certa
 public abstract class Usuario {
-    private final String id;
-    private String nome;
-    private String login;
-    private String senha;
-    private final PerfilUsuario perfil;
+    private String id, nome, login, senha;
+    private PerfilUsuario perfil;
 
     protected Usuario(String id, String nome, String login, String senha, PerfilUsuario perfil) {
         if (id == null || id.isBlank()) {
-            throw new IllegalArgumentException("ID do usuário é obrigatório.");
+            throw new IllegalArgumentException("ID do usuario e obrigatorio.");
         }
         if (nome == null || nome.isBlank()) {
-            throw new IllegalArgumentException("Nome do usuário é obrigatório.");
+            throw new IllegalArgumentException("Nome do usuario e obrigatorio.");
         }
         if (login == null || login.isBlank()) {
-            throw new IllegalArgumentException("Login do usuário é obrigatório.");
+            throw new IllegalArgumentException("Login do usuario e obrigatorio.");
         }
         if (senha == null || senha.isBlank()) {
-            throw new IllegalArgumentException("Senha do usuário é obrigatória.");
+            throw new IllegalArgumentException("Senha do usuario e obrigatoria.");
         }
         if (perfil == null) {
-            throw new IllegalArgumentException("Perfil do usuário é obrigatório.");
+            throw new IllegalArgumentException("Perfil do usuario e obrigatorio.");
         }
         this.id = id.trim();
         this.nome = nome.trim();
@@ -43,7 +38,7 @@ public abstract class Usuario {
 
     public void setNome(String nome) {
         if (nome == null || nome.isBlank()) {
-            throw new IllegalArgumentException("Nome não pode ser vazio.");
+            throw new IllegalArgumentException("Nome nao pode ser vazio.");
         }
         this.nome = nome.trim();
     }
@@ -54,7 +49,7 @@ public abstract class Usuario {
 
     public void setLogin(String login) {
         if (login == null || login.isBlank()) {
-            throw new IllegalArgumentException("Login não pode ser vazio.");
+            throw new IllegalArgumentException("Login nao pode ser vazio.");
         }
         this.login = login.trim();
     }
@@ -65,7 +60,7 @@ public abstract class Usuario {
 
     public void setSenha(String senha) {
         if (senha == null || senha.isBlank()) {
-            throw new IllegalArgumentException("Senha não pode ser vazia.");
+            throw new IllegalArgumentException("Senha nao pode ser vazia.");
         }
         this.senha = senha;
     }

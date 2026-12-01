@@ -11,30 +11,20 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
 import java.util.zip.GZIPInputStream;
 
-/**
- * Carrega o mapa de Vitória da Conquista (BA) salvo localmente em recurso compactado.
- * A malha completa tem as ruas reais da cidade para desenhar e calcular caminhos no A*,
- * e os pontos de entrega selecionam os principais polos e cruzamentos bem distribuídos pela cidade.
- */
-public final class MapaConquistaData {
+// Carrega o mapa de Vitoria da Conquista salvo no arquivo compactado do projeto
+public class MapaConquistaData {
 
     public enum TipoArea {
         WATER, PARK, STREAM
     }
 
     public static class AreaMapa {
-        private final TipoArea tipo;
-        private final String nome;
-        private final double[] latLon;
+        private TipoArea tipo;
+        private String nome;
+        private double[] latLon;
 
         public AreaMapa(TipoArea tipo, String nome, double[] latLon) {
             this.tipo = tipo;
@@ -56,52 +46,14 @@ public final class MapaConquistaData {
     }
 
     private static final String ARQUIVO_MAPA = "/com/rotacerta/data/vca_mapa.txt.gz";
-    private static final int MAX_PONTOS_EXTRAS = 140;
-    private static final double DISTANCIA_MINIMA_ENTRE_PONTOS_KM = 0.28;
+    // Deixa os 34 pontos principais dos bairros e escolhe no maximo 16 cruzamentos extras
+    private static final int MAX_PONTOS_EXTRAS = 16;
+    private static final double DISTANCIA_MINIMA_ENTRE_PONTOS_KM = 0.55;
 
-    private static final Map<Integer, String> PREFIXOS_CEP = new HashMap<>();
-
-    static {
-        PREFIXOS_CEP.put(1, "45000");
-        PREFIXOS_CEP.put(2, "45028");
-        PREFIXOS_CEP.put(3, "45028");
-        PREFIXOS_CEP.put(4, "45031");
-        PREFIXOS_CEP.put(5, "45028");
-        PREFIXOS_CEP.put(6, "45020");
-        PREFIXOS_CEP.put(7, "45020");
-        PREFIXOS_CEP.put(8, "45026");
-        PREFIXOS_CEP.put(9, "45055");
-        PREFIXOS_CEP.put(10, "45055");
-        PREFIXOS_CEP.put(11, "45026");
-        PREFIXOS_CEP.put(12, "45038");
-        PREFIXOS_CEP.put(13, "45030");
-        PREFIXOS_CEP.put(14, "45045");
-        PREFIXOS_CEP.put(15, "45010");
-        PREFIXOS_CEP.put(16, "45051");
-        PREFIXOS_CEP.put(17, "45051");
-        PREFIXOS_CEP.put(18, "45075");
-        PREFIXOS_CEP.put(19, "45065");
-        PREFIXOS_CEP.put(20, "45075");
-        PREFIXOS_CEP.put(21, "45066");
-        PREFIXOS_CEP.put(22, "45023");
-        PREFIXOS_CEP.put(23, "45053");
-        PREFIXOS_CEP.put(24, "45050");
-        PREFIXOS_CEP.put(25, "45077");
-        PREFIXOS_CEP.put(26, "45078");
-        PREFIXOS_CEP.put(27, "45088");
-        PREFIXOS_CEP.put(28, "45031");
-        PREFIXOS_CEP.put(29, "45038");
-        PREFIXOS_CEP.put(30, "45000");
-        PREFIXOS_CEP.put(31, "45003");
-        PREFIXOS_CEP.put(32, "45003");
-        PREFIXOS_CEP.put(33, "45000");
-        PREFIXOS_CEP.put(34, "45055");
-    }
-
-    private static final GrafoConquista GRAFO = new GrafoConquista();
-    private static final List<PontoMapa> PONTOS_PRINCIPAIS = new ArrayList<>();
-    private static final List<PontoMapa> PONTOS_ENTREGA = new ArrayList<>();
-    private static final List<AreaMapa> AREAS_MAPA = new ArrayList<>();
+    private static GrafoConquista grafo = new GrafoConquista();
+    private static ArrayList<PontoMapa> pontosPrincipais = new ArrayList<>();
+    private static ArrayList<PontoMapa> pontosEntrega = new ArrayList<>();
+    private static ArrayList<AreaMapa> areasMapa = new ArrayList<>();
 
     static {
         carregarArquivoMapa();
@@ -112,38 +64,39 @@ public final class MapaConquistaData {
     }
 
     public static GrafoConquista getGrafo() {
-        return GRAFO;
+        return grafo;
     }
 
-    public static List<PontoMapa> getPontosPrincipais() {
-        return new ArrayList<>(PONTOS_PRINCIPAIS);
+    public static ArrayList<PontoMapa> getPontosPrincipais() {
+        return new ArrayList<>(pontosPrincipais);
     }
 
-    public static List<PontoMapa> getPontosOrdenados() {
-        return new ArrayList<>(PONTOS_ENTREGA);
+    public static ArrayList<PontoMapa> getPontosOrdenados() {
+        return new ArrayList<>(pontosEntrega);
     }
 
-    public static List<AreaMapa> getAreasMapa() {
-        return new ArrayList<>(AREAS_MAPA);
+    public static ArrayList<AreaMapa> getAreasMapa() {
+        return new ArrayList<>(areasMapa);
     }
 
-    public static Optional<PontoMapa> buscarPorId(int id) {
-        return GRAFO.getPonto(id);
+    public static PontoMapa buscarPorId(int id) {
+        return grafo.getPonto(id);
     }
 
     public static PontoMapa buscarPorIdObrigatorio(int id) {
-        return GRAFO.getPontoObrigatorio(id);
+        return grafo.getPontoObrigatorio(id);
     }
 
-    public static List<PontoMapa> buscarPontos(String termo) {
+    // Filtra pontos por nome, bairro ou cep digitado pelo usuario
+    public static ArrayList<PontoMapa> buscarPontos(String termo) {
         if (termo == null || termo.isBlank()) {
             return getPontosOrdenados();
         }
         String busca = limparTexto(termo);
         String digitos = termo.replaceAll("\\D", "");
 
-        List<PontoMapa> resultado = new ArrayList<>();
-        for (PontoMapa ponto : PONTOS_ENTREGA) {
+        ArrayList<PontoMapa> resultado = new ArrayList<>();
+        for (PontoMapa ponto : pontosEntrega) {
             boolean bateNome = limparTexto(ponto.getNome()).contains(busca)
                     || limparTexto(ponto.getBairro()).contains(busca)
                     || limparTexto(ponto.getCep()).contains(busca);
@@ -157,10 +110,10 @@ public final class MapaConquistaData {
 
     public static PontoMapa buscarPontoMaisProximo(double lat, double lon) {
         PontoMapa alvo = new PontoMapa(-1, "", "", lat, lon);
-        PontoMapa melhor = PONTOS_ENTREGA.get(0);
+        PontoMapa melhor = pontosEntrega.get(0);
         double menorDistancia = Double.MAX_VALUE;
 
-        for (PontoMapa ponto : PONTOS_ENTREGA) {
+        for (PontoMapa ponto : pontosEntrega) {
             double dist = GrafoConquista.calcularHaversineKm(alvo, ponto);
             if (dist < menorDistancia) {
                 menorDistancia = dist;
@@ -173,7 +126,7 @@ public final class MapaConquistaData {
     private static void carregarArquivoMapa() {
         InputStream stream = MapaConquistaData.class.getResourceAsStream(ARQUIVO_MAPA);
         if (stream == null) {
-            throw new IllegalStateException("Arquivo do mapa não encontrado: " + ARQUIVO_MAPA);
+            throw new IllegalStateException("Arquivo do mapa nao encontrado: " + ARQUIVO_MAPA);
         }
 
         try (BufferedReader reader = new BufferedReader(
@@ -192,27 +145,17 @@ public final class MapaConquistaData {
                 }
             }
         } catch (IOException e) {
-            throw new IllegalStateException("Erro ao carregar mapa de Vitória da Conquista", e);
+            throw new IllegalStateException("Erro ao carregar mapa de Vitoria da Conquista", e);
         }
     }
 
-    // Mantém os 34 bairros/polos principais e escolhe mais pontos por avenidas e cruzamentos
+    // Seleciona os bairros principais e mais alguns cruzamentos bem espacados pela cidade
     private static void selecionarPontosDeEntrega() {
-        PONTOS_PRINCIPAIS.sort(new Comparator<PontoMapa>() {
-            @Override
-            public int compare(PontoMapa p1, PontoMapa p2) {
-                return p1.getNome().compareTo(p2.getNome());
-            }
-        });
-        PONTOS_ENTREGA.addAll(PONTOS_PRINCIPAIS);
+        ordenarPontosPorNome(pontosPrincipais);
+        pontosEntrega.addAll(pontosPrincipais);
 
-        List<PontoMapa> todosNos = new ArrayList<>(GRAFO.getPontos());
-        todosNos.sort(new Comparator<PontoMapa>() {
-            @Override
-            public int compare(PontoMapa p1, PontoMapa p2) {
-                return Integer.compare(p1.getId(), p2.getId());
-            }
-        });
+        ArrayList<PontoMapa> todosNos = grafo.getPontos();
+        ordenarPontosPorId(todosNos);
 
         int extrasAdicionados = 0;
         for (PontoMapa no : todosNos) {
@@ -223,21 +166,20 @@ public final class MapaConquistaData {
                 break;
             }
 
-            List<Aresta> arestas = GRAFO.getAdjacencias(no.getId());
-            if (arestas.size() < 3) {
+            ArrayList<Aresta> ruas = no.getRuas();
+            if (ruas.size() < 3) {
                 continue;
             }
 
-            // Só considera cruzamentos com nomes de rua reais (avenidas ou ruas principais)
             String rua1 = null;
             String rua2 = null;
             boolean viaPrincipal = false;
-            for (Aresta a : arestas) {
+            for (Aresta a : ruas) {
                 String via = a.getNomeVia();
                 if (via == null || via.isBlank() || via.equals("Rua local")) {
                     continue;
                 }
-                if (a.getNivelVia() <= 3) {
+                if (a.getNivelVia() <= 2) {
                     viaPrincipal = true;
                 }
                 if (rua1 == null) {
@@ -246,13 +188,13 @@ public final class MapaConquistaData {
                     rua2 = via;
                 }
             }
-            if (!viaPrincipal || rua1 == null) {
+            if (!viaPrincipal || rua1 == null || rua2 == null) {
                 continue;
             }
 
-            // Garante espaçamento mínimo para não encher a cidade de pontos colados
+            // Evita colocar dois pontos colados um no outro
             boolean muitoPerto = false;
-            for (PontoMapa existente : PONTOS_ENTREGA) {
+            for (PontoMapa existente : pontosEntrega) {
                 if (GrafoConquista.calcularHaversineKm(existente, no) < DISTANCIA_MINIMA_ENTRE_PONTOS_KM) {
                     muitoPerto = true;
                     break;
@@ -263,21 +205,45 @@ public final class MapaConquistaData {
             }
 
             PontoMapa bairroMaisProximo = acharBairroProximo(no);
-            String nomePonto = (rua2 != null) ? (rua1 + " x " + rua2) : rua1;
+            String nomePonto = rua1 + " x " + rua2;
             String cep = montarCep(bairroMaisProximo.getId(), no.getLat(), no.getLon());
-            PontoMapa novoPonto = new PontoMapa(
-                    no.getId(), nomePonto, bairroMaisProximo.getBairro(), no.getLat(), no.getLon(), cep);
 
-            GRAFO.adicionarPonto(novoPonto);
-            PONTOS_ENTREGA.add(novoPonto);
+            no.setNome(nomePonto);
+            no.setBairro(bairroMaisProximo.getBairro());
+            no.setCep(cep);
+            pontosEntrega.add(no);
             extrasAdicionados++;
         }
     }
 
+    private static void ordenarPontosPorNome(ArrayList<PontoMapa> lista) {
+        for (int i = 0; i < lista.size() - 1; i++) {
+            for (int j = i + 1; j < lista.size(); j++) {
+                if (lista.get(i).getNome().compareTo(lista.get(j).getNome()) > 0) {
+                    PontoMapa aux = lista.get(i);
+                    lista.set(i, lista.get(j));
+                    lista.set(j, aux);
+                }
+            }
+        }
+    }
+
+    private static void ordenarPontosPorId(ArrayList<PontoMapa> lista) {
+        for (int i = 0; i < lista.size() - 1; i++) {
+            for (int j = i + 1; j < lista.size(); j++) {
+                if (lista.get(i).getId() > lista.get(j).getId()) {
+                    PontoMapa aux = lista.get(i);
+                    lista.set(i, lista.get(j));
+                    lista.set(j, aux);
+                }
+            }
+        }
+    }
+
     private static PontoMapa acharBairroProximo(PontoMapa alvo) {
-        PontoMapa melhor = PONTOS_PRINCIPAIS.get(0);
+        PontoMapa melhor = pontosPrincipais.get(0);
         double menor = Double.MAX_VALUE;
-        for (PontoMapa p : PONTOS_PRINCIPAIS) {
+        for (PontoMapa p : pontosPrincipais) {
             double d = GrafoConquista.calcularHaversineKm(alvo, p);
             if (d < menor) {
                 menor = d;
@@ -287,8 +253,66 @@ public final class MapaConquistaData {
         return melhor;
     }
 
+    private static String getPrefixoCep(int bairroId) {
+        switch (bairroId) {
+            case 2:
+            case 3:
+            case 5:
+                return "45028";
+            case 4:
+            case 28:
+                return "45031";
+            case 6:
+            case 7:
+                return "45020";
+            case 8:
+            case 11:
+                return "45026";
+            case 9:
+            case 10:
+            case 34:
+                return "45055";
+            case 12:
+            case 29:
+                return "45038";
+            case 13:
+                return "45030";
+            case 14:
+                return "45045";
+            case 15:
+                return "45010";
+            case 16:
+            case 17:
+                return "45051";
+            case 18:
+            case 20:
+                return "45075";
+            case 19:
+                return "45065";
+            case 21:
+                return "45066";
+            case 22:
+                return "45023";
+            case 23:
+                return "45053";
+            case 24:
+                return "45050";
+            case 25:
+                return "45077";
+            case 26:
+                return "45078";
+            case 27:
+                return "45088";
+            case 31:
+            case 32:
+                return "45003";
+            default:
+                return "45000";
+        }
+    }
+
     private static String montarCep(int bairroId, double lat, double lon) {
-        String prefixo = PREFIXOS_CEP.getOrDefault(bairroId, "45000");
+        String prefixo = getPrefixoCep(bairroId);
         long codigo = Math.abs(Math.round(lat * 100000.0) * 31L + Math.round(lon * 100000.0));
         int sufixo = (int) (codigo % 900L) + 100;
         return prefixo + "-" + String.format("%03d", sufixo);
@@ -305,9 +329,9 @@ public final class MapaConquistaData {
         String cep = montarCep(id, lat, lon);
 
         PontoMapa ponto = new PontoMapa(id, nome, bairro, lat, lon, cep);
-        GRAFO.adicionarPonto(ponto);
+        grafo.adicionarPonto(ponto);
         if (principal) {
-            PONTOS_PRINCIPAIS.add(ponto);
+            pontosPrincipais.add(ponto);
         }
     }
 
@@ -319,7 +343,7 @@ public final class MapaConquistaData {
         int nivel = Integer.parseInt(partes[4]);
         String nomeVia = partes[5];
         double[] geom = lerCoordenadas(partes[6]);
-        GRAFO.adicionarArestaBidirecional(u, v, distKm, nomeVia, nivel, geom);
+        grafo.adicionarArestaBidirecional(u, v, distKm, nomeVia, nivel, geom);
     }
 
     private static void lerArea(String linha) {
@@ -328,7 +352,7 @@ public final class MapaConquistaData {
         String nome = partes[2];
         double[] geom = lerCoordenadas(partes[3]);
         if (geom.length >= 4) {
-            AREAS_MAPA.add(new AreaMapa(tipo, nome, geom));
+            areasMapa.add(new AreaMapa(tipo, nome, geom));
         }
     }
 

@@ -9,21 +9,18 @@ import com.rotacerta.model.Entregador;
 import com.rotacerta.model.Usuario;
 
 import java.nio.file.Files;
-import java.util.Optional;
 
-/**
- * Classe que guarda o usuário logado e dá acesso aos serviços principais do programa.
- */
-public final class SessaoService {
+// Guarda o usuario que esta logado e da acesso aos servicos do sistema
+public class SessaoService {
 
     private static SessaoService instancia;
 
-    private final PersistenciaCsvService persistenciaService;
-    private final UsuarioService usuarioService;
-    private final EncomendaService encomendaService;
-    private final GrafoConquista grafoConquista;
-    private final OtimizadorRota otimizadorRota;
-    private final RoteirizadorMultiEntregador roteirizadorMultiEntregador;
+    private PersistenciaCsvService persistenciaService;
+    private UsuarioService usuarioService;
+    private EncomendaService encomendaService;
+    private GrafoConquista grafoConquista;
+    private OtimizadorRota otimizadorRota;
+    private RoteirizadorMultiEntregador roteirizadorMultiEntregador;
 
     private Usuario usuarioLogado;
 
@@ -35,6 +32,7 @@ public final class SessaoService {
         this.otimizadorRota = new OtimizadorRota(grafoConquista);
         this.roteirizadorMultiEntregador = new RoteirizadorMultiEntregador(grafoConquista);
 
+        // Na primeira execucao cria o cenario inicial pronto
         if (!Files.exists(this.persistenciaService.getDiretorioDados())) {
             this.usuarioService.carregarCenarioDemo(this.encomendaService);
         } else {
@@ -62,25 +60,25 @@ public final class SessaoService {
         this.usuarioLogado = null;
     }
 
-    public Optional<Empresa> getEmpresaLogada() {
+    public Empresa getEmpresaLogada() {
         if (usuarioLogado instanceof Empresa) {
-            return Optional.of((Empresa) usuarioLogado);
+            return (Empresa) usuarioLogado;
         }
-        return Optional.empty();
+        return null;
     }
 
-    public Optional<Cliente> getClienteLogado() {
+    public Cliente getClienteLogado() {
         if (usuarioLogado instanceof Cliente) {
-            return Optional.of((Cliente) usuarioLogado);
+            return (Cliente) usuarioLogado;
         }
-        return Optional.empty();
+        return null;
     }
 
-    public Optional<Entregador> getEntregadorLogado() {
+    public Entregador getEntregadorLogado() {
         if (usuarioLogado instanceof Entregador) {
-            return Optional.of((Entregador) usuarioLogado);
+            return (Entregador) usuarioLogado;
         }
-        return Optional.empty();
+        return null;
     }
 
     public PersistenciaCsvService getPersistenciaService() {

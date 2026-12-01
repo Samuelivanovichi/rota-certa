@@ -30,21 +30,14 @@ import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
 
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.function.Consumer;
 
-/**
- * Desenha o mapa vetorial de Vitória da Conquista no Canvas do JavaFX (sem WebView e sem CSS).
- * A câmera guarda a coordenada geográfica central (centroLat, centroLon) e o zoom,
- * permitindo dar e tirar zoom de qualquer parte do mapa sem perder a posição.
- */
+// Desenha o mapa de Vitoria da Conquista usando apenas Canvas do JavaFX e ArrayList
 public class MapaCanvasRenderer extends Canvas {
+
+    public interface CliqueMapaListener {
+        void aoClicarNoPonto(PontoMapa ponto);
+    }
 
     private static final double MIN_LAT = -14.906;
     private static final double MAX_LAT = -14.814;
@@ -56,13 +49,10 @@ public class MapaCanvasRenderer extends Canvas {
     private static final double PADDING = 24.0;
 
     private static class SegmentoViario {
-        final int tier;
-        final String nomeVia;
-        final double[] latLon;
-        final double minLat;
-        final double maxLat;
-        final double minLon;
-        final double maxLon;
+        int tier;
+        String nomeVia;
+        double[] latLon;
+        double minLat, maxLat, minLon, maxLon;
 
         SegmentoViario(int tier, String nomeVia, double[] latLon,
                        double minLat, double maxLat, double minLon, double maxLon) {
@@ -76,33 +66,39 @@ public class MapaCanvasRenderer extends Canvas {
         }
     }
 
+    // Junta todas as encomendas que vao para o mesmo ponto do mapa
+    private static class GrupoPonto {
+        PontoMapa ponto;
+        ArrayList<Encomenda> lista = new ArrayList<>();
+
+        GrupoPonto(PontoMapa ponto) {
+            this.ponto = ponto;
+        }
+    }
+
     private GrafoConquista grafo;
-    private final List<SegmentoViario> segmentosViarios = new ArrayList<>();
-    private final List<AreaMapa> areasMapa = MapaConquistaData.getAreasMapa();
+    private ArrayList<SegmentoViario> segmentosViarios = new ArrayList<>();
+    private ArrayList<AreaMapa> areasMapa = MapaConquistaData.getAreasMapa();
 
     private Empresa empresaBase;
-    private List<Encomenda> encomendas = List.of();
-    private Map<String, Cliente> clientesPorId = Map.of();
-    private Map<String, Entregador> entregadoresPorId = Map.of();
-    private List<RotaEntregador> rotasVisiveis = List.of();
+    private ArrayList<Encomenda> encomendas = new ArrayList<>();
+    private ArrayList<Cliente> listaClientes = new ArrayList<>();
+    private ArrayList<Entregador> listaEntregadores = new ArrayList<>();
+    private ArrayList<RotaEntregador> rotasVisiveis = new ArrayList<>();
     private String codigoParadaDestacada;
     private PontoMapa pontoSelecionadoNoMapa;
-    private Consumer<PontoMapa> onPontoClicado;
+    private CliqueMapaListener cliqueMapaListener;
 
     private double centroLat = CENTRO_LAT_PADRAO;
     private double centroLon = CENTRO_LON_PADRAO;
     private double zoom = 1.0;
-    private final DoubleProperty zoomProperty = new SimpleDoubleProperty(1.0);
+    private DoubleProperty zoomProperty = new SimpleDoubleProperty(1.0);
 
-    private double dragInicioX;
-    private double dragInicioY;
-    private double dragCentroLatInicio;
-    private double dragCentroLonInicio;
-    private boolean arrastando;
-    private boolean moveuDuranteDrag;
+    private double dragInicioX, dragInicioY;
+    private double dragCentroLatInicio, dragCentroLonInicio;
+    private boolean arrastando, moveuDuranteDrag;
 
-    private double mouseX = -1;
-    private double mouseY = -1;
+    private double mouseX = -1, mouseY = -1;
     private PontoMapa pontoEmHover;
     private String viaEmHover;
 
@@ -110,11 +106,11 @@ public class MapaCanvasRenderer extends Canvas {
         widthProperty().addListener((obs, o, n) -> desenhar());
         heightProperty().addListener((obs, o, n) -> desenhar());
 
-        setOnScroll(this::tratarScroll);
-        setOnMousePressed(this::tratarMousePressed);
-        setOnMouseDragged(this::tratarMouseDragged);
-        setOnMouseReleased(this::tratarMouseReleased);
-        setOnMouseMoved(this::tratarMouseMoved);
+        setOnScroll(e -> tratarScroll(e));
+        setOnMousePressed(e -> tratarMousePressed(e));
+        setOnMouseDragged(e -> tratarMouseDragged(e));
+        setOnMouseReleased(e -> tratarMouseReleased(e));
+        setOnMouseMoved(e -> tratarMouseMoved(e));
         setOnMouseExited(e -> {
             pontoEmHover = null;
             viaEmHover = null;
@@ -146,12 +142,8 @@ public class MapaCanvasRenderer extends Canvas {
         return zoomProperty;
     }
 
-    public void configurarDados(
-            GrafoConquista grafo,
-            Empresa empresaBase,
-            List<Encomenda> encomendas,
-            Map<String, Cliente> clientesPorId,
-            Map<String, Entregador> entregadoresPorId) {
+    public void configurarDados(GrafoConquista grafo, Empresa empresaBase, List<Encomenda> encomendas,
+                                List<Cliente> clientes, List<Entregador> entregadores) {
         if (this.grafo != grafo && grafo != null) {
             this.grafo = grafo;
             construirCacheViario(grafo);
@@ -159,27 +151,29 @@ public class MapaCanvasRenderer extends Canvas {
             this.grafo = grafo;
         }
         this.empresaBase = empresaBase;
-        this.encomendas = encomendas == null ? List.of() : List.copyOf(encomendas);
-        this.clientesPorId = clientesPorId == null ? Map.of() : clientesPorId;
-        this.entregadoresPorId = entregadoresPorId == null ? Map.of() : entregadoresPorId;
+        this.encomendas = encomendas == null ? new ArrayList<>() : new ArrayList<>(encomendas);
+        this.listaClientes = clientes == null ? new ArrayList<>() : new ArrayList<>(clientes);
+        this.listaEntregadores = entregadores == null ? new ArrayList<>() : new ArrayList<>(entregadores);
         desenhar();
     }
 
     private void construirCacheViario(GrafoConquista g) {
         segmentosViarios.clear();
-        Set<String> chaves = new HashSet<>();
+        ArrayList<SegmentoViario> nivel5 = new ArrayList<>();
+        ArrayList<SegmentoViario> nivel4 = new ArrayList<>();
+        ArrayList<SegmentoViario> nivel3 = new ArrayList<>();
+        ArrayList<SegmentoViario> nivel2 = new ArrayList<>();
+        ArrayList<SegmentoViario> nivel1 = new ArrayList<>();
 
         for (PontoMapa u : g.getPontos()) {
-            for (Aresta a : g.getAdjacencias(u.getId())) {
-                int minId = Math.min(u.getId(), a.getDestinoId());
-                int maxId = Math.max(u.getId(), a.getDestinoId());
-                String chave = minId + "-" + maxId;
-                if (!chaves.add(chave)) {
+            for (Aresta a : u.getRuas()) {
+                // Como toda rua tem ida e volta no grafo, pega apenas um sentido para nao desenhar dobrado
+                if (u.getId() >= a.getDestinoId()) {
                     continue;
                 }
                 double[] geom = a.getGeometriaLatLon();
                 if (geom.length < 4) {
-                    PontoMapa v = g.getPontoObrigatorio(a.getDestinoId());
+                    PontoMapa v = a.getDestino();
                     geom = new double[]{u.getLat(), u.getLon(), v.getLat(), v.getLon()};
                 }
                 double minLat = Double.POSITIVE_INFINITY, maxLat = Double.NEGATIVE_INFINITY;
@@ -190,15 +184,32 @@ public class MapaCanvasRenderer extends Canvas {
                     minLon = Math.min(minLon, geom[i + 1]);
                     maxLon = Math.max(maxLon, geom[i + 1]);
                 }
-                segmentosViarios.add(new SegmentoViario(
-                        a.getNivelVia(), a.getNomeVia(), geom, minLat, maxLat, minLon, maxLon));
+                SegmentoViario seg = new SegmentoViario(
+                        a.getNivelVia(), a.getNomeVia(), geom, minLat, maxLat, minLon, maxLon);
+                if (seg.tier == 1) {
+                    nivel1.add(seg);
+                } else if (seg.tier == 2) {
+                    nivel2.add(seg);
+                } else if (seg.tier == 3) {
+                    nivel3.add(seg);
+                } else if (seg.tier == 4) {
+                    nivel4.add(seg);
+                } else {
+                    nivel5.add(seg);
+                }
             }
         }
-        segmentosViarios.sort((s1, s2) -> Integer.compare(s2.tier, s1.tier));
+
+        // Adiciona das ruas menores para as avenidas principais para desenhar por cima
+        segmentosViarios.addAll(nivel5);
+        segmentosViarios.addAll(nivel4);
+        segmentosViarios.addAll(nivel3);
+        segmentosViarios.addAll(nivel2);
+        segmentosViarios.addAll(nivel1);
     }
 
     public void setRotasVisiveis(List<RotaEntregador> rotasVisiveis) {
-        this.rotasVisiveis = rotasVisiveis == null ? List.of() : List.copyOf(rotasVisiveis);
+        this.rotasVisiveis = rotasVisiveis == null ? new ArrayList<>() : new ArrayList<>(rotasVisiveis);
         desenhar();
     }
 
@@ -207,8 +218,8 @@ public class MapaCanvasRenderer extends Canvas {
         desenhar();
     }
 
-    public void setOnPontoClicado(Consumer<PontoMapa> onPontoClicado) {
-        this.onPontoClicado = onPontoClicado;
+    public void setCliqueMapaListener(CliqueMapaListener listener) {
+        this.cliqueMapaListener = listener;
     }
 
     public void setPontoSelecionadoNoMapa(PontoMapa pontoSelecionadoNoMapa) {
@@ -218,7 +229,7 @@ public class MapaCanvasRenderer extends Canvas {
 
     public void aplicarZoomNoCentro(double fator) {
         double novoZoom = Math.max(0.35, Math.min(30.0, zoom * fator));
-        if (Math.abs(novoZoom - zoom) > 1e-6) {
+        if (Math.abs(novoZoom - zoom) > 0.0001) {
             zoom = novoZoom;
             zoomProperty.set(zoom);
             desenhar();
@@ -245,10 +256,11 @@ public class MapaCanvasRenderer extends Canvas {
 
         double fator = Math.pow(1.0032, delta);
         double novoZoom = Math.max(0.35, Math.min(30.0, zoom * fator));
-        if (Math.abs(novoZoom - zoom) < 1e-6) {
+        if (Math.abs(novoZoom - zoom) < 0.0001) {
             return;
         }
 
+        // Mantem o ponto abaixo do cursor parado enquanto aplica zoom
         double mx = event.getX();
         double my = event.getY();
         double latSobCursor = yParaLat(my);
@@ -296,13 +308,13 @@ public class MapaCanvasRenderer extends Canvas {
 
     private void tratarMouseReleased(MouseEvent event) {
         arrastando = false;
-        if (!moveuDuranteDrag && onPontoClicado != null && grafo != null) {
+        if (!moveuDuranteDrag && cliqueMapaListener != null && grafo != null) {
             double lat = yParaLat(event.getY());
             double lon = xParaLon(event.getX());
             PontoMapa escolhido = MapaConquistaData.buscarPontoMaisProximo(lat, lon);
             this.pontoSelecionadoNoMapa = escolhido;
             desenhar();
-            onPontoClicado.accept(escolhido);
+            cliqueMapaListener.aoClicarNoPonto(escolhido);
         }
         setCursor(pontoEmHover != null ? Cursor.HAND : Cursor.OPEN_HAND);
     }
@@ -332,12 +344,12 @@ public class MapaCanvasRenderer extends Canvas {
             return;
         }
 
-        List<PontoMapa> candidatos = new ArrayList<>(MapaConquistaData.getPontosOrdenados());
+        ArrayList<PontoMapa> candidatos = new ArrayList<>(MapaConquistaData.getPontosOrdenados());
         if (empresaBase != null) {
             candidatos.add(empresaBase.getPontoBase());
         }
         for (Encomenda enc : encomendas) {
-            Cliente cli = clientesPorId.get(enc.getClienteId());
+            Cliente cli = buscarClientePorId(enc.getClienteId());
             if (cli != null) {
                 candidatos.add(cli.getPontoEndereco());
             }
@@ -428,20 +440,20 @@ public class MapaCanvasRenderer extends Canvas {
         double visMinLon = xParaLon(-40);
         double visMaxLon = xParaLon(w + 40);
 
-        desenharAreasECorposDagua(gc, visMinLat, visMaxLat, visMinLon, visMaxLon);
+        desenharAreas(gc, visMinLat, visMaxLat, visMinLon, visMaxLon);
 
         if (grafo == null) {
             return;
         }
 
-        List<SegmentoViario> visiveis = filtrarSegmentosVisiveis(visMinLat, visMaxLat, visMinLon, visMaxLon);
-        desenharMalhaViariaReal(gc, visiveis);
+        ArrayList<SegmentoViario> visiveis = filtrarSegmentosVisiveis(visMinLat, visMaxLat, visMinLon, visMaxLon);
+        desenharRuas(gc, visiveis);
         desenharNomesDasRuas(gc, visiveis, w, h);
-        desenharRotasCurvas(gc);
+        desenharRotas(gc);
         desenharPontosCidade(gc, w, h);
-        desenharPinosEntregasEBase(gc);
+        desenharPinosEntregas(gc);
         desenharNumeracaoParadas(gc);
-        desenharPontoSelecionadoPicker(gc);
+        desenharPontoSelecionado(gc);
         desenharLegenda(gc, w, h);
 
         if (pontoEmHover != null && mouseX >= 0) {
@@ -451,31 +463,26 @@ public class MapaCanvasRenderer extends Canvas {
         }
     }
 
-    private void desenharAreasECorposDagua(
-            GraphicsContext gc,
-            double minLat, double maxLat, double minLon, double maxLon) {
+    private void desenharAreas(GraphicsContext gc, double minLat, double maxLat, double minLon, double maxLon) {
         for (AreaMapa area : areasMapa) {
-            if (area.getTipo() != TipoArea.PARK || !areaVisivel(area.getLatLon(), minLat, maxLat, minLon, maxLon)) {
-                continue;
+            if (area.getTipo() == TipoArea.PARK && areaVisivel(area.getLatLon(), minLat, maxLat, minLon, maxLon)) {
+                desenharPoligono(gc, area.getLatLon(), Color.web("#D1FAE5", 0.85), Color.web("#A7F3D0"), 1.0);
             }
-            desenharPoligono(gc, area.getLatLon(), Color.web("#D1FAE5", 0.85), Color.web("#A7F3D0"), 1.0);
         }
 
         gc.setStroke(Color.web("#7DD3FC"));
         gc.setLineWidth(Math.max(1.2, 1.1 * Math.sqrt(zoom)));
         gc.setLineCap(StrokeLineCap.ROUND);
         for (AreaMapa area : areasMapa) {
-            if (area.getTipo() != TipoArea.STREAM || !areaVisivel(area.getLatLon(), minLat, maxLat, minLon, maxLon)) {
-                continue;
+            if (area.getTipo() == TipoArea.STREAM && areaVisivel(area.getLatLon(), minLat, maxLat, minLon, maxLon)) {
+                desenharPolilinha(gc, area.getLatLon(), 0.0);
             }
-            desenharPolilinha(gc, area.getLatLon(), 0.0);
         }
 
         for (AreaMapa area : areasMapa) {
-            if (area.getTipo() != TipoArea.WATER || !areaVisivel(area.getLatLon(), minLat, maxLat, minLon, maxLon)) {
-                continue;
+            if (area.getTipo() == TipoArea.WATER && areaVisivel(area.getLatLon(), minLat, maxLat, minLon, maxLon)) {
+                desenharPoligono(gc, area.getLatLon(), Color.web("#BAE6FD"), Color.web("#38BDF8"), 1.3);
             }
-            desenharPoligono(gc, area.getLatLon(), Color.web("#BAE6FD"), Color.web("#38BDF8"), 1.3);
         }
     }
 
@@ -490,7 +497,9 @@ public class MapaCanvasRenderer extends Canvas {
 
     private void desenharPoligono(GraphicsContext gc, double[] ll, Color fill, Color stroke, double lw) {
         int n = ll.length / 2;
-        if (n < 3) return;
+        if (n < 3) {
+            return;
+        }
         double[] xs = new double[n];
         double[] ys = new double[n];
         for (int i = 0; i < n; i++) {
@@ -506,9 +515,9 @@ public class MapaCanvasRenderer extends Canvas {
         }
     }
 
-    private List<SegmentoViario> filtrarSegmentosVisiveis(
+    private ArrayList<SegmentoViario> filtrarSegmentosVisiveis(
             double minLat, double maxLat, double minLon, double maxLon) {
-        List<SegmentoViario> visiveis = new ArrayList<>();
+        ArrayList<SegmentoViario> visiveis = new ArrayList<>();
         for (SegmentoViario seg : segmentosViarios) {
             if (seg.maxLat < minLat || seg.minLat > maxLat
                     || seg.maxLon < minLon || seg.minLon > maxLon) {
@@ -519,7 +528,7 @@ public class MapaCanvasRenderer extends Canvas {
         return visiveis;
     }
 
-    private void desenharMalhaViariaReal(GraphicsContext gc, List<SegmentoViario> visiveis) {
+    private void desenharRuas(GraphicsContext gc, ArrayList<SegmentoViario> visiveis) {
         gc.setLineCap(StrokeLineCap.ROUND);
         gc.setLineJoin(StrokeLineJoin.ROUND);
 
@@ -530,48 +539,48 @@ public class MapaCanvasRenderer extends Canvas {
             if (tier == 5 && zoom < 1.7) {
                 continue;
             }
-            Color corCasing;
-            double larguraCasing;
+            Color corBorda;
+            double largBorda;
             if (tier == 1) {
-                corCasing = Color.web("#EA580C", 0.78);
-                larguraCasing = 5.2 * fatorZoom;
+                corBorda = Color.web("#EA580C", 0.78);
+                largBorda = 5.2 * fatorZoom;
             } else if (tier == 2) {
-                corCasing = Color.web("#CA8A04", 0.65);
-                larguraCasing = 4.2 * fatorZoom;
+                corBorda = Color.web("#CA8A04", 0.65);
+                largBorda = 4.2 * fatorZoom;
             } else if (tier == 3) {
-                corCasing = Color.web("#94A3B8", 0.72);
-                larguraCasing = 3.3 * fatorZoom;
+                corBorda = Color.web("#94A3B8", 0.72);
+                largBorda = 3.3 * fatorZoom;
             } else if (tier == 4) {
-                corCasing = Color.web("#CBD5E1", 0.85);
-                larguraCasing = 2.4 * fatorZoom;
+                corBorda = Color.web("#CBD5E1", 0.85);
+                largBorda = 2.4 * fatorZoom;
             } else {
-                corCasing = Color.web("#CBD5E1", 0.78);
-                larguraCasing = 1.9 * fatorZoom;
+                corBorda = Color.web("#CBD5E1", 0.78);
+                largBorda = 1.9 * fatorZoom;
             }
-            gc.setStroke(corCasing);
-            gc.setLineWidth(larguraCasing);
+            gc.setStroke(corBorda);
+            gc.setLineWidth(largBorda);
             desenharPolilinha(gc, seg.latLon, 0.0);
         }
 
         for (SegmentoViario seg : visiveis) {
             int tier = seg.tier;
             Color corMiolo;
-            double larguraMiolo;
+            double largMiolo;
             if (tier == 1) {
                 corMiolo = Color.web("#FDBA74");
-                larguraMiolo = 3.5 * fatorZoom;
+                largMiolo = 3.5 * fatorZoom;
             } else if (tier == 2) {
                 corMiolo = Color.web("#FEF08A");
-                larguraMiolo = 2.6 * fatorZoom;
+                largMiolo = 2.6 * fatorZoom;
             } else if (tier == 3) {
                 corMiolo = Color.web("#FEF9C3");
-                larguraMiolo = 1.9 * fatorZoom;
+                largMiolo = 1.9 * fatorZoom;
             } else if (tier == 4) {
                 corMiolo = Color.web("#FFFFFF");
-                larguraMiolo = 1.4 * fatorZoom;
+                largMiolo = 1.4 * fatorZoom;
             } else {
                 corMiolo = Color.web("#FFFFFF");
-                larguraMiolo = Math.max(0.75, 1.05 * fatorZoom);
+                largMiolo = Math.max(0.75, 1.05 * fatorZoom);
             }
             if (tier == 5 && zoom < 1.7) {
                 gc.setStroke(Color.web("#CBD5E1", 0.85));
@@ -579,19 +588,19 @@ public class MapaCanvasRenderer extends Canvas {
                 desenharPolilinha(gc, seg.latLon, 0.0);
             } else {
                 gc.setStroke(corMiolo);
-                gc.setLineWidth(larguraMiolo);
+                gc.setLineWidth(largMiolo);
                 desenharPolilinha(gc, seg.latLon, 0.0);
             }
         }
     }
 
-    private void desenharNomesDasRuas(GraphicsContext gc, List<SegmentoViario> visiveis, double w, double h) {
+    private void desenharNomesDasRuas(GraphicsContext gc, ArrayList<SegmentoViario> visiveis, double w, double h) {
         if (zoom < 1.35) {
             return;
         }
         int nivelMaximo = zoom >= 3.8 ? 5 : (zoom >= 2.2 ? 4 : 2);
-        List<double[]> ocupadas = new ArrayList<>();
-        Set<String> vistas = new HashSet<>();
+        ArrayList<double[]> ocupadas = new ArrayList<>();
+        ArrayList<String> vistas = new ArrayList<>();
 
         gc.setFont(Font.font("System", FontWeight.SEMI_BOLD, 9.5));
         gc.setTextAlign(TextAlignment.CENTER);
@@ -636,7 +645,7 @@ public class MapaCanvasRenderer extends Canvas {
         }
     }
 
-    private boolean colide(double x, double y, double w, double h, List<double[]> caixas) {
+    private boolean colide(double x, double y, double w, double h, ArrayList<double[]> caixas) {
         for (double[] c : caixas) {
             if (x < c[0] + c[2] && x + w > c[0] && y < c[1] + c[3] && y + h > c[1]) {
                 return true;
@@ -645,7 +654,7 @@ public class MapaCanvasRenderer extends Canvas {
         return false;
     }
 
-    private void desenharRotasCurvas(GraphicsContext gc) {
+    private void desenharRotas(GraphicsContext gc) {
         if (rotasVisiveis.isEmpty() || grafo == null) {
             return;
         }
@@ -655,7 +664,7 @@ public class MapaCanvasRenderer extends Canvas {
 
         for (int rIdx = 0; rIdx < totalRotas; rIdx++) {
             RotaEntregador rota = rotasVisiveis.get(rIdx);
-            List<PontoMapa> nos = rota.getCaminhoCompletoNos();
+            ArrayList<PontoMapa> nos = rota.getCaminhoCompletoNos();
             if (nos.size() < 2) {
                 continue;
             }
@@ -666,6 +675,7 @@ public class MapaCanvasRenderer extends Canvas {
             }
 
             Color corRota = parseCorSegura(rota.getEntregador().getCorRotaHex());
+            // Desloca levemente rotas diferentes para nao ficarem uma por cima da outra
             double offsetPx = (rIdx - (totalRotas - 1) / 2.0) * 3.0;
 
             gc.setStroke(Color.web("#FFFFFF", 0.92));
@@ -680,14 +690,14 @@ public class MapaCanvasRenderer extends Canvas {
         }
     }
 
-    private double[] montarPolilinhaDaRota(List<PontoMapa> nos) {
-        List<Double> coords = new ArrayList<>();
+    private double[] montarPolilinhaDaRota(ArrayList<PontoMapa> nos) {
+        ArrayList<Double> coords = new ArrayList<>();
         for (int i = 0; i < nos.size() - 1; i++) {
             PontoMapa u = nos.get(i);
             PontoMapa v = nos.get(i + 1);
-            Optional<Aresta> aresta = grafo.buscarMenorArestaEntre(u.getId(), v.getId());
-            if (aresta.isPresent() && aresta.get().getGeometriaLatLon().length >= 4) {
-                double[] g = aresta.get().getGeometriaLatLon();
+            Aresta aresta = grafo.buscarMenorArestaEntre(u.getId(), v.getId());
+            if (aresta != null && aresta.getGeometriaLatLon().length >= 4) {
+                double[] g = aresta.getGeometriaLatLon();
                 int start = coords.isEmpty() ? 0 : 2;
                 for (int k = start; k < g.length; k++) {
                     coords.add(g[k]);
@@ -712,7 +722,7 @@ public class MapaCanvasRenderer extends Canvas {
         if (latLon.length < 4) {
             return;
         }
-        if (Math.abs(offsetPx) < 1e-3) {
+        if (Math.abs(offsetPx) < 0.001) {
             gc.beginPath();
             gc.moveTo(lonParaX(latLon[1]), latParaY(latLon[0]));
             for (int i = 2; i < latLon.length; i += 2) {
@@ -722,7 +732,6 @@ public class MapaCanvasRenderer extends Canvas {
             return;
         }
 
-        // Traça o caminho contínuo deslocado lateralmente para curvas suaves entre múltiplas rotas
         gc.beginPath();
         boolean iniciou = false;
         double ultimoNx = 0.0;
@@ -761,7 +770,9 @@ public class MapaCanvasRenderer extends Canvas {
             double dx = x2 - x1;
             double dy = y2 - y1;
             double len = Math.hypot(dx, dy);
-            if (len < 1.0) continue;
+            if (len < 1.0) {
+                continue;
+            }
 
             acumulado += len;
             if (acumulado < 55.0) {
@@ -789,7 +800,7 @@ public class MapaCanvasRenderer extends Canvas {
         gc.setTextAlign(TextAlignment.CENTER);
         gc.setTextBaseline(VPos.TOP);
 
-        List<double[]> caixas = new ArrayList<>();
+        ArrayList<double[]> caixas = new ArrayList<>();
         if (empresaBase != null) {
             double bx = lonParaX(empresaBase.getPontoBase().getLon());
             double by = latParaY(empresaBase.getPontoBase().getLat());
@@ -808,7 +819,7 @@ public class MapaCanvasRenderer extends Canvas {
             double r = hovered ? 4.5 : (ponto.getId() < 100 ? 2.6 : 2.1);
             gc.fillOval(x - r, y - r, r * 2, r * 2);
 
-            if (ponto.getId() >= 100 && zoom < 1.8 && !hovered) {
+            if (ponto.getId() >= 100 && zoom < 1.5 && !hovered) {
                 continue;
             }
 
@@ -829,24 +840,33 @@ public class MapaCanvasRenderer extends Canvas {
         }
     }
 
-    private void desenharPinosEntregasEBase(GraphicsContext gc) {
-        Map<Integer, List<Encomenda>> porPonto = new LinkedHashMap<>();
+    private void desenharPinosEntregas(GraphicsContext gc) {
+        ArrayList<GrupoPonto> grupos = new ArrayList<>();
         for (Encomenda enc : encomendas) {
-            Cliente cli = clientesPorId.get(enc.getClienteId());
-            if (cli != null) {
-                int pontoId = cli.getPontoEndereco().getId();
-                if (!porPonto.containsKey(pontoId)) {
-                    porPonto.put(pontoId, new ArrayList<>());
-                }
-                porPonto.get(pontoId).add(enc);
+            Cliente cli = buscarClientePorId(enc.getClienteId());
+            if (cli == null) {
+                continue;
             }
+            PontoMapa ponto = cli.getPontoEndereco();
+            GrupoPonto grupo = null;
+            for (GrupoPonto g : grupos) {
+                if (g.ponto.equals(ponto)) {
+                    grupo = g;
+                    break;
+                }
+            }
+            if (grupo == null) {
+                grupo = new GrupoPonto(ponto);
+                grupos.add(grupo);
+            }
+            grupo.lista.add(enc);
         }
 
-        for (Map.Entry<Integer, List<Encomenda>> entry : porPonto.entrySet()) {
-            PontoMapa ponto = grafo.getPontoObrigatorio(entry.getKey());
+        for (GrupoPonto grupo : grupos) {
+            PontoMapa ponto = grupo.ponto;
             double x = lonParaX(ponto.getLon());
             double y = latParaY(ponto.getLat());
-            List<Encomenda> lista = entry.getValue();
+            ArrayList<Encomenda> lista = grupo.lista;
 
             StatusEntrega statusPredominante = escolherStatusVisual(lista);
             boolean isParadaDestacada = false;
@@ -902,7 +922,7 @@ public class MapaCanvasRenderer extends Canvas {
                             break;
                         }
                     }
-                    Entregador ent = emRota.getEntregadorId() == null ? null : entregadoresPorId.get(emRota.getEntregadorId());
+                    Entregador ent = emRota.getEntregadorId() == null ? null : buscarEntregadorPorId(emRota.getEntregadorId());
                     Color cor = ent != null ? parseCorSegura(ent.getCorRotaHex()) : Color.web("#2563EB");
                     gc.setFill(cor);
                     gc.fillOval(x - 9, y - 9, 18, 18);
@@ -978,22 +998,21 @@ public class MapaCanvasRenderer extends Canvas {
         if (rotasVisiveis.isEmpty()) {
             return;
         }
-        Map<Integer, Integer> empilhamentoPorNo = new HashMap<>();
+        ArrayList<Integer> idsJaMarcados = new ArrayList<>();
 
         for (RotaEntregador rota : rotasVisiveis) {
             Color corRota = parseCorSegura(rota.getEntregador().getCorRotaHex());
-            List<Encomenda> paradas = rota.getEncomendasOrdenadas();
+            ArrayList<Encomenda> paradas = rota.getEncomendasOrdenadas();
 
             for (int i = 0; i < paradas.size(); i++) {
                 Encomenda enc = paradas.get(i);
-                Cliente cli = clientesPorId.get(enc.getClienteId());
+                Cliente cli = buscarClientePorId(enc.getClienteId());
                 if (cli == null) {
                     continue;
                 }
                 PontoMapa ponto = cli.getPontoEndereco();
-                int qtdAnterior = empilhamentoPorNo.getOrDefault(ponto.getId(), 0);
-                empilhamentoPorNo.put(ponto.getId(), qtdAnterior + 1);
-                int idxMesmoPonto = qtdAnterior;
+                int idxMesmoPonto = contarOcorrencias(idsJaMarcados, ponto.getId());
+                idsJaMarcados.add(ponto.getId());
 
                 double x = lonParaX(ponto.getLon()) + (idxMesmoPonto * 14.0);
                 double y = latParaY(ponto.getLat()) - 14.0;
@@ -1016,7 +1035,17 @@ public class MapaCanvasRenderer extends Canvas {
         }
     }
 
-    private void desenharPontoSelecionadoPicker(GraphicsContext gc) {
+    private int contarOcorrencias(ArrayList<Integer> lista, int valor) {
+        int cont = 0;
+        for (int n : lista) {
+            if (n == valor) {
+                cont++;
+            }
+        }
+        return cont;
+    }
+
+    private void desenharPontoSelecionado(GraphicsContext gc) {
         if (pontoSelecionadoNoMapa == null) {
             return;
         }
@@ -1090,8 +1119,8 @@ public class MapaCanvasRenderer extends Canvas {
         }
     }
 
-    private void desenharItemStatusLegenda(
-            GraphicsContext gc, double x, double y, Color cor, boolean tracejado, String texto) {
+    private void desenharItemStatusLegenda(GraphicsContext gc, double x, double y,
+                                           Color cor, boolean tracejado, String texto) {
         if (tracejado) {
             gc.setFill(Color.web("#E2E8F0"));
             gc.fillOval(x, y - 5, 10, 10);
@@ -1110,7 +1139,7 @@ public class MapaCanvasRenderer extends Canvas {
     }
 
     private void desenharTooltipPonto(GraphicsContext gc, double canvasW, double canvasH, PontoMapa ponto) {
-        List<String> linhas = new ArrayList<>();
+        ArrayList<String> linhas = new ArrayList<>();
         linhas.add(ponto.getNome());
         linhas.add("Bairro: " + ponto.getBairro() + " • CEP: " + ponto.getCep());
 
@@ -1119,9 +1148,9 @@ public class MapaCanvasRenderer extends Canvas {
         }
 
         for (Encomenda enc : encomendas) {
-            Cliente cli = clientesPorId.get(enc.getClienteId());
+            Cliente cli = buscarClientePorId(enc.getClienteId());
             if (cli != null && cli.getPontoEndereco().equals(ponto)) {
-                Entregador ent = enc.getEntregadorId() == null ? null : entregadoresPorId.get(enc.getEntregadorId());
+                Entregador ent = enc.getEntregadorId() == null ? null : buscarEntregadorPorId(enc.getEntregadorId());
                 String extraEnt = ent != null ? " • " + ent.getNome()
                         : (enc.isPublicadaNoRotaCerta() ? " • Publicada no Rota Certa" : "");
                 linhas.add("• [" + enc.getCodigoEntrega() + "] " + enc.getNome()
@@ -1132,10 +1161,13 @@ public class MapaCanvasRenderer extends Canvas {
     }
 
     private void desenharTooltipVia(GraphicsContext gc, double canvasW, double canvasH, String nomeVia) {
-        desenharCaixaTooltip(gc, canvasW, canvasH, List.of(nomeVia, "Vitória da Conquista - BA"));
+        ArrayList<String> linhas = new ArrayList<>();
+        linhas.add(nomeVia);
+        linhas.add("Vitória da Conquista - BA");
+        desenharCaixaTooltip(gc, canvasW, canvasH, linhas);
     }
 
-    private void desenharCaixaTooltip(GraphicsContext gc, double canvasW, double canvasH, List<String> linhas) {
+    private void desenharCaixaTooltip(GraphicsContext gc, double canvasW, double canvasH, ArrayList<String> linhas) {
         double maxTexto = 0.0;
         for (String l : linhas) {
             maxTexto = Math.max(maxTexto, l.length() * 6.3);
@@ -1175,12 +1207,35 @@ public class MapaCanvasRenderer extends Canvas {
         }
     }
 
-    private static double distanciaPontoSegmentoSq(
-            double px, double py, double x1, double y1, double x2, double y2) {
+    private Cliente buscarClientePorId(String id) {
+        if (id == null) {
+            return null;
+        }
+        for (Cliente c : listaClientes) {
+            if (c.getId().equals(id)) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    private Entregador buscarEntregadorPorId(String id) {
+        if (id == null) {
+            return null;
+        }
+        for (Entregador e : listaEntregadores) {
+            if (e.getId().equals(id)) {
+                return e;
+            }
+        }
+        return null;
+    }
+
+    private static double distanciaPontoSegmentoSq(double px, double py, double x1, double y1, double x2, double y2) {
         double dx = x2 - x1;
         double dy = y2 - y1;
         double l2 = dx * dx + dy * dy;
-        if (l2 < 1e-6) {
+        if (l2 < 0.0001) {
             return (px - x1) * (px - x1) + (py - y1) * (py - y1);
         }
         double t = Math.max(0.0, Math.min(1.0, ((px - x1) * dx + (py - y1) * dy) / l2));
@@ -1189,7 +1244,7 @@ public class MapaCanvasRenderer extends Canvas {
         return (px - projX) * (px - projX) + (py - projY) * (py - projY);
     }
 
-    private StatusEntrega escolherStatusVisual(List<Encomenda> lista) {
+    private StatusEntrega escolherStatusVisual(ArrayList<Encomenda> lista) {
         for (Encomenda e : lista) {
             if (e.getStatus() == StatusEntrega.EM_ROTA) {
                 return StatusEntrega.EM_ROTA;

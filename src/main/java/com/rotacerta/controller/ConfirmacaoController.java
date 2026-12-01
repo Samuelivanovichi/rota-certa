@@ -23,13 +23,9 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
-import java.util.List;
-import java.util.Optional;
+import java.util.ArrayList;
 
-/**
- * Controller da tela do cliente ("Minhas Encomendas").
- * Mostra o código CL-XXXX, as lojas vinculadas e os pedidos do cliente.
- */
+// Tela do cliente para ver lojas vinculadas, codigo CL-XXXX e confirmar presenca
 public class ConfirmacaoController {
 
     @FXML private HBox cardCabecalhoCliente;
@@ -41,13 +37,15 @@ public class ConfirmacaoController {
     @FXML private Label lblResumoPedidosCliente;
     @FXML private VBox boxListaEncomendasCliente;
 
-    private final SessaoService sessaoService = SessaoService.getInstance();
+    private SessaoService sessaoService = SessaoService.getInstance();
     private Cliente clienteLogado;
 
     @FXML
     public void initialize() {
-        clienteLogado = sessaoService.getClienteLogado()
-                .orElseThrow(() -> new IllegalStateException("Tela Minhas Encomendas exige perfil CLIENTE."));
+        clienteLogado = sessaoService.getClienteLogado();
+        if (clienteLogado == null) {
+            throw new IllegalStateException("Tela Minhas Encomendas exige perfil CLIENTE.");
+        }
 
         EstiloUi.aplicarPainelBranco(cardCabecalhoCliente);
         EstiloUi.estilizarPillCodigo(lblCodigoVinculoCliente);
@@ -64,8 +62,8 @@ public class ConfirmacaoController {
             if (nomesLojas.length() > 0) {
                 nomesLojas.append(", ");
             }
-            Optional<Empresa> optEmp = sessaoService.getUsuarioService().buscarEmpresaPorId(empId);
-            nomesLojas.append(optEmp.isPresent() ? optEmp.get().getNome() : empId);
+            Empresa emp = sessaoService.getUsuarioService().buscarEmpresaPorId(empId);
+            nomesLojas.append(emp != null ? emp.getNome() : empId);
         }
 
         lblLojasVinculadas.setText(nomesLojas.length() == 0
@@ -86,7 +84,7 @@ public class ConfirmacaoController {
     }
 
     private void renderizarEncomendas() {
-        List<Encomenda> minhas = sessaoService.getEncomendaService().listarPorCliente(clienteLogado.getId());
+        ArrayList<Encomenda> minhas = sessaoService.getEncomendaService().listarPorCliente(clienteLogado.getId());
         lblResumoPedidosCliente.setText(minhas.size() + (minhas.size() == 1 ? " pedido" : " pedidos"));
 
         boxListaEncomendasCliente.getChildren().clear();
@@ -116,9 +114,9 @@ public class ConfirmacaoController {
         card.setPadding(new Insets(14));
         EstiloUi.aplicarPainelBranco(card);
 
-        Optional<Empresa> optEmp = sessaoService.getUsuarioService().buscarEmpresaPorId(enc.getEmpresaId());
-        String nomeEmpresa = optEmp.isPresent() ? optEmp.get().getNome() : "Empresa local";
-        String bairroLoja = optEmp.isPresent() ? optEmp.get().getPontoBase().getNome() : "Vitória da Conquista";
+        Empresa emp = sessaoService.getUsuarioService().buscarEmpresaPorId(enc.getEmpresaId());
+        String nomeEmpresa = emp != null ? emp.getNome() : "Empresa local";
+        String bairroLoja = emp != null ? emp.getPontoBase().getNome() : "Vitória da Conquista";
 
         Label lblNome = new Label(enc.getNome());
         lblNome.setFont(Font.font("System", FontWeight.BOLD, 14));
@@ -179,10 +177,9 @@ public class ConfirmacaoController {
         } else if (enc.getStatus() == StatusEntrega.EM_ROTA) {
             String nomeEntregador = "Entregador";
             if (enc.getEntregadorId() != null) {
-                Optional<Entregador> optEnt = sessaoService.getUsuarioService()
-                        .buscarEntregadorPorId(enc.getEntregadorId());
-                if (optEnt.isPresent()) {
-                    nomeEntregador = optEnt.get().getNome();
+                Entregador ent = sessaoService.getUsuarioService().buscarEntregadorPorId(enc.getEntregadorId());
+                if (ent != null) {
+                    nomeEntregador = ent.getNome();
                 }
             }
             Label lblEmRota = new Label("Em rota com: " + nomeEntregador + "\nApresente o código ao receber.");

@@ -1,5 +1,7 @@
 package com.rotacerta.controller;
 
+import com.rotacerta.exception.EntregadorIndisponivelException;
+import com.rotacerta.exception.UsuarioNaoEncontradoException;
 import com.rotacerta.model.Cliente;
 import com.rotacerta.model.Empresa;
 import com.rotacerta.model.Encomenda;
@@ -7,6 +9,7 @@ import com.rotacerta.model.Entregador;
 import com.rotacerta.model.RotaEntregador;
 import com.rotacerta.model.StatusEntrega;
 import com.rotacerta.model.TipoVeiculo;
+import com.rotacerta.service.EncomendaService.OfertaLoja;
 import com.rotacerta.service.SessaoService;
 import com.rotacerta.view.EstiloUi;
 import com.rotacerta.view.MapaCanvasRenderer;
@@ -35,18 +38,9 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
 
-/**
- * Controller da tela do entregador ("Minha Rota" e entregas abertas no Rota Certa).
- */
+// Tela do entregador: rota atual e ofertas abertas do Rota Certa
 public class EntregadorController {
 
     private static final double PRECO_COMBUSTIVEL_REF = 5.89;
@@ -87,16 +81,18 @@ public class EntregadorController {
     @FXML private Button btnAtualizarMural;
     @FXML private VBox boxOfertasRotaCerta;
 
-    private final SessaoService sessaoService = SessaoService.getInstance();
-    private final MapaCanvasRenderer mapaRenderer = new MapaCanvasRenderer();
+    private SessaoService sessaoService = SessaoService.getInstance();
+    private MapaCanvasRenderer mapaRenderer = new MapaCanvasRenderer();
 
     private Entregador entregadorLogado;
     private Encomenda paradaAtual;
 
     @FXML
     public void initialize() {
-        entregadorLogado = sessaoService.getEntregadorLogado()
-                .orElseThrow(() -> new IllegalStateException("Tela Minha Rota exige perfil ENTREGADOR."));
+        entregadorLogado = sessaoService.getEntregadorLogado();
+        if (entregadorLogado == null) {
+            throw new IllegalStateException("Tela Minha Rota exige perfil ENTREGADOR.");
+        }
 
         aplicarEstilos();
 
@@ -139,8 +135,8 @@ public class EntregadorController {
             if (empresasStr.length() > 0) {
                 empresasStr.append(", ");
             }
-            Optional<Empresa> optEmp = sessaoService.getUsuarioService().buscarEmpresaPorId(empId);
-            empresasStr.append(optEmp.isPresent() ? optEmp.get().getNome() : empId);
+            Empresa emp = sessaoService.getUsuarioService().buscarEmpresaPorId(empId);
+            empresasStr.append(emp != null ? emp.getNome() : empId);
         }
 
         String vinculoTexto = empresasStr.length() == 0
@@ -176,13 +172,17 @@ public class EntregadorController {
     @FXML
     private void onAlternarDisponibilidade() {
         boolean novoEstado = tglDisponivel.isSelected();
-        sessaoService.getUsuarioService().atualizarDisponibilidadeEntregador(
-                entregadorLogado.getId(), novoEstado);
-        atualizarToggleDisponibilidade();
-        MainController.atualizarCardSessao();
-        MainController.notificar(
-                "Status alterado para: " + (novoEstado ? "Disponível" : "Indisponível") + ".",
-                MainController.TipoToast.INFO);
+        try {
+            sessaoService.getUsuarioService().atualizarDisponibilidadeEntregador(
+                    entregadorLogado.getId(), novoEstado);
+            atualizarToggleDisponibilidade();
+            MainController.atualizarCardSessao();
+            MainController.notificar(
+                    "Status alterado para: " + (novoEstado ? "Disponível" : "Indisponível") + ".",
+                    MainController.TipoToast.INFO);
+        } catch (UsuarioNaoEncontradoException ex) {
+            EstiloUi.mostrarAlerta(Alert.AlertType.WARNING, "Erro", ex.getMessage());
+        }
     }
 
     @FXML
@@ -207,8 +207,8 @@ public class EntregadorController {
     }
 
     private void atualizarRotaEMapa() {
-        List<Encomenda> todas = sessaoService.getEncomendaService().listarPorEntregador(entregadorLogado.getId());
-        List<Encomenda> todasDoEntregador = new ArrayList<>();
+        ArrayList<Encomenda> todas = sessaoService.getEncomendaService().listarPorEntregador(entregadorLogado.getId());
+        ArrayList<Encomenda> todasDoEntregador = new ArrayList<>();
         boolean possuiEmRota = false;
 
         for (Encomenda e : todas) {
@@ -219,9 +219,9 @@ public class EntregadorController {
                 }
             }
         }
-        todasDoEntregador.sort(Comparator.comparing(Encomenda::getId));
+        ordenarEncomendasPorId(todasDoEntregador);
 
-        List<Encomenda> atribuidas;
+        ArrayList<Encomenda> atribuidas;
         if (possuiEmRota && todasDoEntregador.size() > entregadorLogado.getCapacidadeMaxima()) {
             atribuidas = new ArrayList<>();
             for (Encomenda e : todasDoEntregador) {
@@ -233,18 +233,19 @@ public class EntregadorController {
             atribuidas = todasDoEntregador;
         }
 
-        Map<String, Cliente> clientesPorId = sessaoService.getUsuarioService().getMapaClientesPorId();
-        Map<String, Entregador> entregadoresMap = Map.of(entregadorLogado.getId(), entregadorLogado);
+        ArrayList<Cliente> clientes = sessaoService.getUsuarioService().listarClientes();
+        ArrayList<Entregador> somenteEle = new ArrayList<>();
+        somenteEle.add(entregadorLogado);
 
         if (atribuidas.isEmpty()) {
             this.paradaAtual = null;
             mapaRenderer.configurarDados(
                     sessaoService.getGrafoConquista(),
                     null,
-                    List.of(),
-                    clientesPorId,
-                    entregadoresMap);
-            mapaRenderer.setRotasVisiveis(List.of());
+                    new ArrayList<>(),
+                    clientes,
+                    somenteEle);
+            mapaRenderer.setRotasVisiveis(new ArrayList<>());
             mapaRenderer.setCodigoParadaDestacada(null);
 
             progressEntregas.setProgress(0.0);
@@ -262,34 +263,33 @@ public class EntregadorController {
             return;
         }
 
-        Map<String, List<Encomenda>> porEmpresa = new LinkedHashMap<>();
+        ArrayList<String> idsEmpresas = new ArrayList<>();
         for (Encomenda enc : atribuidas) {
-            String empId = enc.getEmpresaId();
-            if (!porEmpresa.containsKey(empId)) {
-                porEmpresa.put(empId, new ArrayList<>());
+            if (!idsEmpresas.contains(enc.getEmpresaId())) {
+                idsEmpresas.add(enc.getEmpresaId());
             }
-            porEmpresa.get(empId).add(enc);
         }
 
-        List<RotaEntregador> rotasDoEntregador = new ArrayList<>();
-        List<Encomenda> sequenciaTotalParadas = new ArrayList<>();
+        ArrayList<RotaEntregador> rotasDoEntregador = new ArrayList<>();
+        ArrayList<Encomenda> sequenciaTotalParadas = new ArrayList<>();
         Empresa empresaPrincipal = null;
 
-        for (Map.Entry<String, List<Encomenda>> entry : porEmpresa.entrySet()) {
-            Optional<Empresa> optEmp = sessaoService.getUsuarioService().buscarEmpresaPorId(entry.getKey());
-            if (optEmp.isEmpty()) {
+        for (String empId : idsEmpresas) {
+            Empresa emp = sessaoService.getUsuarioService().buscarEmpresaPorId(empId);
+            if (emp == null) {
                 continue;
             }
-            Empresa emp = optEmp.get();
             if (empresaPrincipal == null) {
                 empresaPrincipal = emp;
             }
+            ArrayList<Encomenda> pedidosDaLoja = new ArrayList<>();
+            for (Encomenda enc : atribuidas) {
+                if (empId.equals(enc.getEmpresaId())) {
+                    pedidosDaLoja.add(enc);
+                }
+            }
             RotaEntregador rota = sessaoService.getOtimizadorRota().otimizar(
-                    emp,
-                    entregadorLogado,
-                    entry.getValue(),
-                    clientesPorId,
-                    PRECO_COMBUSTIVEL_REF);
+                    emp, entregadorLogado, pedidosDaLoja, clientes, PRECO_COMBUSTIVEL_REF);
             rotasDoEntregador.add(rota);
             sequenciaTotalParadas.addAll(rota.getEncomendasOrdenadas());
         }
@@ -325,24 +325,36 @@ public class EntregadorController {
                 sessaoService.getGrafoConquista(),
                 empresaPrincipal,
                 sequenciaTotalParadas,
-                clientesPorId,
-                entregadoresMap);
+                clientes,
+                somenteEle);
         mapaRenderer.setRotasVisiveis(rotasDoEntregador);
         mapaRenderer.setCodigoParadaDestacada(paradaAtual == null ? null : paradaAtual.getCodigoEntrega());
 
-        atualizarCardParadaAtual(sequenciaTotalParadas, clientesPorId);
-        renderizarListaSequencial(sequenciaTotalParadas, clientesPorId);
+        atualizarCardParadaAtual(sequenciaTotalParadas);
+        renderizarListaSequencial(sequenciaTotalParadas);
+    }
+
+    private void ordenarEncomendasPorId(ArrayList<Encomenda> lista) {
+        for (int i = 0; i < lista.size() - 1; i++) {
+            for (int j = i + 1; j < lista.size(); j++) {
+                if (lista.get(i).getId().compareTo(lista.get(j).getId()) > 0) {
+                    Encomenda aux = lista.get(i);
+                    lista.set(i, lista.get(j));
+                    lista.set(j, aux);
+                }
+            }
+        }
     }
 
     private void renderizarMuralRotaCerta() {
-        Map<String, List<Encomenda>> ofertasPorEmpresa = sessaoService.getEncomendaService()
+        ArrayList<OfertaLoja> ofertas = sessaoService.getEncomendaService()
                 .listarEntregasPublicadasParaEntregador(entregadorLogado);
 
-        int totalLotes = ofertasPorEmpresa.size();
+        int totalLotes = ofertas.size();
         tabMuralRotaCerta.setText("Entregas Rota Certa (" + totalLotes + ")");
         boxOfertasRotaCerta.getChildren().clear();
 
-        if (ofertasPorEmpresa.isEmpty()) {
+        if (ofertas.isEmpty()) {
             VBox vazio = new VBox(8);
             vazio.setPadding(new Insets(12));
             EstiloUi.aplicarPainelBranco(vazio);
@@ -356,26 +368,32 @@ public class EntregadorController {
             return;
         }
 
-        Map<String, Cliente> clientesPorId = sessaoService.getUsuarioService().getMapaClientesPorId();
+        ArrayList<Cliente> clientes = sessaoService.getUsuarioService().listarClientes();
+        ArrayList<Entregador> somenteEle = new ArrayList<>();
+        somenteEle.add(entregadorLogado);
+
         int jaEmRota = sessaoService.getEncomendaService().contarEmRotaPorEntregador(entregadorLogado.getId());
         int vagasDisponiveis = Math.max(0, entregadorLogado.getCapacidadeMaxima() - jaEmRota);
 
-        for (Map.Entry<String, List<Encomenda>> entry : ofertasPorEmpresa.entrySet()) {
-            String empId = entry.getKey();
-            Optional<Empresa> optEmp = sessaoService.getUsuarioService().buscarEmpresaPorId(empId);
-            if (optEmp.isEmpty()) {
+        for (OfertaLoja oferta : ofertas) {
+            String empId = oferta.getEmpresaId();
+            Empresa emp = sessaoService.getUsuarioService().buscarEmpresaPorId(empId);
+            if (emp == null) {
                 continue;
             }
-            Empresa emp = optEmp.get();
 
-            List<Encomenda> todasDoLote = entry.getValue();
+            ArrayList<Encomenda> todasDoLote = oferta.getEncomendas();
             int qtdAceitavel = vagasDisponiveis > 0
                     ? Math.min(todasDoLote.size(), vagasDisponiveis)
                     : Math.min(todasDoLote.size(), entregadorLogado.getCapacidadeMaxima());
-            List<Encomenda> subLote = new ArrayList<>(todasDoLote.subList(0, qtdAceitavel));
+
+            ArrayList<Encomenda> subLote = new ArrayList<>();
+            for (int i = 0; i < qtdAceitavel; i++) {
+                subLote.add(todasDoLote.get(i));
+            }
 
             RotaEntregador previa = sessaoService.getOtimizadorRota().otimizar(
-                    emp, entregadorLogado, subLote, clientesPorId, PRECO_COMBUSTIVEL_REF);
+                    emp, entregadorLogado, subLote, clientes, PRECO_COMBUSTIVEL_REF);
 
             VBox card = new VBox(8);
             card.setPadding(new Insets(12));
@@ -399,11 +417,14 @@ public class EntregadorController {
             lblSaida.setTextFill(Color.web("#1F2937"));
             lblSaida.setWrapText(true);
 
-            Set<String> destinosUnicos = new LinkedHashSet<>();
+            ArrayList<String> destinosUnicos = new ArrayList<>();
             for (Encomenda e : subLote) {
-                Cliente cli = clientesPorId.get(e.getClienteId());
+                Cliente cli = sessaoService.getUsuarioService().buscarClientePorId(e.getClienteId());
                 if (cli != null) {
-                    destinosUnicos.add(cli.getPontoEndereco().getNome() + " (" + cli.getPontoEndereco().getBairro() + ")");
+                    String textoDest = cli.getPontoEndereco().getNome() + " (" + cli.getPontoEndereco().getBairro() + ")";
+                    if (!destinosUnicos.contains(textoDest)) {
+                        destinosUnicos.add(textoDest);
+                    }
                 }
             }
             String bairrosDestino = String.join(" • ", destinosUnicos);
@@ -423,9 +444,11 @@ public class EntregadorController {
                         sessaoService.getGrafoConquista(),
                         emp,
                         subLote,
-                        clientesPorId,
-                        Map.of(entregadorLogado.getId(), entregadorLogado));
-                mapaRenderer.setRotasVisiveis(List.of(previa));
+                        clientes,
+                        somenteEle);
+                ArrayList<RotaEntregador> previaLista = new ArrayList<>();
+                previaLista.add(previa);
+                mapaRenderer.setRotasVisiveis(previaLista);
                 mapaRenderer.setCodigoParadaDestacada(null);
                 MainController.notificar("Visualizando prévia da rota de " + emp.getNome() + " no mapa.",
                         MainController.TipoToast.INFO);
@@ -454,7 +477,7 @@ public class EntregadorController {
                         MainController.notificar("Esta entrega já foi confirmada por outro entregador.",
                                 MainController.TipoToast.INFO);
                     }
-                } catch (IllegalStateException ex) {
+                } catch (EntregadorIndisponivelException ex) {
                     MainController.notificar(ex.getMessage(), MainController.TipoToast.ERRO);
                     EstiloUi.mostrarAlerta(Alert.AlertType.WARNING, "Indisponível", ex.getMessage());
                 }
@@ -477,7 +500,7 @@ public class EntregadorController {
         }
     }
 
-    private void atualizarCardParadaAtual(List<Encomenda> sequencia, Map<String, Cliente> clientesPorId) {
+    private void atualizarCardParadaAtual(ArrayList<Encomenda> sequencia) {
         ocultarErroValidacao();
         if (paradaAtual == null) {
             lblParadaAtualTitulo.setText("Rota Concluída!");
@@ -489,7 +512,7 @@ public class EntregadorController {
         }
 
         int numeroParada = sequencia.indexOf(paradaAtual) + 1;
-        Cliente cli = clientesPorId.get(paradaAtual.getClienteId());
+        Cliente cli = sessaoService.getUsuarioService().buscarClientePorId(paradaAtual.getClienteId());
         String nomeCliente = cli != null ? cli.getNome() : "Destinatário";
         String ponto = cli != null ? cli.getPontoEndereco().toString() : "Vitória da Conquista";
         String tel = cli != null ? cli.getTelefone() : "—";
@@ -504,11 +527,11 @@ public class EntregadorController {
         btnValidarEntrega.setDisable(false);
     }
 
-    private void renderizarListaSequencial(List<Encomenda> sequencia, Map<String, Cliente> clientesPorId) {
+    private void renderizarListaSequencial(ArrayList<Encomenda> sequencia) {
         boxListaParadas.getChildren().clear();
         for (int i = 0; i < sequencia.size(); i++) {
             Encomenda enc = sequencia.get(i);
-            Cliente cli = clientesPorId.get(enc.getClienteId());
+            Cliente cli = sessaoService.getUsuarioService().buscarClientePorId(enc.getClienteId());
             boolean isAtual = enc.equals(paradaAtual);
             boolean isEntregue = enc.getStatus() == StatusEntrega.ENTREGUE;
 

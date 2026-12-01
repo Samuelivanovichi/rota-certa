@@ -13,14 +13,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 
-/**
- * Faz a gravação e leitura dos dados do sistema em arquivos CSV na pasta dados_rotacerta/.
- */
+// Salva e le os arquivos CSV na pasta dados_rotacerta/
 public class PersistenciaCsvService {
 
     private static final String DIR_PADRAO = "dados_rotacerta";
@@ -29,7 +25,7 @@ public class PersistenciaCsvService {
     private static final String ARQ_ENTREGADORES = "entregadores.csv";
     private static final String ARQ_ENCOMENDAS = "encomendas.csv";
 
-    private final Path diretorioDados;
+    private Path diretorioDados;
 
     public PersistenciaCsvService() {
         this(Path.of(DIR_PADRAO));
@@ -37,7 +33,7 @@ public class PersistenciaCsvService {
 
     public PersistenciaCsvService(Path diretorioDados) {
         if (diretorioDados == null) {
-            throw new IllegalArgumentException("Diretório de dados é obrigatório.");
+            throw new IllegalArgumentException("Diretorio de dados e obrigatorio.");
         }
         this.diretorioDados = diretorioDados;
     }
@@ -52,12 +48,12 @@ public class PersistenciaCsvService {
         }
     }
 
-    // ==================== EMPRESAS ====================
+    // --- Empresas ---
 
     public void salvarEmpresas(List<Empresa> empresas) {
         try {
             garantirDiretorio();
-            List<String> linhas = new ArrayList<>();
+            ArrayList<String> linhas = new ArrayList<>();
             linhas.add("id,nome,login,senha,cnpj,pontoBaseId");
             for (Empresa emp : empresas) {
                 linhas.add(String.join(",",
@@ -70,13 +66,13 @@ public class PersistenciaCsvService {
             }
             Files.write(diretorioDados.resolve(ARQ_EMPRESAS), linhas, StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new IllegalStateException("Falha ao salvar empresas.csv", e);
+            throw new IllegalStateException("Erro ao salvar empresas.csv: " + e.getMessage(), e);
         }
     }
 
-    public List<Empresa> carregarEmpresas() {
+    public ArrayList<Empresa> carregarEmpresas() {
         Path arquivo = diretorioDados.resolve(ARQ_EMPRESAS);
-        List<Empresa> resultado = new ArrayList<>();
+        ArrayList<Empresa> resultado = new ArrayList<>();
         if (!Files.exists(arquivo)) {
             return resultado;
         }
@@ -84,31 +80,30 @@ public class PersistenciaCsvService {
             List<String> linhas = Files.readAllLines(arquivo, StandardCharsets.UTF_8);
             for (int i = 1; i < linhas.size(); i++) {
                 String linha = linhas.get(i);
-                if (linha.isBlank()) continue;
-                List<String> cols = parseCsvLine(linha);
-                if (cols.size() < 6) continue;
+                if (linha.isBlank()) {
+                    continue;
+                }
+                ArrayList<String> cols = parseCsvLine(linha);
+                if (cols.size() < 6) {
+                    continue;
+                }
                 int pontoId = Integer.parseInt(cols.get(5).trim());
                 PontoMapa ponto = MapaConquistaData.buscarPorIdObrigatorio(pontoId);
                 resultado.add(new Empresa(
-                        cols.get(0),
-                        cols.get(1),
-                        cols.get(2),
-                        cols.get(3),
-                        cols.get(4),
-                        ponto));
+                        cols.get(0), cols.get(1), cols.get(2), cols.get(3), cols.get(4), ponto));
             }
         } catch (IOException e) {
-            throw new IllegalStateException("Falha ao carregar empresas.csv", e);
+            throw new IllegalStateException("Erro ao carregar empresas.csv: " + e.getMessage(), e);
         }
         return resultado;
     }
 
-    // ==================== CLIENTES ====================
+    // --- Clientes ---
 
     public void salvarClientes(List<Cliente> clientes) {
         try {
             garantirDiretorio();
-            List<String> linhas = new ArrayList<>();
+            ArrayList<String> linhas = new ArrayList<>();
             linhas.add("id,nome,login,senha,telefone,pontoEnderecoId,codigoVinculo,empresasVinculadas");
             for (Cliente cli : clientes) {
                 linhas.add(String.join(",",
@@ -123,13 +118,13 @@ public class PersistenciaCsvService {
             }
             Files.write(diretorioDados.resolve(ARQ_CLIENTES), linhas, StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new IllegalStateException("Falha ao salvar clientes.csv", e);
+            throw new IllegalStateException("Erro ao salvar clientes.csv: " + e.getMessage(), e);
         }
     }
 
-    public List<Cliente> carregarClientes() {
+    public ArrayList<Cliente> carregarClientes() {
         Path arquivo = diretorioDados.resolve(ARQ_CLIENTES);
-        List<Cliente> resultado = new ArrayList<>();
+        ArrayList<Cliente> resultado = new ArrayList<>();
         if (!Files.exists(arquivo)) {
             return resultado;
         }
@@ -137,38 +132,36 @@ public class PersistenciaCsvService {
             List<String> linhas = Files.readAllLines(arquivo, StandardCharsets.UTF_8);
             for (int i = 1; i < linhas.size(); i++) {
                 String linha = linhas.get(i);
-                if (linha.isBlank()) continue;
-                List<String> cols = parseCsvLine(linha);
-                if (cols.size() < 6) continue;
+                if (linha.isBlank()) {
+                    continue;
+                }
+                ArrayList<String> cols = parseCsvLine(linha);
+                if (cols.size() < 6) {
+                    continue;
+                }
                 int pontoId = Integer.parseInt(cols.get(5).trim());
                 PontoMapa ponto = MapaConquistaData.buscarPorIdObrigatorio(pontoId);
                 String codigoVinculo = cols.size() >= 7 ? cols.get(6) : null;
-                Set<String> empresasVinculadas = cols.size() >= 8
-                        ? parseIdSet(cols.get(7))
-                        : Set.of();
+                ArrayList<String> empresasVinculadas = cols.size() >= 8
+                        ? parseIdList(cols.get(7))
+                        : new ArrayList<>();
 
                 resultado.add(new Cliente(
-                        cols.get(0),
-                        cols.get(1),
-                        cols.get(2),
-                        cols.get(3),
-                        cols.get(4),
-                        ponto,
-                        codigoVinculo,
-                        empresasVinculadas));
+                        cols.get(0), cols.get(1), cols.get(2), cols.get(3),
+                        cols.get(4), ponto, codigoVinculo, empresasVinculadas));
             }
         } catch (IOException e) {
-            throw new IllegalStateException("Falha ao carregar clientes.csv", e);
+            throw new IllegalStateException("Erro ao carregar clientes.csv: " + e.getMessage(), e);
         }
         return resultado;
     }
 
-    // ==================== ENTREGADORES ====================
+    // --- Entregadores ---
 
     public void salvarEntregadores(List<Entregador> entregadores) {
         try {
             garantirDiretorio();
-            List<String> linhas = new ArrayList<>();
+            ArrayList<String> linhas = new ArrayList<>();
             linhas.add("id,nome,login,senha,veiculo,consumoKmPorLitro,capacidadeMaxima,disponivel,corRotaHex,codigoVinculo,empresasVinculadas");
             for (Entregador ent : entregadores) {
                 linhas.add(String.join(",",
@@ -186,13 +179,13 @@ public class PersistenciaCsvService {
             }
             Files.write(diretorioDados.resolve(ARQ_ENTREGADORES), linhas, StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new IllegalStateException("Falha ao salvar entregadores.csv", e);
+            throw new IllegalStateException("Erro ao salvar entregadores.csv: " + e.getMessage(), e);
         }
     }
 
-    public List<Entregador> carregarEntregadores() {
+    public ArrayList<Entregador> carregarEntregadores() {
         Path arquivo = diretorioDados.resolve(ARQ_ENTREGADORES);
-        List<Entregador> resultado = new ArrayList<>();
+        ArrayList<Entregador> resultado = new ArrayList<>();
         if (!Files.exists(arquivo)) {
             return resultado;
         }
@@ -204,9 +197,13 @@ public class PersistenciaCsvService {
             boolean formatoComConsumo = linhas.get(0).contains("consumoKmPorLitro");
             for (int i = 1; i < linhas.size(); i++) {
                 String linha = linhas.get(i);
-                if (linha.isBlank()) continue;
-                List<String> cols = parseCsvLine(linha);
-                if (cols.size() < 8) continue;
+                if (linha.isBlank()) {
+                    continue;
+                }
+                ArrayList<String> cols = parseCsvLine(linha);
+                if (cols.size() < 8) {
+                    continue;
+                }
 
                 TipoVeiculo veiculo = TipoVeiculo.valueOf(cols.get(4).trim());
                 if (formatoComConsumo && cols.size() >= 10) {
@@ -215,7 +212,7 @@ public class PersistenciaCsvService {
                     boolean disponivel = Boolean.parseBoolean(cols.get(7).trim());
                     String cor = cols.get(8);
                     String codigo = cols.get(9);
-                    Set<String> empIds = cols.size() >= 11 ? parseIdSet(cols.get(10)) : Set.of();
+                    ArrayList<String> empIds = cols.size() >= 11 ? parseIdList(cols.get(10)) : new ArrayList<>();
                     resultado.add(new Entregador(
                             cols.get(0), cols.get(1), cols.get(2), cols.get(3),
                             veiculo, consumo, capacidade, disponivel, cor, codigo, empIds));
@@ -224,8 +221,8 @@ public class PersistenciaCsvService {
                     boolean disponivel = Boolean.parseBoolean(cols.get(6).trim());
                     String cor = cols.get(7);
                     String codigo = cols.size() >= 9 ? cols.get(8) : null;
-                    Set<String> empIds = cols.size() >= 11 ? parseIdSet(cols.get(10))
-                            : (cols.size() == 10 ? parseIdSet(cols.get(9)) : Set.of());
+                    ArrayList<String> empIds = cols.size() >= 11 ? parseIdList(cols.get(10))
+                            : (cols.size() == 10 ? parseIdList(cols.get(9)) : new ArrayList<>());
                     resultado.add(new Entregador(
                             cols.get(0), cols.get(1), cols.get(2), cols.get(3),
                             veiculo, veiculo.getRendimentoKmPorLitro(),
@@ -233,17 +230,17 @@ public class PersistenciaCsvService {
                 }
             }
         } catch (IOException e) {
-            throw new IllegalStateException("Falha ao carregar entregadores.csv", e);
+            throw new IllegalStateException("Erro ao carregar entregadores.csv: " + e.getMessage(), e);
         }
         return resultado;
     }
 
-    // ==================== ENCOMENDAS ====================
+    // --- Encomendas ---
 
     public void salvarEncomendas(List<Encomenda> encomendas) {
         try {
             garantirDiretorio();
-            List<String> linhas = new ArrayList<>();
+            ArrayList<String> linhas = new ArrayList<>();
             linhas.add("id,nome,codigoEntrega,empresaId,clienteId,entregadorId,status,publicadaNoRotaCerta");
             for (Encomenda enc : encomendas) {
                 linhas.add(String.join(",",
@@ -258,13 +255,13 @@ public class PersistenciaCsvService {
             }
             Files.write(diretorioDados.resolve(ARQ_ENCOMENDAS), linhas, StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new IllegalStateException("Falha ao salvar encomendas.csv", e);
+            throw new IllegalStateException("Erro ao salvar encomendas.csv: " + e.getMessage(), e);
         }
     }
 
-    public List<Encomenda> carregarEncomendas() {
+    public ArrayList<Encomenda> carregarEncomendas() {
         Path arquivo = diretorioDados.resolve(ARQ_ENCOMENDAS);
-        List<Encomenda> resultado = new ArrayList<>();
+        ArrayList<Encomenda> resultado = new ArrayList<>();
         if (!Files.exists(arquivo)) {
             return resultado;
         }
@@ -272,39 +269,35 @@ public class PersistenciaCsvService {
             List<String> linhas = Files.readAllLines(arquivo, StandardCharsets.UTF_8);
             for (int i = 1; i < linhas.size(); i++) {
                 String linha = linhas.get(i);
-                if (linha.isBlank()) continue;
-                List<String> cols = parseCsvLine(linha);
-                if (cols.size() < 7) continue;
+                if (linha.isBlank()) {
+                    continue;
+                }
+                ArrayList<String> cols = parseCsvLine(linha);
+                if (cols.size() < 7) {
+                    continue;
+                }
                 String entregadorId = cols.get(5).isBlank() ? null : cols.get(5);
                 StatusEntrega status = StatusEntrega.valueOf(cols.get(6).trim());
                 boolean publicadaNoRotaCerta = cols.size() >= 8 && Boolean.parseBoolean(cols.get(7).trim());
                 resultado.add(new Encomenda(
-                        cols.get(0),
-                        cols.get(1),
-                        cols.get(2),
-                        cols.get(3),
-                        cols.get(4),
-                        entregadorId,
-                        status,
-                        publicadaNoRotaCerta));
+                        cols.get(0), cols.get(1), cols.get(2), cols.get(3),
+                        cols.get(4), entregadorId, status, publicadaNoRotaCerta));
             }
         } catch (IOException e) {
-            throw new IllegalStateException("Falha ao carregar encomendas.csv", e);
+            throw new IllegalStateException("Erro ao carregar encomendas.csv: " + e.getMessage(), e);
         }
         return resultado;
     }
 
-    // ==================== UTILITÁRIOS CSV ====================
-
-    private static Set<String> parseIdSet(String campo) {
-        Set<String> ids = new LinkedHashSet<>();
+    private static ArrayList<String> parseIdList(String campo) {
+        ArrayList<String> ids = new ArrayList<>();
         if (campo == null || campo.isBlank()) {
             return ids;
         }
         String[] partes = campo.split(";");
         for (String parte : partes) {
             String limpo = parte.trim();
-            if (!limpo.isBlank()) {
+            if (!limpo.isBlank() && !ids.contains(limpo)) {
                 ids.add(limpo);
             }
         }
@@ -323,8 +316,8 @@ public class PersistenciaCsvService {
         return "\"" + valor.replace("\"", "\"\"") + "\"";
     }
 
-    private static List<String> parseCsvLine(String linha) {
-        List<String> campos = new ArrayList<>();
+    private static ArrayList<String> parseCsvLine(String linha) {
+        ArrayList<String> campos = new ArrayList<>();
         StringBuilder atual = new StringBuilder();
         boolean entreAspas = false;
 

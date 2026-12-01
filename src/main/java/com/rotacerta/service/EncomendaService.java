@@ -1,33 +1,54 @@
 package com.rotacerta.service;
 
+import com.rotacerta.exception.EntregadorIndisponivelException;
 import com.rotacerta.model.Encomenda;
 import com.rotacerta.model.Entregador;
 import com.rotacerta.model.RotaEntregador;
 import com.rotacerta.model.StatusEntrega;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
-/**
- * Gerencia as encomendas, confirmações de clientes, despacho para frota e mural do Rota Certa.
- */
+// Controle das encomendas, confirmacoes e entregas publicadas no Rota Certa
 public class EncomendaService {
 
-    private final PersistenciaCsvService persistencia;
-    private final List<Encomenda> encomendas = new ArrayList<>();
-    private final Map<String, Set<String>> ofertasRecusadasPorEntregador = new HashMap<>();
+    // Agrupa as entregas abertas de uma mesma loja
+    public static class OfertaLoja {
+        private String empresaId;
+        private ArrayList<Encomenda> encomendas = new ArrayList<>();
+
+        public OfertaLoja(String empresaId) {
+            this.empresaId = empresaId;
+        }
+
+        public String getEmpresaId() {
+            return empresaId;
+        }
+
+        public ArrayList<Encomenda> getEncomendas() {
+            return encomendas;
+        }
+    }
+
+    // Guarda qual entregador recusou qual loja para nao aparecer de novo ate nova publicacao
+    private static class RecusaEntregador {
+        String entregadorId;
+        String empresaId;
+
+        RecusaEntregador(String entregadorId, String empresaId) {
+            this.entregadorId = entregadorId;
+            this.empresaId = empresaId;
+        }
+    }
+
+    private PersistenciaCsvService persistencia;
+    private ArrayList<Encomenda> encomendas = new ArrayList<>();
+    private ArrayList<RecusaEntregador> recusasOferta = new ArrayList<>();
 
     public EncomendaService(PersistenciaCsvService persistencia) {
         if (persistencia == null) {
-            throw new IllegalArgumentException("PersistenciaCsvService obrigatório.");
+            throw new IllegalArgumentException("PersistenciaCsvService obrigatorio.");
         }
         this.persistencia = persistencia;
     }
@@ -48,14 +69,7 @@ public class EncomendaService {
                 : codigoEntrega.trim().toUpperCase();
 
         Encomenda nova = new Encomenda(
-                id,
-                nome,
-                codigoFinal,
-                empresaId,
-                clienteId,
-                null,
-                StatusEntrega.AGUARDANDO_CONFIRMACAO,
-                false);
+                id, nome, codigoFinal, empresaId, clienteId, null, StatusEntrega.AGUARDANDO_CONFIRMACAO, false);
 
         encomendas.add(nova);
         salvar();
@@ -131,83 +145,103 @@ public class EncomendaService {
 
     public int publicarNoRotaCerta(List<Encomenda> alvos) {
         int publicadas = 0;
-        Set<String> empresasAtualizadas = new HashSet<>();
+        ArrayList<String> empresasAtualizadas = new ArrayList<>();
+
         for (Encomenda enc : alvos) {
             Encomenda gerenciada = buscarPorIdObrigatoria(enc.getId());
             if (gerenciada.getStatus() == StatusEntrega.CONFIRMADA
                     && gerenciada.getEntregadorId() == null
                     && !gerenciada.isPublicadaNoRotaCerta()) {
                 gerenciada.setPublicadaNoRotaCerta(true);
-                empresasAtualizadas.add(gerenciada.getEmpresaId());
+                if (!empresasAtualizadas.contains(gerenciada.getEmpresaId())) {
+                    empresasAtualizadas.add(gerenciada.getEmpresaId());
+                }
                 publicadas++;
             }
         }
-        for (Set<String> recusadas : ofertasRecusadasPorEntregador.values()) {
-            recusadas.removeAll(empresasAtualizadas);
+
+        // Limpa recusas antigas da loja quando novas entregas sao publicadas
+        for (int i = recusasOferta.size() - 1; i >= 0; i--) {
+            if (empresasAtualizadas.contains(recusasOferta.get(i).empresaId)) {
+                recusasOferta.remove(i);
+            }
         }
+
         if (publicadas > 0) {
             salvar();
         }
         return publicadas;
     }
 
-    public Map<String, List<Encomenda>> listarEntregasPublicadasPorEmpresa() {
-        Map<String, List<Encomenda>> ofertas = new LinkedHashMap<>();
+    public ArrayList<OfertaLoja> listarEntregasPublicadasPorEmpresa() {
+        ArrayList<OfertaLoja> ofertas = new ArrayList<>();
         for (Encomenda enc : encomendas) {
             if (enc.getStatus() == StatusEntrega.CONFIRMADA
                     && enc.getEntregadorId() == null
                     && enc.isPublicadaNoRotaCerta()) {
-                String empId = enc.getEmpresaId();
-                if (!ofertas.containsKey(empId)) {
-                    ofertas.put(empId, new ArrayList<>());
+                OfertaLoja ofertaExistente = null;
+                for (OfertaLoja of : ofertas) {
+                    if (of.getEmpresaId().equals(enc.getEmpresaId())) {
+                        ofertaExistente = of;
+                        break;
+                    }
                 }
-                ofertas.get(empId).add(enc);
+                if (ofertaExistente == null) {
+                    ofertaExistente = new OfertaLoja(enc.getEmpresaId());
+                    ofertas.add(ofertaExistente);
+                }
+                ofertaExistente.getEncomendas().add(enc);
             }
         }
         return ofertas;
     }
 
-    public Map<String, List<Encomenda>> listarEntregasPublicadasParaEntregador(Entregador entregador) {
-        Set<String> recusadas = ofertasRecusadasPorEntregador.get(entregador.getId());
-        if (recusadas == null) {
-            recusadas = new HashSet<>();
-        }
-        Map<String, List<Encomenda>> visiveis = new LinkedHashMap<>();
+    public ArrayList<OfertaLoja> listarEntregasPublicadasParaEntregador(Entregador entregador) {
+        ArrayList<OfertaLoja> todasOfertas = listarEntregasPublicadasPorEmpresa();
+        ArrayList<OfertaLoja> visiveis = new ArrayList<>();
 
-        for (Map.Entry<String, List<Encomenda>> entry : listarEntregasPublicadasPorEmpresa().entrySet()) {
-            String empresaId = entry.getKey();
-            if (entregador.isVinculadoAEmpresa(empresaId) || recusadas.contains(empresaId)) {
+        for (OfertaLoja oferta : todasOfertas) {
+            String empresaId = oferta.getEmpresaId();
+            if (entregador.isVinculadoAEmpresa(empresaId) || entregadorRecusouLoja(entregador.getId(), empresaId)) {
                 continue;
             }
-            visiveis.put(empresaId, entry.getValue());
+            visiveis.add(oferta);
         }
         return visiveis;
     }
 
-    public void recusarEntregaPublicada(String entregadorId, String empresaId) {
-        if (!ofertasRecusadasPorEntregador.containsKey(entregadorId)) {
-            ofertasRecusadasPorEntregador.put(entregadorId, new HashSet<>());
+    private boolean entregadorRecusouLoja(String entregadorId, String empresaId) {
+        for (RecusaEntregador r : recusasOferta) {
+            if (r.entregadorId.equals(entregadorId) && r.empresaId.equals(empresaId)) {
+                return true;
+            }
         }
-        ofertasRecusadasPorEntregador.get(entregadorId).add(empresaId);
+        return false;
     }
 
-    public int aceitarEntregaPublicada(String empresaId, Entregador entregador, List<Encomenda> loteOferta) {
+    public void recusarEntregaPublicada(String entregadorId, String empresaId) {
+        if (!entregadorRecusouLoja(entregadorId, empresaId)) {
+            recusasOferta.add(new RecusaEntregador(entregadorId, empresaId));
+        }
+    }
+
+    public int aceitarEntregaPublicada(String empresaId, Entregador entregador, List<Encomenda> loteOferta)
+            throws EntregadorIndisponivelException {
         if (!entregador.isDisponivel()) {
-            throw new IllegalStateException("Você precisa estar Disponível para aceitar uma entrega.");
+            throw new EntregadorIndisponivelException("Voce precisa estar Disponivel para aceitar uma entrega.");
         }
         if (entregador.isVinculadoAEmpresa(empresaId)) {
-            throw new IllegalStateException("Você já é da frota vinculada desta loja.");
+            throw new EntregadorIndisponivelException("Voce ja faz parte da frota desta loja.");
         }
 
         int jaEmRota = contarEmRotaPorEntregador(entregador.getId());
         int limite = Math.max(0, entregador.getCapacidadeMaxima() - jaEmRota);
         if (limite == 0) {
-            throw new IllegalStateException("Você já atingiu sua capacidade máxima em rota ("
-                    + entregador.getCapacidadeMaxima() + " entregas). Conclua entregas antes de aceitar novas.");
+            throw new EntregadorIndisponivelException("Capacidade maxima em rota atingida ("
+                    + entregador.getCapacidadeMaxima() + " entregas). Conclua uma antes de pegar mais.");
         }
 
         int aceitas = 0;
-
         for (Encomenda candidata : loteOferta) {
             if (aceitas >= limite) {
                 break;
@@ -249,7 +283,7 @@ public class EncomendaService {
     public void removerEncomendaSePendente(String encomendaId) {
         Encomenda enc = buscarPorIdObrigatoria(encomendaId);
         if (enc.getStatus() == StatusEntrega.EM_ROTA || enc.getStatus() == StatusEntrega.ENTREGUE) {
-            throw new IllegalStateException("Não é possível excluir uma encomenda em rota ou entregue.");
+            throw new IllegalStateException("Nao e possivel excluir encomenda em rota ou ja entregue.");
         }
         encomendas.remove(enc);
         salvar();
@@ -258,16 +292,16 @@ public class EncomendaService {
     public void substituirTodas(List<Encomenda> novasEncomendas) {
         encomendas.clear();
         encomendas.addAll(novasEncomendas);
-        ofertasRecusadasPorEntregador.clear();
+        recusasOferta.clear();
         salvar();
     }
 
-    public List<Encomenda> listarTodas() {
-        return Collections.unmodifiableList(encomendas);
+    public ArrayList<Encomenda> listarTodas() {
+        return new ArrayList<>(encomendas);
     }
 
-    public List<Encomenda> listarPorEmpresa(String empresaId) {
-        List<Encomenda> lista = new ArrayList<>();
+    public ArrayList<Encomenda> listarPorEmpresa(String empresaId) {
+        ArrayList<Encomenda> lista = new ArrayList<>();
         for (Encomenda e : encomendas) {
             if (e.getEmpresaId().equals(empresaId)) {
                 lista.add(e);
@@ -276,8 +310,8 @@ public class EncomendaService {
         return lista;
     }
 
-    public List<Encomenda> listarPorCliente(String clienteId) {
-        List<Encomenda> lista = new ArrayList<>();
+    public ArrayList<Encomenda> listarPorCliente(String clienteId) {
+        ArrayList<Encomenda> lista = new ArrayList<>();
         for (Encomenda e : encomendas) {
             if (e.getClienteId().equals(clienteId)) {
                 lista.add(e);
@@ -286,8 +320,8 @@ public class EncomendaService {
         return lista;
     }
 
-    public List<Encomenda> listarPorEntregador(String entregadorId) {
-        List<Encomenda> lista = new ArrayList<>();
+    public ArrayList<Encomenda> listarPorEntregador(String entregadorId) {
+        ArrayList<Encomenda> lista = new ArrayList<>();
         for (Encomenda e : encomendas) {
             if (entregadorId.equals(e.getEntregadorId())) {
                 lista.add(e);
@@ -296,17 +330,20 @@ public class EncomendaService {
         return lista;
     }
 
-    public Optional<Encomenda> buscarPorId(String id) {
+    public Encomenda buscarPorId(String id) {
         for (Encomenda e : encomendas) {
             if (e.getId().equals(id)) {
-                return Optional.of(e);
+                return e;
             }
         }
-        return Optional.empty();
+        return null;
     }
 
     private Encomenda buscarPorIdObrigatoria(String id) {
-        return buscarPorId(id)
-                .orElseThrow(() -> new IllegalArgumentException("Encomenda não encontrada: " + id));
+        Encomenda enc = buscarPorId(id);
+        if (enc == null) {
+            throw new IllegalArgumentException("Encomenda nao encontrada: " + id);
+        }
+        return enc;
     }
 }

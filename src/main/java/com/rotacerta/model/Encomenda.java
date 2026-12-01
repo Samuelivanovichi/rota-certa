@@ -2,55 +2,35 @@ package com.rotacerta.model;
 
 import java.util.Random;
 
-/**
- * Representa uma encomenda cadastrada por uma empresa para um cliente.
- */
+// Pedido criado pela empresa para entrega ao cliente
 public class Encomenda {
     private static final Random RANDOM = new Random();
 
-    private final String id;
-    private String nome;
-    private String codigoEntrega;
-    private String empresaId;
-    private String clienteId;
-    private String entregadorId;
+    private String id, nome, codigoEntrega, empresaId, clienteId, entregadorId;
     private StatusEntrega status;
     private boolean publicadaNoRotaCerta;
 
-    public Encomenda(
-            String id,
-            String nome,
-            String codigoEntrega,
-            String empresaId,
-            String clienteId,
-            String entregadorId,
-            StatusEntrega status) {
+    public Encomenda(String id, String nome, String codigoEntrega, String empresaId,
+                     String clienteId, String entregadorId, StatusEntrega status) {
         this(id, nome, codigoEntrega, empresaId, clienteId, entregadorId, status, false);
     }
 
-    public Encomenda(
-            String id,
-            String nome,
-            String codigoEntrega,
-            String empresaId,
-            String clienteId,
-            String entregadorId,
-            StatusEntrega status,
-            boolean publicadaNoRotaCerta) {
+    public Encomenda(String id, String nome, String codigoEntrega, String empresaId,
+                     String clienteId, String entregadorId, StatusEntrega status, boolean publicadaNoRotaCerta) {
         if (id == null || id.isBlank()) {
-            throw new IllegalArgumentException("ID da encomenda é obrigatório.");
+            throw new IllegalArgumentException("ID da encomenda e obrigatorio.");
         }
         if (nome == null || nome.isBlank()) {
-            throw new IllegalArgumentException("Nome da encomenda é obrigatório.");
+            throw new IllegalArgumentException("Nome da encomenda e obrigatorio.");
         }
         if (empresaId == null || empresaId.isBlank()) {
-            throw new IllegalArgumentException("Empresa remetente é obrigatória.");
+            throw new IllegalArgumentException("Empresa e obrigatoria.");
         }
         if (clienteId == null || clienteId.isBlank()) {
-            throw new IllegalArgumentException("Cliente destinatário é obrigatório.");
+            throw new IllegalArgumentException("Cliente e obrigatorio.");
         }
         if (status == null) {
-            throw new IllegalArgumentException("Status da entrega é obrigatório.");
+            throw new IllegalArgumentException("Status e obrigatorio.");
         }
         this.id = id.trim();
         this.nome = nome.trim();
@@ -79,7 +59,7 @@ public class Encomenda {
 
     public void setNome(String nome) {
         if (nome == null || nome.isBlank()) {
-            throw new IllegalArgumentException("Nome da encomenda não pode ser vazio.");
+            throw new IllegalArgumentException("Nome nao pode ficar vazio.");
         }
         this.nome = nome.trim();
     }
@@ -90,7 +70,7 @@ public class Encomenda {
 
     public void setCodigoEntrega(String codigoEntrega) {
         if (codigoEntrega == null || codigoEntrega.isBlank()) {
-            throw new IllegalArgumentException("Código de entrega não pode ser vazio.");
+            throw new IllegalArgumentException("Codigo nao pode ficar vazio.");
         }
         this.codigoEntrega = codigoEntrega.trim().toUpperCase();
     }
@@ -100,10 +80,9 @@ public class Encomenda {
     }
 
     public void setEmpresaId(String empresaId) {
-        if (empresaId == null || empresaId.isBlank()) {
-            throw new IllegalArgumentException("empresaId não pode ser nulo.");
+        if (empresaId != null && !empresaId.isBlank()) {
+            this.empresaId = empresaId.trim();
         }
-        this.empresaId = empresaId.trim();
     }
 
     public String getClienteId() {
@@ -111,10 +90,9 @@ public class Encomenda {
     }
 
     public void setClienteId(String clienteId) {
-        if (clienteId == null || clienteId.isBlank()) {
-            throw new IllegalArgumentException("clienteId não pode ser nulo.");
+        if (clienteId != null && !clienteId.isBlank()) {
+            this.clienteId = clienteId.trim();
         }
-        this.clienteId = clienteId.trim();
     }
 
     public String getEntregadorId() {
@@ -130,10 +108,9 @@ public class Encomenda {
     }
 
     public void setStatus(StatusEntrega status) {
-        if (status == null) {
-            throw new IllegalArgumentException("Status não pode ser nulo.");
+        if (status != null) {
+            this.status = status;
         }
-        this.status = status;
     }
 
     public boolean isPublicadaNoRotaCerta() {
@@ -163,6 +140,6 @@ public class Encomenda {
 
     @Override
     public String toString() {
-        return codigoEntrega + " - " + nome + " (" + status.getDescricao() + ")";
+        return "[" + codigoEntrega + "] " + nome + " (" + status.getDescricao() + ")";
     }
 }

@@ -1,15 +1,13 @@
 package com.rotacerta.model;
 
-/**
- * Representa um ponto (nó) no mapa de Vitória da Conquista.
- */
+import java.util.ArrayList;
+
+// Ponto do mapa com coordenada, bairro, cep e lista de ruas ligadas a ele
 public class PontoMapa {
-    private final int id;
-    private final String nome;
-    private final String bairro;
-    private final double lat;
-    private final double lon;
-    private final String cep;
+    private int id;
+    private String nome, bairro, cep;
+    private double lat, lon;
+    private ArrayList<Aresta> ruas;
 
     public PontoMapa(int id, String nome, String bairro, double lat, double lon) {
         this(id, nome, bairro, lat, lon, "45000-000");
@@ -17,10 +15,10 @@ public class PontoMapa {
 
     public PontoMapa(int id, String nome, String bairro, double lat, double lon, String cep) {
         if (nome == null) {
-            throw new IllegalArgumentException("O nome do ponto não pode ser nulo.");
+            throw new IllegalArgumentException("O nome do ponto nao pode ser nulo.");
         }
         if (bairro == null) {
-            throw new IllegalArgumentException("O bairro do ponto não pode ser nulo.");
+            throw new IllegalArgumentException("O bairro do ponto nao pode ser nulo.");
         }
         this.id = id;
         this.nome = nome;
@@ -28,6 +26,7 @@ public class PontoMapa {
         this.lat = lat;
         this.lon = lon;
         this.cep = (cep == null || cep.isBlank()) ? "45000-000" : cep.trim();
+        this.ruas = new ArrayList<>();
     }
 
     public int getId() {
@@ -38,8 +37,20 @@ public class PontoMapa {
         return nome;
     }
 
+    public void setNome(String nome) {
+        if (nome != null) {
+            this.nome = nome;
+        }
+    }
+
     public String getBairro() {
         return bairro;
+    }
+
+    public void setBairro(String bairro) {
+        if (bairro != null) {
+            this.bairro = bairro;
+        }
     }
 
     public double getLat() {
@@ -52,6 +63,22 @@ public class PontoMapa {
 
     public String getCep() {
         return cep;
+    }
+
+    public void setCep(String cep) {
+        if (cep != null && !cep.isBlank()) {
+            this.cep = cep.trim();
+        }
+    }
+
+    public ArrayList<Aresta> getRuas() {
+        return ruas;
+    }
+
+    public void adicionarRua(Aresta rua) {
+        if (rua != null) {
+            ruas.add(rua);
+        }
     }
 
     @Override

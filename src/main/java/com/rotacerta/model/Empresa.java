@@ -1,8 +1,6 @@
 package com.rotacerta.model;
 
-/**
- * Representa uma loja ou empresa cadastrada no sistema.
- */
+// Loja ou empresa que envia entregas pelo sistema
 public class Empresa extends Usuario {
     private String cnpj;
     private PontoMapa pontoBase;
@@ -10,7 +8,7 @@ public class Empresa extends Usuario {
     public Empresa(String id, String nome, String login, String senha, String cnpj, PontoMapa pontoBase) {
         super(id, nome, login, senha, PerfilUsuario.EMPRESA);
         if (pontoBase == null) {
-            throw new IllegalArgumentException("Ponto base da empresa é obrigatório.");
+            throw new IllegalArgumentException("Ponto base da empresa e obrigatorio.");
         }
         this.cnpj = cnpj == null ? "" : cnpj.trim();
         this.pontoBase = pontoBase;
@@ -30,7 +28,7 @@ public class Empresa extends Usuario {
 
     public void setPontoBase(PontoMapa pontoBase) {
         if (pontoBase == null) {
-            throw new IllegalArgumentException("Ponto base não pode ser nulo.");
+            throw new IllegalArgumentException("Ponto base nao pode ser nulo.");
         }
         this.pontoBase = pontoBase;
     }

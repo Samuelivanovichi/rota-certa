@@ -13,17 +13,13 @@ import javafx.scene.shape.Line;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
-import java.util.Arrays;
-import java.util.List;
+import java.util.ArrayList;
 
-/**
- * Paleta fixa com 5 cores para identificar os entregadores no mapa.
- */
-public final class PaletaCoresRota {
+// 5 cores fixas para diferenciar os entregadores no mapa
+public class PaletaCoresRota {
 
     public static class OpcaoCor {
-        private final String nome;
-        private final String hex;
+        private String nome, hex;
 
         public OpcaoCor(String nome, String hex) {
             this.nome = nome;
@@ -44,12 +40,15 @@ public final class PaletaCoresRota {
         }
     }
 
-    public static final List<OpcaoCor> CORES = Arrays.asList(
-            new OpcaoCor("Azul", "#2563EB"),
-            new OpcaoCor("Verde", "#15803D"),
-            new OpcaoCor("Roxo", "#7E22CE"),
-            new OpcaoCor("Laranja", "#EA580C"),
-            new OpcaoCor("Vermelho", "#DC2626"));
+    public static final ArrayList<OpcaoCor> CORES = new ArrayList<>();
+
+    static {
+        CORES.add(new OpcaoCor("Azul", "#2563EB"));
+        CORES.add(new OpcaoCor("Verde", "#15803D"));
+        CORES.add(new OpcaoCor("Roxo", "#7E22CE"));
+        CORES.add(new OpcaoCor("Laranja", "#EA580C"));
+        CORES.add(new OpcaoCor("Vermelho", "#DC2626"));
+    }
 
     private PaletaCoresRota() {
     }
