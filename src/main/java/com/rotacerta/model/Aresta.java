@@ -1,11 +1,7 @@
 package com.rotacerta.model;
 
-import java.util.Objects;
-
 /**
- * Representa uma aresta direcionada ponderada na lista de adjacência do grafo viário.
- * Armazena também o nível hierárquico da via (1=rodovia .. 5=residencial) e a polilinha
- * real georreferenciada (lat/lon intercalados) para traçado fiel às curvas das ruas.
+ * Representa uma ligação (rua) entre dois pontos no grafo da cidade.
  */
 public class Aresta {
     private static final double[] GEOMETRIA_VAZIA = new double[0];
@@ -22,11 +18,14 @@ public class Aresta {
 
     public Aresta(int destinoId, double distanciaKm, String nomeVia, int nivelVia, double[] geometriaLatLon) {
         if (distanciaKm < 0) {
-            throw new IllegalArgumentException("Distância da aresta não pode ser negativa: " + distanciaKm);
+            throw new IllegalArgumentException("A distância da rua não pode ser negativa: " + distanciaKm);
+        }
+        if (nomeVia == null) {
+            throw new IllegalArgumentException("O nome da via não pode ser nulo.");
         }
         this.destinoId = destinoId;
         this.distanciaKm = distanciaKm;
-        this.nomeVia = Objects.requireNonNull(nomeVia, "Nome da via não pode ser nulo");
+        this.nomeVia = nomeVia;
         this.nivelVia = Math.max(1, Math.min(5, nivelVia));
         this.geometriaLatLon = geometriaLatLon == null ? GEOMETRIA_VAZIA : geometriaLatLon;
     }
@@ -47,10 +46,6 @@ public class Aresta {
         return nivelVia;
     }
 
-    /**
-     * Sequência compacta [lat0, lon0, lat1, lon1, ...] representando o traçado real da via
-     * no sentido origem -> destino.
-     */
     public double[] getGeometriaLatLon() {
         return geometriaLatLon;
     }

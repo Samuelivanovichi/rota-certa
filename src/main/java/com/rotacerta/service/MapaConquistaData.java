@@ -56,8 +56,8 @@ public final class MapaConquistaData {
     }
 
     private static final String ARQUIVO_MAPA = "/com/rotacerta/data/vca_mapa.txt.gz";
-    private static final int MAX_PONTOS_EXTRAS = 55;
-    private static final double DISTANCIA_MINIMA_ENTRE_PONTOS_KM = 0.52;
+    private static final int MAX_PONTOS_EXTRAS = 140;
+    private static final double DISTANCIA_MINIMA_ENTRE_PONTOS_KM = 0.28;
 
     private static final Map<Integer, String> PREFIXOS_CEP = new HashMap<>();
 
@@ -116,15 +116,15 @@ public final class MapaConquistaData {
     }
 
     public static List<PontoMapa> getPontosPrincipais() {
-        return Collections.unmodifiableList(PONTOS_PRINCIPAIS);
+        return new ArrayList<>(PONTOS_PRINCIPAIS);
     }
 
     public static List<PontoMapa> getPontosOrdenados() {
-        return Collections.unmodifiableList(PONTOS_ENTREGA);
+        return new ArrayList<>(PONTOS_ENTREGA);
     }
 
     public static List<AreaMapa> getAreasMapa() {
-        return Collections.unmodifiableList(AREAS_MAPA);
+        return new ArrayList<>(AREAS_MAPA);
     }
 
     public static Optional<PontoMapa> buscarPorId(int id) {
@@ -196,13 +196,23 @@ public final class MapaConquistaData {
         }
     }
 
-    // Mantém os 34 bairros/polos principais e escolhe até 55 vias extras bem distribuídas pela cidade
+    // Mantém os 34 bairros/polos principais e escolhe mais pontos por avenidas e cruzamentos
     private static void selecionarPontosDeEntrega() {
-        PONTOS_PRINCIPAIS.sort(Comparator.comparing(PontoMapa::getNome));
+        PONTOS_PRINCIPAIS.sort(new Comparator<PontoMapa>() {
+            @Override
+            public int compare(PontoMapa p1, PontoMapa p2) {
+                return p1.getNome().compareTo(p2.getNome());
+            }
+        });
         PONTOS_ENTREGA.addAll(PONTOS_PRINCIPAIS);
 
         List<PontoMapa> todosNos = new ArrayList<>(GRAFO.getPontos());
-        todosNos.sort(Comparator.comparingInt(PontoMapa::getId));
+        todosNos.sort(new Comparator<PontoMapa>() {
+            @Override
+            public int compare(PontoMapa p1, PontoMapa p2) {
+                return Integer.compare(p1.getId(), p2.getId());
+            }
+        });
 
         int extrasAdicionados = 0;
         for (PontoMapa no : todosNos) {

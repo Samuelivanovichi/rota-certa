@@ -35,7 +35,7 @@ public class AlgoritmoAStar {
         private final double distanciaKm;
 
         public ResultadoCaminho(List<PontoMapa> nos, double distanciaKm) {
-            this.nos = Collections.unmodifiableList(new ArrayList<>(nos));
+            this.nos = new ArrayList<>(nos);
             this.distanciaKm = distanciaKm;
         }
 
@@ -71,7 +71,9 @@ public class AlgoritmoAStar {
         PontoMapa destino = grafo.getPontoObrigatorio(destinoId);
 
         if (origemId == destinoId) {
-            return new ResultadoCaminho(List.of(origem), 0.0);
+            List<PontoMapa> unico = new ArrayList<>();
+            unico.add(origem);
+            return new ResultadoCaminho(unico, 0.0);
         }
 
         PriorityQueue<NoFila> abertos = new PriorityQueue<>(new Comparator<NoFila>() {

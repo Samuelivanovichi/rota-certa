@@ -1,27 +1,24 @@
 package com.rotacerta.model;
 
-import java.security.SecureRandom;
 import java.util.Collection;
-import java.util.Collections;
-import java.util.LinkedHashSet;
-import java.util.Objects;
+import java.util.HashSet;
+import java.util.Random;
 import java.util.Set;
 
 /**
- * Representa um destinatário cadastrado com endereço georreferenciado no mapa de Vitória da Conquista.
- * Possui um código único de vínculo ({@code CL-XXXX}) e mantém o conjunto explícito das empresas
- * nas quais o cliente foi adicionado, garantindo isolamento entre cadastros de empresas distintas.
+ * Representa um cliente com endereço no mapa de Vitória da Conquista.
+ * Possui um código de vínculo (CL-XXXX) e guarda os IDs das empresas onde está cadastrado.
  */
 public class Cliente extends Usuario {
-    private static final SecureRandom RANDOM = new SecureRandom();
+    private static final Random RANDOM = new Random();
 
     private String telefone;
     private PontoMapa pontoEndereco;
     private String codigoVinculo;
-    private final Set<String> empresasVinculadasIds = new LinkedHashSet<>();
+    private final Set<String> empresasVinculadasIds = new HashSet<>();
 
     public Cliente(String id, String nome, String login, String senha, String telefone, PontoMapa pontoEndereco) {
-        this(id, nome, login, senha, telefone, pontoEndereco, gerarCodigoVinculoPadrao(), Set.of());
+        this(id, nome, login, senha, telefone, pontoEndereco, gerarCodigoVinculoPadrao(), new HashSet<>());
     }
 
     public Cliente(
@@ -34,8 +31,11 @@ public class Cliente extends Usuario {
             String codigoVinculo,
             Collection<String> empresasVinculadasIds) {
         super(id, nome, login, senha, PerfilUsuario.CLIENTE);
+        if (pontoEndereco == null) {
+            throw new IllegalArgumentException("Endereço do cliente é obrigatório.");
+        }
         this.telefone = telefone == null ? "" : telefone.trim();
-        this.pontoEndereco = Objects.requireNonNull(pontoEndereco, "Endereço do cliente é obrigatório");
+        this.pontoEndereco = pontoEndereco;
         this.codigoVinculo = (codigoVinculo == null || codigoVinculo.isBlank())
                 ? gerarCodigoVinculoPadrao()
                 : codigoVinculo.trim().toUpperCase();
@@ -65,7 +65,10 @@ public class Cliente extends Usuario {
     }
 
     public void setPontoEndereco(PontoMapa pontoEndereco) {
-        this.pontoEndereco = Objects.requireNonNull(pontoEndereco, "Endereço do cliente não pode ser nulo");
+        if (pontoEndereco == null) {
+            throw new IllegalArgumentException("Endereço do cliente não pode ser nulo.");
+        }
+        this.pontoEndereco = pontoEndereco;
     }
 
     public String getCodigoVinculo() {
@@ -79,7 +82,7 @@ public class Cliente extends Usuario {
     }
 
     public Set<String> getEmpresasVinculadasIds() {
-        return Collections.unmodifiableSet(empresasVinculadasIds);
+        return new HashSet<>(empresasVinculadasIds);
     }
 
     public boolean isVinculadoAEmpresa(String empresaId) {

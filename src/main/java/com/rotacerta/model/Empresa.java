@@ -1,10 +1,7 @@
 package com.rotacerta.model;
 
-import java.util.Objects;
-
 /**
- * Representa uma empresa/comércio local de Vitória da Conquista que origina entregas.
- * O pontoBase define o nó de partida e retorno de todas as rotas da loja.
+ * Representa uma loja ou empresa cadastrada no sistema.
  */
 public class Empresa extends Usuario {
     private String cnpj;
@@ -12,8 +9,11 @@ public class Empresa extends Usuario {
 
     public Empresa(String id, String nome, String login, String senha, String cnpj, PontoMapa pontoBase) {
         super(id, nome, login, senha, PerfilUsuario.EMPRESA);
+        if (pontoBase == null) {
+            throw new IllegalArgumentException("Ponto base da empresa é obrigatório.");
+        }
         this.cnpj = cnpj == null ? "" : cnpj.trim();
-        this.pontoBase = Objects.requireNonNull(pontoBase, "Ponto base da empresa é obrigatório");
+        this.pontoBase = pontoBase;
     }
 
     public String getCnpj() {
@@ -29,7 +29,10 @@ public class Empresa extends Usuario {
     }
 
     public void setPontoBase(PontoMapa pontoBase) {
-        this.pontoBase = Objects.requireNonNull(pontoBase, "Ponto base não pode ser nulo");
+        if (pontoBase == null) {
+            throw new IllegalArgumentException("Ponto base não pode ser nulo.");
+        }
+        this.pontoBase = pontoBase;
     }
 
     @Override

@@ -155,10 +155,18 @@ public final class EstiloUi {
     public static void estilizarBadgeStatus(Label lbl, StatusEntrega status) {
         lbl.setText(status.getDescricao());
         switch (status) {
-            case AGUARDANDO_CONFIRMACAO -> estilizarBadge(lbl, "#FEF3C7", "#92400E");
-            case CONFIRMADA -> estilizarBadge(lbl, "#DCFCE7", "#166534");
-            case EM_ROTA -> estilizarBadge(lbl, "#DBEAFE", "#1E40AF");
-            case ENTREGUE -> estilizarBadge(lbl, "#E2E8F0", "#334155");
+            case AGUARDANDO_CONFIRMACAO:
+                estilizarBadge(lbl, "#FEF3C7", "#92400E");
+                break;
+            case CONFIRMADA:
+                estilizarBadge(lbl, "#DCFCE7", "#166534");
+                break;
+            case EM_ROTA:
+                estilizarBadge(lbl, "#DBEAFE", "#1E40AF");
+                break;
+            case ENTREGUE:
+                estilizarBadge(lbl, "#E2E8F0", "#334155");
+                break;
         }
     }
 

@@ -95,7 +95,7 @@
                                         <Font name="System Bold" size="12"/>
                                     </font>
                                 </Label>
-                                <TextField fx:id="txtLoginEntrar" promptText="Ex: papelaria, lucas, rafael, ana"/>
+                                <TextField fx:id="txtLoginEntrar" promptText="Ex: vitoria, kalunga, lucas, ana"/>
                             </VBox>
                             <VBox spacing="4" HBox.hgrow="ALWAYS">
                                 <Label text="Senha" textFill="#1F2937">
@@ -272,7 +272,7 @@
 
                                 <HBox spacing="12" alignment="CENTER_LEFT">
                                     <VBox spacing="4" prefWidth="235">
-                                        <Label text="Cor da Rota no Mapa (10 opções)" textFill="#1F2937">
+                                        <Label text="Cor da Rota no Mapa (5 opções)" textFill="#1F2937">
                                             <font>
                                                 <Font name="System Bold" size="12"/>
                                             </font>

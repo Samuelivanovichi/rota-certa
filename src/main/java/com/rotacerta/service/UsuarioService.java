@@ -327,7 +327,7 @@ public class UsuarioService {
         for (Cliente c : clientes) {
             mapa.put(c.getId(), c);
         }
-        return Collections.unmodifiableMap(mapa);
+        return mapa;
     }
 
     public void carregarCenarioDemo(EncomendaService encomendaService) {
@@ -339,145 +339,87 @@ public class UsuarioService {
         entregadores.clear();
         clientes.clear();
 
+        // 2 Empresas: Papelaria Vitória (Centro) e Papelaria Kalunga (Shopping Boulevard)
         Empresa papelariaVitoria = new Empresa(
                 "emp-1",
                 "Papelaria Vitória",
-                "papelaria",
+                "vitoria",
                 "123",
                 "14.328.910/0001-45",
                 MapaConquistaData.buscarPorIdObrigatorio(1));
 
+        Empresa papelariaKalunga = new Empresa(
+                "emp-2",
+                "Papelaria Kalunga",
+                "kalunga",
+                "123",
+                "43.283.811/0050-12",
+                MapaConquistaData.buscarPorIdObrigatorio(3));
+
         empresas.add(papelariaVitoria);
+        empresas.add(papelariaKalunga);
 
-        // 3 entregadores cadastrados na Papelaria Vitória (capacidade total = 18)
-        entregadores.add(new Entregador("ent-1", "Lucas Moto Express", "lucas", "123",
-                TipoVeiculo.MOTO, 35.0, 6, true, "#2563EB", "ENT-1010", Set.of("emp-1")));
-        entregadores.add(new Entregador("ent-2", "Carla Duas Rodas", "carla", "123",
-                TipoVeiculo.MOTO, 42.0, 6, true, "#15803D", "ENT-2020", Set.of("emp-1")));
-        entregadores.add(new Entregador("ent-3", "Pedro Carro Fiorino", "pedro", "123",
-                TipoVeiculo.CARRO, 11.5, 6, true, "#7E22CE", "ENT-3030", Set.of("emp-1")));
+        // 5 Entregadores: 2 da Vitória, 2 da Kalunga e 1 autônomo (trabalha por fora)
+        entregadores.add(new Entregador("ent-1", "Lucas Motoboy", "lucas", "123",
+                TipoVeiculo.MOTO, 35.0, 6, true, "#2563EB", "ENT-1010", List.of("emp-1")));
+        entregadores.add(new Entregador("ent-2", "Carla Express", "carla", "123",
+                TipoVeiculo.MOTO, 42.0, 6, true, "#15803D", "ENT-2020", List.of("emp-1")));
 
-        // 2 entregadores não cadastrados na loja (recebem entregas pelo Rota Certa)
-        entregadores.add(new Entregador("ent-4", "Rafael Autônomo", "rafael", "123",
-                TipoVeiculo.CARRO, 10.5, 5, true, "#EA580C", "ENT-4040", Set.of()));
-        entregadores.add(new Entregador("ent-5", "Mariana Bike Express", "mariana", "123",
-                TipoVeiculo.BICICLETA, 0.0, 4, true, "#DB2777", "ENT-5050", Set.of()));
+        entregadores.add(new Entregador("ent-3", "Pedro Entregas", "pedro", "123",
+                TipoVeiculo.CARRO, 11.5, 10, true, "#7E22CE", "ENT-3030", List.of("emp-2")));
+        entregadores.add(new Entregador("ent-4", "Mariana Duas Rodas", "mariana", "123",
+                TipoVeiculo.MOTO, 38.0, 10, true, "#EA580C", "ENT-4040", List.of("emp-2")));
 
-        // Seleciona 25 endereços distintos espalhados pela cidade (sem repetir a base no Centro)
-        List<PontoMapa> disponiveisMapa = new ArrayList<>();
-        for (PontoMapa p : MapaConquistaData.getPontosOrdenados()) {
-            if (p.getId() != 1) {
-                disponiveisMapa.add(p);
-            }
-        }
-        List<PontoMapa> pontosClientes = new ArrayList<>();
-        int passo = Math.max(1, disponiveisMapa.size() / 25);
-        for (int i = 0; i < 25; i++) {
-            int idx = Math.min(disponiveisMapa.size() - 1, (i * disponiveisMapa.size()) / 25);
-            PontoMapa candidato = disponiveisMapa.get(idx);
-            while (pontosClientes.contains(candidato)) {
-                idx = (idx + 1) % disponiveisMapa.size();
-                candidato = disponiveisMapa.get(idx);
-                if (passo == 0) break;
-            }
-            pontosClientes.add(candidato);
-        }
+        entregadores.add(new Entregador("ent-5", "Rafael Autônomo", "rafael", "123",
+                TipoVeiculo.CARRO, 10.5, 10, true, "#DC2626", "ENT-5050", new ArrayList<>()));
 
-        String[][] dadosClientes = {
-                {"Ana Paula Silva", "ana", "(77) 99911-1001"},
-                {"Bruno Oliveira", "bruno", "(77) 99911-1002"},
-                {"Camila Santos", "camila", "(77) 99911-1003"},
-                {"Diego Ferreira", "diego", "(77) 99911-1004"},
-                {"Eduarda Costa", "eduarda", "(77) 99911-1005"},
-                {"Felipe Almeida", "felipe", "(77) 99911-1006"},
-                {"Gabriela Rocha", "gabriela", "(77) 99911-1007"},
-                {"Henrique Lima", "henrique", "(77) 99911-1008"},
-                {"Isabela Souza", "isabela", "(77) 99911-1009"},
-                {"João Pedro Nunes", "joao", "(77) 99911-1010"},
-                {"Karina Ribeiro", "karina", "(77) 99911-1011"},
-                {"Leonardo Teixeira", "leonardo", "(77) 99911-1012"},
-                {"Mariana Cardoso", "mcardoso", "(77) 99911-1013"},
-                {"Natália Gomes", "natalia", "(77) 99911-1014"},
-                {"Otávio Barbosa", "otavio", "(77) 99911-1015"},
-                {"Patrícia Dias", "patricia", "(77) 99911-1016"},
-                {"Rafael Mendes", "rmendes", "(77) 99911-1017"},
-                {"Sabrina Araújo", "sabrina", "(77) 99911-1018"},
-                {"Thiago Correia", "thiago", "(77) 99911-1019"},
-                {"Úrsula Moreira", "ursula", "(77) 99911-1020"},
-                {"Vinícius Andrade", "vinicius", "(77) 99911-1021"},
-                {"Wesley Batista", "wesley", "(77) 99911-1022"},
-                {"Yasmin Nogueira", "yasmin", "(77) 99911-1023"},
-                {"Zeca Freitas", "zeca", "(77) 99911-1024"},
-                {"Beatriz Castro", "beatriz", "(77) 99911-1025"}
-        };
+        // 4 clientes somente na Papelaria Kalunga
+        clientes.add(new Cliente("cli-1", "Ana Paula Silva", "ana", "123", "(77) 99911-1001",
+                MapaConquistaData.buscarPorIdObrigatorio(5), "CL-1001", List.of("emp-2")));
+        clientes.add(new Cliente("cli-2", "Bruno Oliveira", "bruno", "123", "(77) 99911-1002",
+                MapaConquistaData.buscarPorIdObrigatorio(4), "CL-1002", List.of("emp-2")));
+        clientes.add(new Cliente("cli-3", "Camila Santos", "camila", "123", "(77) 99911-1003",
+                MapaConquistaData.buscarPorIdObrigatorio(13), "CL-1003", List.of("emp-2")));
+        clientes.add(new Cliente("cli-4", "Diego Ferreira", "diego", "123", "(77) 99911-1004",
+                MapaConquistaData.buscarPorIdObrigatorio(14), "CL-1004", List.of("emp-2")));
 
-        String[] itensPapelaria = {
-                "Kit Cadernos Universitários (10 unid.)",
-                "Caixa Resma Papel Sulfite A4",
-                "Kit Canetas Gel e Marca-Texto",
-                "Mochila Escolar Reforçada",
-                "Pasta Catálogo 100 Envelopes",
-                "Agenda Executiva Capa Dura",
-                "Kit Desenho Técnico e Régua",
-                "Caixa Lápis de Cor 36 Cores",
-                "Pacote Cartolina e Papel Cartão",
-                "Calculadora Científica Escolar",
-                "Estojo Organizador Duplo",
-                "Bloco Fichário + Refil Pautado",
-                "Tinta Guache e Pincéis Artísticos",
-                "Envelope Pardo Kraft A4 (50 unid.)",
-                "Quadro Branco Portátil + Pincéis",
-                "Tesoura, Cola Bastão e Fita Adesiva",
-                "Grampeador Metálico e Extrator",
-                "Caderno de Caligrafia + Brochura",
-                "Etiquetas Adesivas e Post-it",
-                "Kit Geometria Compasso e Transferidor",
-                "Toner e Papel Fotográfico Brilhante",
-                "Plastificadora + Polaseal A4",
-                "Livros Didáticos Ensino Médio",
-                "Kit Escritório Organizador de Mesa",
-                "Prancheta Acrílica e Caneta Permanente"
-        };
+        // 2 clientes somente na Papelaria Vitória
+        clientes.add(new Cliente("cli-5", "Eduarda Costa", "eduarda", "123", "(77) 99911-1005",
+                MapaConquistaData.buscarPorIdObrigatorio(16), "CL-1005", List.of("emp-1")));
+        clientes.add(new Cliente("cli-6", "Felipe Almeida", "felipe", "123", "(77) 99911-1006",
+                MapaConquistaData.buscarPorIdObrigatorio(19), "CL-1006", List.of("emp-1")));
+
+        // 2 clientes agregados nas duas papelarias (Vitória e Kalunga)
+        clientes.add(new Cliente("cli-7", "Gabriela Rocha", "gabriela", "123", "(77) 99911-1007",
+                MapaConquistaData.buscarPorIdObrigatorio(6), "CL-1007", List.of("emp-1", "emp-2")));
+        clientes.add(new Cliente("cli-8", "Henrique Lima", "henrique", "123", "(77) 99911-1008",
+                MapaConquistaData.buscarPorIdObrigatorio(11), "CL-1008", List.of("emp-1", "emp-2")));
+
+        // 4 clientes sem vínculo com nenhuma papelaria (para adicionar pelo código CL-XXXX)
+        clientes.add(new Cliente("cli-9", "Isabela Souza", "isabela", "123", "(77) 99911-1009",
+                MapaConquistaData.buscarPorIdObrigatorio(2), "CL-1009", new ArrayList<>()));
+        clientes.add(new Cliente("cli-10", "João Pedro Nunes", "joao", "123", "(77) 99911-1010",
+                MapaConquistaData.buscarPorIdObrigatorio(23), "CL-1010", new ArrayList<>()));
+        clientes.add(new Cliente("cli-11", "Karina Ribeiro", "karina", "123", "(77) 99911-1011",
+                MapaConquistaData.buscarPorIdObrigatorio(12), "CL-1011", new ArrayList<>()));
+        clientes.add(new Cliente("cli-12", "Leonardo Teixeira", "leonardo", "123", "(77) 99911-1012",
+                MapaConquistaData.buscarPorIdObrigatorio(20), "CL-1012", new ArrayList<>()));
 
         List<Encomenda> encomendasDemo = new ArrayList<>();
-        for (int i = 0; i < 25; i++) {
-            String cliId = "cli-" + (i + 1);
-            String codVinculo = "CL-" + (1001 + i);
-            clientes.add(new Cliente(
-                    cliId,
-                    dadosClientes[i][0],
-                    dadosClientes[i][1],
-                    "123",
-                    dadosClientes[i][2],
-                    pontosClientes.get(i),
-                    codVinculo,
-                    Set.of("emp-1")));
+        // Pedidos da Papelaria Vitória (inclui pedidos de cli-7 e cli-8)
+        encomendasDemo.add(new Encomenda("enc-1", "Caixa Lápis de Cor 36 Cores", "RC-1001", "emp-1", "cli-5", null, StatusEntrega.CONFIRMADA, false));
+        encomendasDemo.add(new Encomenda("enc-2", "Kit Desenho Técnico e Régua", "RC-1002", "emp-1", "cli-6", null, StatusEntrega.CONFIRMADA, false));
+        encomendasDemo.add(new Encomenda("enc-3", "Agenda Executiva Capa Dura", "RC-1003", "emp-1", "cli-7", null, StatusEntrega.CONFIRMADA, false));
+        encomendasDemo.add(new Encomenda("enc-4", "Quadro Branco Portátil", "RC-1004", "emp-1", "cli-8", null, StatusEntrega.CONFIRMADA, false));
+        encomendasDemo.add(new Encomenda("enc-5", "Envelope Pardo Kraft A4", "RC-1005", "emp-1", "cli-5", null, StatusEntrega.AGUARDANDO_CONFIRMACAO, false));
 
-            String encId = "enc-" + (i + 1);
-            String codEntrega = "RC-" + (1001 + i);
-
-            StatusEntrega status;
-            String entregadorAtribuido = null;
-            if (i < 21) {
-                status = StatusEntrega.CONFIRMADA;
-            } else if (i < 23) {
-                status = StatusEntrega.AGUARDANDO_CONFIRMACAO;
-            } else {
-                // 2 pedidos já entregues pelo Lucas (azul) para mostrar que Entregue tem cor distinta
-                status = StatusEntrega.ENTREGUE;
-                entregadorAtribuido = "ent-1";
-            }
-
-            encomendasDemo.add(new Encomenda(
-                    encId,
-                    itensPapelaria[i],
-                    codEntrega,
-                    "emp-1",
-                    cliId,
-                    entregadorAtribuido,
-                    status,
-                    false));
-        }
+        // Pedidos da Papelaria Kalunga (inclui pedidos dos mesmos cli-7 e cli-8)
+        encomendasDemo.add(new Encomenda("enc-6", "Caixa Papel Sulfite A4", "RC-2001", "emp-2", "cli-1", null, StatusEntrega.CONFIRMADA, false));
+        encomendasDemo.add(new Encomenda("enc-7", "Kit Cadernos Universitários", "RC-2002", "emp-2", "cli-2", null, StatusEntrega.CONFIRMADA, false));
+        encomendasDemo.add(new Encomenda("enc-8", "Mochila Notebook Executiva", "RC-2003", "emp-2", "cli-3", null, StatusEntrega.CONFIRMADA, false));
+        encomendasDemo.add(new Encomenda("enc-9", "Calculadora Científica Escolar", "RC-2004", "emp-2", "cli-4", null, StatusEntrega.CONFIRMADA, false));
+        encomendasDemo.add(new Encomenda("enc-10", "Kit Canetas Coloridas Gel", "RC-2005", "emp-2", "cli-7", null, StatusEntrega.CONFIRMADA, false));
+        encomendasDemo.add(new Encomenda("enc-11", "Pasta Sanfonada 12 Divisórias", "RC-2006", "emp-2", "cli-8", null, StatusEntrega.CONFIRMADA, false));
 
         salvarTudo();
         encomendaService.substituirTodas(encomendasDemo);

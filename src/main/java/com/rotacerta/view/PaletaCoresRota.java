@@ -13,10 +13,11 @@ import javafx.scene.shape.Line;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
- * Paleta fixa de 10 cores para as rotas dos entregadores e prévia visual sem CSS.
+ * Paleta fixa com 5 cores para identificar os entregadores no mapa.
  */
 public final class PaletaCoresRota {
 
@@ -43,17 +44,12 @@ public final class PaletaCoresRota {
         }
     }
 
-    public static final List<OpcaoCor> CORES = List.of(
-            new OpcaoCor("Azul Cobalto", "#2563EB"),
-            new OpcaoCor("Verde Pinho", "#15803D"),
-            new OpcaoCor("Roxo Ametista", "#7E22CE"),
-            new OpcaoCor("Laranja Terracota", "#EA580C"),
-            new OpcaoCor("Vermelho Carmesim", "#DC2626"),
-            new OpcaoCor("Turquesa", "#0891B2"),
-            new OpcaoCor("Rosa Magenta", "#DB2777"),
-            new OpcaoCor("Âmbar Dourado", "#D97706"),
-            new OpcaoCor("Índigo", "#4338CA"),
-            new OpcaoCor("Verde Oliva", "#4D7C0F"));
+    public static final List<OpcaoCor> CORES = Arrays.asList(
+            new OpcaoCor("Azul", "#2563EB"),
+            new OpcaoCor("Verde", "#15803D"),
+            new OpcaoCor("Roxo", "#7E22CE"),
+            new OpcaoCor("Laranja", "#EA580C"),
+            new OpcaoCor("Vermelho", "#DC2626"));
 
     private PaletaCoresRota() {
     }
@@ -66,7 +62,7 @@ public final class PaletaCoresRota {
     }
 
     private static ListCell<OpcaoCor> criarCelula() {
-        return new ListCell<>() {
+        return new ListCell<OpcaoCor>() {
             @Override
             protected void updateItem(OpcaoCor item, boolean empty) {
                 super.updateItem(item, empty);
@@ -103,7 +99,7 @@ public final class PaletaCoresRota {
         }
         Color c = Color.web(cor.getHex());
 
-        Circle origem = new Circle(5, Color.web("#0F4C5C"));
+        Circle origem = new Circle(5, Color.web("#1D3557"));
         Line traco1 = new Line(0, 0, 32, 0);
         traco1.setStroke(c);
         traco1.setStrokeWidth(3.5);

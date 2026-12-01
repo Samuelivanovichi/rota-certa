@@ -184,7 +184,7 @@
                             <Font name="System Bold" size="14"/>
                         </font>
                     </Label>
-                    <Label text="Desmarque um entregador para recalcular a rota entre os restantes."
+                    <Label text="Desmarque quem não pode fazer a entrega para recalcular toda a rota entre os restantes."
                            textFill="#4B5563" wrapText="true">
                         <font>
                             <Font size="11.5"/>

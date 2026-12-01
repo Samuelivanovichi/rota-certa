@@ -264,7 +264,11 @@ public class EntregadorController {
 
         Map<String, List<Encomenda>> porEmpresa = new LinkedHashMap<>();
         for (Encomenda enc : atribuidas) {
-            porEmpresa.computeIfAbsent(enc.getEmpresaId(), k -> new ArrayList<>()).add(enc);
+            String empId = enc.getEmpresaId();
+            if (!porEmpresa.containsKey(empId)) {
+                porEmpresa.put(empId, new ArrayList<>());
+            }
+            porEmpresa.get(empId).add(enc);
         }
 
         List<RotaEntregador> rotasDoEntregador = new ArrayList<>();

@@ -178,7 +178,11 @@ public class MapaRotaController {
         Map<String, Cliente> clientesPorId = sessaoService.getUsuarioService().getMapaClientesPorId();
         Map<String, List<Encomenda>> porEntregador = new LinkedHashMap<>();
         for (Encomenda enc : emRota) {
-            porEntregador.computeIfAbsent(enc.getEntregadorId(), k -> new ArrayList<>()).add(enc);
+            String entId = enc.getEntregadorId();
+            if (!porEntregador.containsKey(entId)) {
+                porEntregador.put(entId, new ArrayList<>());
+            }
+            porEntregador.get(entId).add(enc);
         }
 
         List<RotaEntregador> rotasDespachadas = new ArrayList<>();
@@ -347,12 +351,15 @@ public class MapaRotaController {
         List<Entregador> selecionados = obterEntregadoresSelecionados();
         Map<String, Cliente> clientesPorId = sessaoService.getUsuarioService().getMapaClientesPorId();
 
+        // Se ainda há entregador selecionado, recalcula cobrindo 100% das entregas com a melhor rota
+        boolean cobrirTodas = !selecionados.isEmpty();
         ResultadoRoteirizacao resultado = sessaoService.getRoteirizadorMultiEntregador().calcularRotasParaLista(
                 empresaLogada,
                 escopoRecalculo,
                 selecionados,
                 clientesPorId,
-                precoLitro);
+                precoLitro,
+                cobrirTodas);
 
         if (!emModoPlanejamento) {
             sessaoService.getEncomendaService().reatribuirRotasEmAndamento(
@@ -601,9 +608,11 @@ public class MapaRotaController {
             Region spacer = new Region();
             HBox.setHgrow(spacer, Priority.ALWAYS);
 
-            Label lblParadas = EstiloUi.criarBadge(
-                    rota.getEncomendasOrdenadas().size() + "/" + ent.getCapacidadeMaxima() + " paradas",
-                    "#DBEAFE", "#1E40AF");
+            int qtdParadas = rota.getEncomendasOrdenadas().size();
+            String textoParadas = qtdParadas > ent.getCapacidadeMaxima()
+                    ? qtdParadas + " paradas (extra)"
+                    : qtdParadas + "/" + ent.getCapacidadeMaxima() + " paradas";
+            Label lblParadas = EstiloUi.criarBadge(textoParadas, "#DBEAFE", "#1E40AF");
             HBox topo = new HBox(8, dot, lblTitulo, spacer, lblParadas);
             topo.setAlignment(Pos.CENTER_LEFT);
 

@@ -9,15 +9,14 @@ import com.rotacerta.model.RotaEntregador;
 import com.rotacerta.model.StatusEntrega;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Divide as entregas confirmadas entre vários entregadores disponíveis (CVRP).
- * Usa o Sweep Algorithm (varredura angular em volta da loja) para agrupar entregas próximas
- * sem exceder a capacidade de cada veículo, e chama o OtimizadorRota para cada grupo.
+ * Distribui as entregas entre vários entregadores disponíveis (CVRP).
+ * Ordena os clientes pelo ângulo em volta da loja (Sweep Algorithm) para agrupar
+ * paradas próximas e chama o OtimizadorRota (Vizinho Mais Próximo + 2-Opt) em cada grupo.
  */
 public class RoteirizadorMultiEntregador {
 
@@ -36,8 +35,8 @@ public class RoteirizadorMultiEntregador {
                 List<RotaEntregador> rotas,
                 List<Encomenda> encomendasExcedentes,
                 int totalConfirmadasConsideradas) {
-            this.rotas = Collections.unmodifiableList(new ArrayList<>(rotas));
-            this.encomendasExcedentes = Collections.unmodifiableList(new ArrayList<>(encomendasExcedentes));
+            this.rotas = new ArrayList<>(rotas);
+            this.encomendasExcedentes = new ArrayList<>(encomendasExcedentes);
             this.totalConfirmadasConsideradas = totalConfirmadasConsideradas;
         }
 
@@ -104,27 +103,36 @@ public class RoteirizadorMultiEntregador {
             throw new IllegalArgumentException("Parâmetros obrigatórios nulos no roteirizador.");
         }
 
-        // Só entram encomendas desta empresa que já foram confirmadas pelo cliente
         List<Encomenda> confirmadas = new ArrayList<>();
         for (Encomenda e : encomendasDaEmpresa) {
             if (e.getEmpresaId().equals(empresa.getId()) && e.getStatus() == StatusEntrega.CONFIRMADA) {
                 confirmadas.add(e);
             }
         }
-        return calcularRotasParaLista(empresa, confirmadas, entregadoresCadastrados, clientesPorId, precoCombustivelPorLitro);
+        return calcularRotasParaLista(empresa, confirmadas, entregadoresCadastrados, clientesPorId, precoCombustivelPorLitro, false);
     }
 
-    /**
-     * Calcula ou recalcula rotas otimizadas sobre uma lista específica de entregas da empresa
-     * usando apenas os entregadores fornecidos (usado tanto no planejamento inicial quanto ao
-     * remover ou trocar entregadores durante o acompanhamento da rota).
-     */
     public ResultadoRoteirizacao calcularRotasParaLista(
             Empresa empresa,
             List<Encomenda> encomendasAlvo,
             List<Entregador> entregadoresSelecionados,
             Map<String, Cliente> clientesPorId,
             double precoCombustivelPorLitro) {
+        return calcularRotasParaLista(empresa, encomendasAlvo, entregadoresSelecionados, clientesPorId, precoCombustivelPorLitro, false);
+    }
+
+    /**
+     * Calcula ou recalcula rotas otimizadas sobre uma lista específica de entregas da loja.
+     * Quando cobrirTodasMesmoAcimaDaCapacidade for true e houver pelo menos 1 entregador
+     * selecionado, todas as entregas são distribuídas entre os entregadores ativos.
+     */
+    public ResultadoRoteirizacao calcularRotasParaLista(
+            Empresa empresa,
+            List<Encomenda> encomendasAlvo,
+            List<Entregador> entregadoresSelecionados,
+            Map<String, Cliente> clientesPorId,
+            double precoCombustivelPorLitro,
+            boolean cobrirTodasMesmoAcimaDaCapacidade) {
         if (empresa == null || encomendasAlvo == null || entregadoresSelecionados == null || clientesPorId == null) {
             throw new IllegalArgumentException("Parâmetros obrigatórios nulos no roteirizador.");
         }
@@ -136,23 +144,26 @@ public class RoteirizadorMultiEntregador {
             }
         }
         if (alvosDaLoja.isEmpty()) {
-            return new ResultadoRoteirizacao(List.of(), List.of(), 0);
+            return new ResultadoRoteirizacao(new ArrayList<>(), new ArrayList<>(), 0);
         }
 
-        // Só entram entregadores disponíveis com capacidade > 0
         List<Entregador> disponiveis = new ArrayList<>();
         for (Entregador ent : entregadoresSelecionados) {
             if (ent.isDisponivel() && ent.getCapacidadeMaxima() > 0) {
                 disponiveis.add(ent);
             }
         }
-        disponiveis.sort(Comparator.comparing(Entregador::getId));
+        disponiveis.sort(new Comparator<Entregador>() {
+            @Override
+            public int compare(Entregador e1, Entregador e2) {
+                return e1.getId().compareTo(e2.getId());
+            }
+        });
 
         if (disponiveis.isEmpty()) {
-            return new ResultadoRoteirizacao(List.of(), alvosDaLoja, alvosDaLoja.size());
+            return new ResultadoRoteirizacao(new ArrayList<>(), alvosDaLoja, alvosDaLoja.size());
         }
 
-        // Ordena as entregas pelo ângulo polar (atan2) em torno da loja
         final PontoMapa base = empresa.getPontoBase();
         List<Encomenda> ordenadasPorAngulo = new ArrayList<>(alvosDaLoja);
         ordenadasPorAngulo.sort(new Comparator<Encomenda>() {
@@ -176,13 +187,26 @@ public class RoteirizadorMultiEntregador {
             capacidadeTotal += ent.getCapacidadeMaxima();
         }
 
-        int totalAlocar = Math.min(ordenadasPorAngulo.size(), capacidadeTotal);
-        List<Encomenda> alocaveis = ordenadasPorAngulo.subList(0, totalAlocar);
-        List<Encomenda> excedentes = totalAlocar < ordenadasPorAngulo.size()
-                ? ordenadasPorAngulo.subList(totalAlocar, ordenadasPorAngulo.size())
-                : List.of();
+        int totalAlocar;
+        List<Encomenda> alocaveis;
+        List<Encomenda> excedentes;
+        int[] cotas;
 
-        int[] cotas = dividirCotasBalanceadas(totalAlocar, disponiveis);
+        if (cobrirTodasMesmoAcimaDaCapacidade) {
+            totalAlocar = ordenadasPorAngulo.size();
+            alocaveis = new ArrayList<>(ordenadasPorAngulo);
+            excedentes = new ArrayList<>();
+            cotas = dividirCotasCobrindoTodas(totalAlocar, disponiveis);
+        } else {
+            totalAlocar = Math.min(ordenadasPorAngulo.size(), capacidadeTotal);
+            alocaveis = new ArrayList<>(ordenadasPorAngulo.subList(0, totalAlocar));
+            if (totalAlocar < ordenadasPorAngulo.size()) {
+                excedentes = new ArrayList<>(ordenadasPorAngulo.subList(totalAlocar, ordenadasPorAngulo.size()));
+            } else {
+                excedentes = new ArrayList<>();
+            }
+            cotas = dividirCotasBalanceadas(totalAlocar, disponiveis);
+        }
 
         List<RotaEntregador> rotas = new ArrayList<>();
         int inicio = 0;
@@ -191,7 +215,7 @@ public class RoteirizadorMultiEntregador {
             if (qtd <= 0) {
                 continue;
             }
-            List<Encomenda> grupo = alocaveis.subList(inicio, inicio + qtd);
+            List<Encomenda> grupo = new ArrayList<>(alocaveis.subList(inicio, inicio + qtd));
             inicio += qtd;
 
             RotaEntregador rota = otimizadorRota.otimizar(
@@ -210,7 +234,6 @@ public class RoteirizadorMultiEntregador {
         return Math.atan2(dest.getLat() - base.getLat(), dest.getLon() - base.getLon());
     }
 
-    // Distribui uma entrega por vez em rodadas para equilibrar a carga entre os entregadores
     private int[] dividirCotasBalanceadas(int totalAlocar, List<Entregador> disponiveis) {
         int m = disponiveis.size();
         int[] cotas = new int[m];
@@ -228,6 +251,23 @@ public class RoteirizadorMultiEntregador {
             if (!distribuiu) {
                 break;
             }
+        }
+        return cotas;
+    }
+
+    // Divide primeiro respeitando as capacidades; se sobrar entrega, distribui entre os ativos
+    private int[] dividirCotasCobrindoTodas(int totalAlocar, List<Entregador> disponiveis) {
+        int[] cotas = dividirCotasBalanceadas(totalAlocar, disponiveis);
+        int alocadas = 0;
+        for (int c : cotas) {
+            alocadas += c;
+        }
+        int faltam = totalAlocar - alocadas;
+        int idx = 0;
+        while (faltam > 0) {
+            cotas[idx % disponiveis.size()]++;
+            faltam--;
+            idx++;
         }
         return cotas;
     }

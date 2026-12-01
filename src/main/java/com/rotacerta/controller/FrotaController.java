@@ -221,8 +221,9 @@ public class FrotaController {
         }
 
         Map<String, Cliente> clientesPorId = sessaoService.getUsuarioService().getMapaClientesPorId();
+        boolean cobrirTodas = !restantesDisponiveis.isEmpty();
         ResultadoRoteirizacao recalculo = sessaoService.getRoteirizadorMultiEntregador().calcularRotasParaLista(
-                empresaLogada, emRotaLoja, restantesDisponiveis, clientesPorId, 5.89);
+                empresaLogada, emRotaLoja, restantesDisponiveis, clientesPorId, 5.89, cobrirTodas);
 
         sessaoService.getEncomendaService().reatribuirRotasEmAndamento(
                 recalculo.getRotas(), recalculo.getEncomendasExcedentes());

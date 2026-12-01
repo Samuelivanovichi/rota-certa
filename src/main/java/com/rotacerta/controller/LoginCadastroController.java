@@ -336,7 +336,7 @@ public class LoginCadastroController {
         atualizarAcessoRapido();
         tabPaneAuth.getSelectionModel().select(0);
         mostrarMensagem(lblFeedbackAuth,
-                "Cenário Papelaria Vitória carregado (Centro, 25 clientes, 3 entregadores vinculados e 2 autônomos para Rota Certa)!");
+                "Cenário carregado! Papelaria Vitória (Centro), Kalunga (Boulevard), 5 entregadores e 12 clientes (4 sem vínculo: CL-1009 a CL-1012).");
     }
 
     private void mostrarMensagem(Label label, String texto) {

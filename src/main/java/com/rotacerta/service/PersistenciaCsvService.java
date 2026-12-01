@@ -16,13 +16,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.Set;
 
 /**
- * Serviço de persistência 100% offline em arquivos CSV locais dentro da pasta {@code dados_rotacerta/}.
- * Mantém quatro arquivos independentes: {@code empresas.csv}, {@code clientes.csv},
- * {@code entregadores.csv} e {@code encomendas.csv}.
+ * Faz a gravação e leitura dos dados do sistema em arquivos CSV na pasta dados_rotacerta/.
  */
 public class PersistenciaCsvService {
 
@@ -39,7 +36,10 @@ public class PersistenciaCsvService {
     }
 
     public PersistenciaCsvService(Path diretorioDados) {
-        this.diretorioDados = Objects.requireNonNull(diretorioDados, "Diretório de dados é obrigatório");
+        if (diretorioDados == null) {
+            throw new IllegalArgumentException("Diretório de dados é obrigatório.");
+        }
+        this.diretorioDados = diretorioDados;
     }
 
     public Path getDiretorioDados() {

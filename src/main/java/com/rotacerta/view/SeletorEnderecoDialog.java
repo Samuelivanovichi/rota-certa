@@ -19,14 +19,13 @@ import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Janela simples para buscar um ponto de Vitória da Conquista por nome, bairro ou CEP,
- * ou clicar diretamente no mapa para escolher o endereço.
+ * Janela simples para buscar um ponto no mapa por nome, bairro ou CEP.
  */
 public final class SeletorEnderecoDialog {
 
@@ -36,21 +35,22 @@ public final class SeletorEnderecoDialog {
     public static Optional<PontoMapa> exibir(String titulo, PontoMapa pontoInicial) {
         Dialog<PontoMapa> dialog = new Dialog<>();
         dialog.setTitle(titulo);
-        dialog.setHeaderText("Escolha na lista (por nome, bairro ou CEP) ou clique diretamente no mapa:");
+        dialog.setHeaderText("Escolha na lista (nome, bairro ou CEP) ou clique diretamente no mapa:");
 
         ButtonType btnConfirmar = new ButtonType("Selecionar Endereço", ButtonBar.ButtonData.OK_DONE);
         ButtonType btnCancelar = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
         dialog.getDialogPane().getButtonTypes().addAll(btnConfirmar, btnCancelar);
 
-        AtomicReference<PontoMapa> selecionado = new AtomicReference<>(
-                pontoInicial != null ? pontoInicial : MapaConquistaData.getPontosPrincipais().get(0));
+        final PontoMapa[] selecionado = new PontoMapa[]{
+                pontoInicial != null ? pontoInicial : MapaConquistaData.getPontosPrincipais().get(0)
+        };
 
         TextField txtBusca = new TextField();
         txtBusca.setPromptText("Ex: Olívia, 45028, Patagônia...");
 
         ListView<PontoMapa> listaPontos = new ListView<>();
         listaPontos.getItems().setAll(MapaConquistaData.getPontosOrdenados());
-        listaPontos.getSelectionModel().select(selecionado.get());
+        listaPontos.getSelectionModel().select(selecionado[0]);
         VBox.setVgrow(listaPontos, Priority.ALWAYS);
 
         Label lblContador = new Label(listaPontos.getItems().size() + " pontos na cidade");
@@ -63,8 +63,8 @@ public final class SeletorEnderecoDialog {
         painelLista.setPrefWidth(330);
 
         MapaCanvasRenderer mapa = new MapaCanvasRenderer();
-        mapa.configurarDados(MapaConquistaData.getGrafo(), null, List.of(), Map.of(), Map.of());
-        mapa.setPontoSelecionadoNoMapa(selecionado.get());
+        mapa.configurarDados(MapaConquistaData.getGrafo(), null, new ArrayList<>(), new HashMap<>(), new HashMap<>());
+        mapa.setPontoSelecionadoNoMapa(selecionado[0]);
 
         Pane containerMapa = new Pane();
         containerMapa.setPrefSize(500, 420);
@@ -73,7 +73,7 @@ public final class SeletorEnderecoDialog {
         mapa.vincularAoContainer(containerMapa);
         VBox.setVgrow(containerMapa, Priority.ALWAYS);
 
-        Label lblPontoAtual = new Label("Selecionado: " + selecionado.get().toString());
+        Label lblPontoAtual = new Label("Selecionado: " + selecionado[0].toString());
         lblPontoAtual.setFont(Font.font("System", FontWeight.BOLD, 12));
         lblPontoAtual.setWrapText(true);
 
@@ -107,14 +107,14 @@ public final class SeletorEnderecoDialog {
 
         listaPontos.getSelectionModel().selectedItemProperty().addListener((obs, o, novo) -> {
             if (novo != null) {
-                selecionado.set(novo);
+                selecionado[0] = novo;
                 mapa.setPontoSelecionadoNoMapa(novo);
                 lblPontoAtual.setText("Selecionado: " + novo.toString());
             }
         });
 
         mapa.setOnPontoClicado(clicado -> {
-            selecionado.set(clicado);
+            selecionado[0] = clicado;
             listaPontos.getSelectionModel().select(clicado);
             lblPontoAtual.setText("Selecionado no mapa: " + clicado.toString());
         });
@@ -124,7 +124,7 @@ public final class SeletorEnderecoDialog {
         root.setPrefSize(880, 500);
 
         dialog.getDialogPane().setContent(root);
-        dialog.setResultConverter(bt -> bt == btnConfirmar ? selecionado.get() : null);
+        dialog.setResultConverter(bt -> bt == btnConfirmar ? selecionado[0] : null);
         return dialog.showAndWait();
     }
 }

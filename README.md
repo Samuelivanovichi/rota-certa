@@ -28,11 +28,11 @@ mvn test
    - **Clientes:** aparecem exclusivamente nas lojas onde foram cadastrados ou adicionados pelo código `CL-XXXX`. Um mesmo cliente pode pertencer a várias lojas simultaneamente.
    - **Entregadores:** seguem a mesma lógica — trabalham somente para as lojas em que foram cadastrados/vinculados via código `ENT-XXXX`.
    - **Publicar no Rota Certa:** caso uma loja deseje abrir entregas confirmadas para entregadores externos (sem vínculo com aquela loja), ela publica no mural do **Rota Certa**; os entregadores recebem a rota e confirmam se desejam fazer ou recusar aquela entrega.
-2. **Veículos, Consumo Individual e Paleta de 10 Cores:**
+2. **Veículos, Consumo Individual e Paleta de 5 Cores:**
    - A velocidade média urbana (`km/h`) é fixa por tipo (`MOTO`: 35 km/h, `CARRO`: 28 km/h, `BICICLETA`: 15 km/h), enquanto o consumo (`km/L`) é configurado individualmente no cadastro de cada veículo.
-   - Seleção entre **10 cores de rota** com prévia ao vivo do traçado e pino numerado.
+   - Seleção entre **5 cores de rota** com prévia ao vivo do traçado e pino numerado.
 3. **Mapa Viário Real de Vitória da Conquista (100% Offline):**
-   - Malha real do **OpenStreetMap** embutida em `src/main/resources/com/rotacerta/data/vca_mapa.txt.gz` (**8.264 nós**, **12.851 segmentos viários com geometria curva**, **423 parques/praças**, **40 córregos** e **Lagoa das Bateias**), além de cerca de **85 a 90 pontos selecionáveis entre bairros, polos e vias com CEP** buscáveis ou selecionáveis clicando diretamente no mapa.
+   - Malha real do **OpenStreetMap** embutida em `src/main/resources/com/rotacerta/data/vca_mapa.txt.gz` (**8.264 nós**, **12.851 segmentos viários com geometria curva**, **423 parques/praças**, **40 córregos** e **Lagoa das Bateias**), além de mais de **160 pontos selecionáveis entre bairros, polos e cruzamentos com CEP** para rotas bem ajustadas às ruas.
 4. **Algoritmos de Roteirização:**
    - **A*** (`AlgoritmoAStar`), **TSP** (`OtimizadorRota`: matriz A* + Vizinho Mais Próximo + **2-Opt**) e **CVRP** (`RoteirizadorMultiEntregador`: **Sweep Algorithm**).
 

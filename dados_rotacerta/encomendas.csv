@@ -1,26 +1,12 @@
 id,nome,codigoEntrega,empresaId,clienteId,entregadorId,status,publicadaNoRotaCerta
-enc-1,Kit Cadernos Universitários (10 unid.),RC-1001,emp-1,cli-1,ent-5,EM_ROTA,false
-enc-2,Caixa Resma Papel Sulfite A4,RC-1002,emp-1,cli-2,ent-5,EM_ROTA,false
-enc-3,Kit Canetas Gel e Marca-Texto,RC-1003,emp-1,cli-3,ent-1,EM_ROTA,false
-enc-4,Mochila Escolar Reforçada,RC-1004,emp-1,cli-4,ent-1,EM_ROTA,false
-enc-5,Pasta Catálogo 100 Envelopes,RC-1005,emp-1,cli-5,ent-2,EM_ROTA,false
-enc-6,Agenda Executiva Capa Dura,RC-1006,emp-1,cli-6,ent-2,EM_ROTA,false
-enc-7,Kit Desenho Técnico e Régua,RC-1007,emp-1,cli-7,ent-1,EM_ROTA,false
-enc-8,Caixa Lápis de Cor 36 Cores,RC-1008,emp-1,cli-8,ent-5,EM_ROTA,false
-enc-9,Pacote Cartolina e Papel Cartão,RC-1009,emp-1,cli-9,ent-1,EM_ROTA,false
-enc-10,Calculadora Científica Escolar,RC-1010,emp-1,cli-10,ent-2,EM_ROTA,false
-enc-11,Estojo Organizador Duplo,RC-1011,emp-1,cli-11,ent-5,EM_ROTA,false
-enc-12,Bloco Fichário + Refil Pautado,RC-1012,emp-1,cli-12,,CONFIRMADA,true
-enc-13,Tinta Guache e Pincéis Artísticos,RC-1013,emp-1,cli-13,ent-2,EM_ROTA,false
-enc-14,Envelope Pardo Kraft A4 (50 unid.),RC-1014,emp-1,cli-14,ent-1,EM_ROTA,false
-enc-15,Quadro Branco Portátil + Pincéis,RC-1015,emp-1,cli-15,,CONFIRMADA,true
-enc-16,"Tesoura, Cola Bastão e Fita Adesiva",RC-1016,emp-1,cli-16,,CONFIRMADA,true
-enc-17,Grampeador Metálico e Extrator,RC-1017,emp-1,cli-17,ent-1,EM_ROTA,false
-enc-18,Caderno de Caligrafia + Brochura,RC-1018,emp-1,cli-18,ent-2,EM_ROTA,false
-enc-19,Etiquetas Adesivas e Post-it,RC-1019,emp-1,cli-19,,CONFIRMADA,true
-enc-20,Kit Geometria Compasso e Transferidor,RC-1020,emp-1,cli-20,,CONFIRMADA,true
-enc-21,Toner e Papel Fotográfico Brilhante,RC-1021,emp-1,cli-21,ent-2,EM_ROTA,false
-enc-22,Plastificadora + Polaseal A4,RC-1022,emp-1,cli-22,,AGUARDANDO_CONFIRMACAO,false
-enc-23,Livros Didáticos Ensino Médio,RC-1023,emp-1,cli-23,,AGUARDANDO_CONFIRMACAO,false
-enc-24,Kit Escritório Organizador de Mesa,RC-1024,emp-1,cli-24,ent-1,ENTREGUE,false
-enc-25,Prancheta Acrílica e Caneta Permanente,RC-1025,emp-1,cli-25,ent-1,ENTREGUE,false
+enc-1,Caixa Lápis de Cor 36 Cores,RC-1001,emp-1,cli-5,,CONFIRMADA,false
+enc-2,Kit Desenho Técnico e Régua,RC-1002,emp-1,cli-6,,CONFIRMADA,false
+enc-3,Agenda Executiva Capa Dura,RC-1003,emp-1,cli-7,,CONFIRMADA,false
+enc-4,Quadro Branco Portátil,RC-1004,emp-1,cli-8,,CONFIRMADA,false
+enc-5,Envelope Pardo Kraft A4,RC-1005,emp-1,cli-5,,AGUARDANDO_CONFIRMACAO,false
+enc-6,Caixa Papel Sulfite A4,RC-2001,emp-2,cli-1,,CONFIRMADA,false
+enc-7,Kit Cadernos Universitários,RC-2002,emp-2,cli-2,,CONFIRMADA,false
+enc-8,Mochila Notebook Executiva,RC-2003,emp-2,cli-3,,CONFIRMADA,false
+enc-9,Calculadora Científica Escolar,RC-2004,emp-2,cli-4,,CONFIRMADA,false
+enc-10,Kit Canetas Coloridas Gel,RC-2005,emp-2,cli-7,,CONFIRMADA,false
+enc-11,Pasta Sanfonada 12 Divisórias,RC-2006,emp-2,cli-8,,CONFIRMADA,false

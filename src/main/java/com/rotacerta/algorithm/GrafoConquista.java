@@ -105,15 +105,15 @@ public class GrafoConquista {
     }
 
     public Collection<PontoMapa> getPontos() {
-        return Collections.unmodifiableCollection(pontos.values());
+        return new ArrayList<>(pontos.values());
     }
 
     public List<Aresta> getAdjacencias(int pontoId) {
         List<Aresta> lista = adjacencias.get(pontoId);
         if (lista == null) {
-            return List.of();
+            return new ArrayList<>();
         }
-        return Collections.unmodifiableList(lista);
+        return new ArrayList<>(lista);
     }
 
     public Optional<Aresta> buscarMenorArestaEntre(int origemId, int destinoId) {
@@ -129,7 +129,7 @@ public class GrafoConquista {
     }
 
     public Map<Integer, List<Aresta>> getMapaAdjacencias() {
-        return Collections.unmodifiableMap(adjacencias);
+        return adjacencias;
     }
 
     public int getQuantidadePontos() {

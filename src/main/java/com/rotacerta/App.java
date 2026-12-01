@@ -9,11 +9,9 @@ import javafx.stage.Stage;
 
 import java.io.IOException;
 import java.net.URL;
-import java.util.Objects;
 
 /**
- * Ponto de entrada do sistema Rota Certa (Java 21 + JavaFX 21).
- * Carrega os dados salvos localmente em CSV e abre a janela principal.
+ * Classe principal do sistema Rota Certa (Java 21 + JavaFX 21).
  */
 public class App extends Application {
 
@@ -47,9 +45,10 @@ public class App extends Application {
 
     private static void carregarCena(String fxmlPath) {
         try {
-            URL fxmlUrl = Objects.requireNonNull(
-                    App.class.getResource(fxmlPath),
-                    "Arquivo FXML não encontrado: " + fxmlPath);
+            URL fxmlUrl = App.class.getResource(fxmlPath);
+            if (fxmlUrl == null) {
+                throw new IllegalStateException("Arquivo FXML não encontrado: " + fxmlPath);
+            }
             Parent root = FXMLLoader.load(fxmlUrl);
 
             Scene scene = primaryStage.getScene();

@@ -530,20 +530,24 @@ public class MapaCanvasRenderer extends Canvas {
             if (tier == 5 && zoom < 1.7) {
                 continue;
             }
-            Color corCasing = switch (tier) {
-                case 1 -> Color.web("#EA580C", 0.78);
-                case 2 -> Color.web("#CA8A04", 0.65);
-                case 3 -> Color.web("#94A3B8", 0.72);
-                case 4 -> Color.web("#CBD5E1", 0.85);
-                default -> Color.web("#CBD5E1", 0.78);
-            };
-            double larguraCasing = switch (tier) {
-                case 1 -> 5.2 * fatorZoom;
-                case 2 -> 4.2 * fatorZoom;
-                case 3 -> 3.3 * fatorZoom;
-                case 4 -> 2.4 * fatorZoom;
-                default -> 1.9 * fatorZoom;
-            };
+            Color corCasing;
+            double larguraCasing;
+            if (tier == 1) {
+                corCasing = Color.web("#EA580C", 0.78);
+                larguraCasing = 5.2 * fatorZoom;
+            } else if (tier == 2) {
+                corCasing = Color.web("#CA8A04", 0.65);
+                larguraCasing = 4.2 * fatorZoom;
+            } else if (tier == 3) {
+                corCasing = Color.web("#94A3B8", 0.72);
+                larguraCasing = 3.3 * fatorZoom;
+            } else if (tier == 4) {
+                corCasing = Color.web("#CBD5E1", 0.85);
+                larguraCasing = 2.4 * fatorZoom;
+            } else {
+                corCasing = Color.web("#CBD5E1", 0.78);
+                larguraCasing = 1.9 * fatorZoom;
+            }
             gc.setStroke(corCasing);
             gc.setLineWidth(larguraCasing);
             desenharPolilinha(gc, seg.latLon, 0.0);
@@ -551,19 +555,24 @@ public class MapaCanvasRenderer extends Canvas {
 
         for (SegmentoViario seg : visiveis) {
             int tier = seg.tier;
-            Color corMiolo = switch (tier) {
-                case 1 -> Color.web("#FDBA74");
-                case 2 -> Color.web("#FEF08A");
-                case 3 -> Color.web("#FEF9C3");
-                default -> Color.web("#FFFFFF");
-            };
-            double larguraMiolo = switch (tier) {
-                case 1 -> 3.5 * fatorZoom;
-                case 2 -> 2.6 * fatorZoom;
-                case 3 -> 1.9 * fatorZoom;
-                case 4 -> 1.4 * fatorZoom;
-                default -> Math.max(0.75, 1.05 * fatorZoom);
-            };
+            Color corMiolo;
+            double larguraMiolo;
+            if (tier == 1) {
+                corMiolo = Color.web("#FDBA74");
+                larguraMiolo = 3.5 * fatorZoom;
+            } else if (tier == 2) {
+                corMiolo = Color.web("#FEF08A");
+                larguraMiolo = 2.6 * fatorZoom;
+            } else if (tier == 3) {
+                corMiolo = Color.web("#FEF9C3");
+                larguraMiolo = 1.9 * fatorZoom;
+            } else if (tier == 4) {
+                corMiolo = Color.web("#FFFFFF");
+                larguraMiolo = 1.4 * fatorZoom;
+            } else {
+                corMiolo = Color.web("#FFFFFF");
+                larguraMiolo = Math.max(0.75, 1.05 * fatorZoom);
+            }
             if (tier == 5 && zoom < 1.7) {
                 gc.setStroke(Color.web("#CBD5E1", 0.85));
                 gc.setLineWidth(Math.max(0.65, 0.85 * fatorZoom));
@@ -713,17 +722,34 @@ public class MapaCanvasRenderer extends Canvas {
             return;
         }
 
-        for (int i = 0; i < latLon.length - 2; i += 2) {
-            double x1 = lonParaX(latLon[i + 1]), y1 = latParaY(latLon[i]);
-            double x2 = lonParaX(latLon[i + 3]), y2 = latParaY(latLon[i + 2]);
-            double dx = x2 - x1;
-            double dy = y2 - y1;
-            double len = Math.hypot(dx, dy);
-            if (len < 0.5) continue;
-            double nx = -dy / len * offsetPx;
-            double ny = dx / len * offsetPx;
-            gc.strokeLine(x1 + nx, y1 + ny, x2 + nx, y2 + ny);
+        // Traça o caminho contínuo deslocado lateralmente para curvas suaves entre múltiplas rotas
+        gc.beginPath();
+        boolean iniciou = false;
+        double ultimoNx = 0.0;
+        double ultimoNy = 0.0;
+
+        for (int i = 0; i < latLon.length; i += 2) {
+            double x = lonParaX(latLon[i + 1]);
+            double y = latParaY(latLon[i]);
+            if (i + 2 < latLon.length) {
+                double xProx = lonParaX(latLon[i + 3]);
+                double yProx = latParaY(latLon[i + 2]);
+                double dx = xProx - x;
+                double dy = yProx - y;
+                double len = Math.hypot(dx, dy);
+                if (len >= 0.4) {
+                    ultimoNx = -dy / len * offsetPx;
+                    ultimoNy = dx / len * offsetPx;
+                }
+            }
+            if (!iniciou) {
+                gc.moveTo(x + ultimoNx, y + ultimoNy);
+                iniciou = true;
+            } else {
+                gc.lineTo(x + ultimoNx, y + ultimoNy);
+            }
         }
+        gc.stroke();
     }
 
     private void desenharSetas(GraphicsContext gc, double[] latLon, double offsetPx, Color cor) {
@@ -808,7 +834,11 @@ public class MapaCanvasRenderer extends Canvas {
         for (Encomenda enc : encomendas) {
             Cliente cli = clientesPorId.get(enc.getClienteId());
             if (cli != null) {
-                porPonto.computeIfAbsent(cli.getPontoEndereco().getId(), k -> new ArrayList<>()).add(enc);
+                int pontoId = cli.getPontoEndereco().getId();
+                if (!porPonto.containsKey(pontoId)) {
+                    porPonto.put(pontoId, new ArrayList<>());
+                }
+                porPonto.get(pontoId).add(enc);
             }
         }
 
@@ -819,8 +849,15 @@ public class MapaCanvasRenderer extends Canvas {
             List<Encomenda> lista = entry.getValue();
 
             StatusEntrega statusPredominante = escolherStatusVisual(lista);
-            boolean isParadaDestacada = codigoParadaDestacada != null
-                    && lista.stream().anyMatch(e -> codigoParadaDestacada.equalsIgnoreCase(e.getCodigoEntrega()));
+            boolean isParadaDestacada = false;
+            if (codigoParadaDestacada != null) {
+                for (Encomenda e : lista) {
+                    if (codigoParadaDestacada.equalsIgnoreCase(e.getCodigoEntrega())) {
+                        isParadaDestacada = true;
+                        break;
+                    }
+                }
+            }
 
             if (isParadaDestacada) {
                 gc.setStroke(Color.web("#D97706", 0.65));
@@ -829,7 +866,7 @@ public class MapaCanvasRenderer extends Canvas {
             }
 
             switch (statusPredominante) {
-                case AGUARDANDO_CONFIRMACAO -> {
+                case AGUARDANDO_CONFIRMACAO:
                     gc.setFill(Color.web("#E2E8F0", 0.95));
                     gc.fillOval(x - 8, y - 8, 16, 16);
                     gc.setStroke(Color.web("#64748B"));
@@ -837,8 +874,8 @@ public class MapaCanvasRenderer extends Canvas {
                     gc.setLineDashes(3, 3);
                     gc.strokeOval(x - 8, y - 8, 16, 16);
                     gc.setLineDashes((double[]) null);
-                }
-                case CONFIRMADA -> {
+                    break;
+                case CONFIRMADA:
                     boolean publicada = false;
                     for (Encomenda e : lista) {
                         if (e.getStatus() == StatusEntrega.CONFIRMADA && e.isPublicadaNoRotaCerta()) {
@@ -856,12 +893,15 @@ public class MapaCanvasRenderer extends Canvas {
                     gc.setStroke(Color.WHITE);
                     gc.setLineWidth(2.2);
                     gc.strokeOval(x - 8.5, y - 8.5, 17, 17);
-                }
-                case EM_ROTA -> {
-                    Encomenda emRota = lista.stream()
-                            .filter(e -> e.getStatus() == StatusEntrega.EM_ROTA)
-                            .findFirst()
-                            .orElse(lista.get(0));
+                    break;
+                case EM_ROTA:
+                    Encomenda emRota = lista.get(0);
+                    for (Encomenda e : lista) {
+                        if (e.getStatus() == StatusEntrega.EM_ROTA) {
+                            emRota = e;
+                            break;
+                        }
+                    }
                     Entregador ent = emRota.getEntregadorId() == null ? null : entregadoresPorId.get(emRota.getEntregadorId());
                     Color cor = ent != null ? parseCorSegura(ent.getCorRotaHex()) : Color.web("#2563EB");
                     gc.setFill(cor);
@@ -869,8 +909,8 @@ public class MapaCanvasRenderer extends Canvas {
                     gc.setStroke(Color.WHITE);
                     gc.setLineWidth(2.2);
                     gc.strokeOval(x - 9, y - 9, 18, 18);
-                }
-                case ENTREGUE -> {
+                    break;
+                case ENTREGUE:
                     gc.setFill(Color.web("#475569"));
                     gc.fillOval(x - 9, y - 9, 18, 18);
                     gc.setStroke(Color.WHITE);
@@ -881,7 +921,7 @@ public class MapaCanvasRenderer extends Canvas {
                     gc.setTextAlign(TextAlignment.CENTER);
                     gc.setTextBaseline(VPos.CENTER);
                     gc.fillText("✓", x, y);
-                }
+                    break;
             }
         }
 
@@ -951,7 +991,9 @@ public class MapaCanvasRenderer extends Canvas {
                     continue;
                 }
                 PontoMapa ponto = cli.getPontoEndereco();
-                int idxMesmoPonto = empilhamentoPorNo.merge(ponto.getId(), 1, Integer::sum) - 1;
+                int qtdAnterior = empilhamentoPorNo.getOrDefault(ponto.getId(), 0);
+                empilhamentoPorNo.put(ponto.getId(), qtdAnterior + 1);
+                int idxMesmoPonto = qtdAnterior;
 
                 double x = lonParaX(ponto.getLon()) + (idxMesmoPonto * 14.0);
                 double y = latParaY(ponto.getLat()) - 14.0;
@@ -1148,14 +1190,20 @@ public class MapaCanvasRenderer extends Canvas {
     }
 
     private StatusEntrega escolherStatusVisual(List<Encomenda> lista) {
-        if (lista.stream().anyMatch(e -> e.getStatus() == StatusEntrega.EM_ROTA)) {
-            return StatusEntrega.EM_ROTA;
+        for (Encomenda e : lista) {
+            if (e.getStatus() == StatusEntrega.EM_ROTA) {
+                return StatusEntrega.EM_ROTA;
+            }
         }
-        if (lista.stream().anyMatch(e -> e.getStatus() == StatusEntrega.CONFIRMADA)) {
-            return StatusEntrega.CONFIRMADA;
+        for (Encomenda e : lista) {
+            if (e.getStatus() == StatusEntrega.CONFIRMADA) {
+                return StatusEntrega.CONFIRMADA;
+            }
         }
-        if (lista.stream().anyMatch(e -> e.getStatus() == StatusEntrega.AGUARDANDO_CONFIRMACAO)) {
-            return StatusEntrega.AGUARDANDO_CONFIRMACAO;
+        for (Encomenda e : lista) {
+            if (e.getStatus() == StatusEntrega.AGUARDANDO_CONFIRMACAO) {
+                return StatusEntrega.AGUARDANDO_CONFIRMACAO;
+            }
         }
         return StatusEntrega.ENTREGUE;
     }

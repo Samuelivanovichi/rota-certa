@@ -27,10 +27,9 @@ import java.io.IOException;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 /**
- * Controller da janela principal ({@code main_layout.fxml}) com menu lateral,
+ * Controller da janela principal (main_layout.fxml) com menu lateral,
  * troca rápida de usuário e barra de status inferior.
  */
 public class MainController {
@@ -192,9 +191,10 @@ public class MainController {
 
     private void carregarSubTela(String fxmlPath) {
         try {
-            URL url = Objects.requireNonNull(
-                    getClass().getResource(fxmlPath),
-                    "Subtela FXML não encontrada: " + fxmlPath);
+            URL url = getClass().getResource(fxmlPath);
+            if (url == null) {
+                throw new IllegalStateException("Subtela FXML não encontrada: " + fxmlPath);
+            }
             Parent view = FXMLLoader.load(url);
             painelConteudo.getChildren().setAll(view);
         } catch (IOException e) {

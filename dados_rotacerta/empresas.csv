@@ -1,2 +1,3 @@
 id,nome,login,senha,cnpj,pontoBaseId
-emp-1,Papelaria Vitória,papelaria,123,14.328.910/0001-45,1
+emp-1,Papelaria Vitória,vitoria,123,14.328.910/0001-45,1
+emp-2,Papelaria Kalunga,kalunga,123,43.283.811/0050-12,3

@@ -29,9 +29,9 @@ class GrafoEAlgoritmosTest {
         assertTrue(grafo.isConexo(), "Grafo viário completo deve ser 100% conexo");
         assertFalse(MapaConquistaData.getAreasMapa().isEmpty(), "Deve conter parques e Lagoa das Bateias");
         int qtdPontosSelecao = MapaConquistaData.getPontosOrdenados().size();
-        assertTrue(qtdPontosSelecao >= 70 && qtdPontosSelecao <= 95,
-                "Deve oferecer cerca de 80-90 pontos bem distribuídos para entrega (atual: " + qtdPontosSelecao + ")");
-        assertEquals(10, PaletaCoresRota.CORES.size(), "Deve oferecer exatamente 10 cores para rotas");
+        assertTrue(qtdPontosSelecao >= 140 && qtdPontosSelecao <= 210,
+                "Deve oferecer boa quantidade de pontos bem distribuídos para entregas certinhas (atual: " + qtdPontosSelecao + ")");
+        assertEquals(5, PaletaCoresRota.CORES.size(), "Deve oferecer exatamente 5 cores para entregadores");
 
         for (PontoMapa p : grafo.getPontos()) {
             assertTrue(p.getLat() >= -14.905 && p.getLat() <= -14.815,

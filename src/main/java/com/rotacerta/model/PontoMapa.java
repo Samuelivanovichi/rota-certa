@@ -1,9 +1,7 @@
 package com.rotacerta.model;
 
-import java.util.Objects;
-
 /**
- * Representa um vértice (nó geográfico ou endereço) no grafo viário de Vitória da Conquista - BA.
+ * Representa um ponto (nó) no mapa de Vitória da Conquista.
  */
 public class PontoMapa {
     private final int id;
@@ -18,9 +16,15 @@ public class PontoMapa {
     }
 
     public PontoMapa(int id, String nome, String bairro, double lat, double lon, String cep) {
+        if (nome == null) {
+            throw new IllegalArgumentException("O nome do ponto não pode ser nulo.");
+        }
+        if (bairro == null) {
+            throw new IllegalArgumentException("O bairro do ponto não pode ser nulo.");
+        }
         this.id = id;
-        this.nome = Objects.requireNonNull(nome, "Nome do ponto não pode ser nulo");
-        this.bairro = Objects.requireNonNull(bairro, "Bairro do ponto não pode ser nulo");
+        this.nome = nome;
+        this.bairro = bairro;
         this.lat = lat;
         this.lon = lon;
         this.cep = (cep == null || cep.isBlank()) ? "45000-000" : cep.trim();
@@ -51,15 +55,20 @@ public class PontoMapa {
     }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof PontoMapa pontoMapa)) return false;
-        return id == pontoMapa.id;
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (!(obj instanceof PontoMapa)) {
+            return false;
+        }
+        PontoMapa outro = (PontoMapa) obj;
+        return this.id == outro.id;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id);
+        return Integer.hashCode(id);
     }
 
     @Override
@@ -67,6 +76,6 @@ public class PontoMapa {
         if (nome.equalsIgnoreCase(bairro)) {
             return nome + " (CEP " + cep + ")";
         }
-        return nome + " — " + bairro + " (" + cep + ")";
+        return nome + " - " + bairro + " (" + cep + ")";
     }
 }

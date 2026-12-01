@@ -11,8 +11,7 @@ import com.rotacerta.model.Usuario;
 import java.util.Optional;
 
 /**
- * Contexto central de sessão do usuário autenticado e fachada de acesso aos serviços locais.
- * Permite a troca rápida de sessão entre perfis na barra lateral sem perder o estado persistido.
+ * Classe que guarda o usuário logado e dá acesso aos serviços principais do programa.
  */
 public final class SessaoService {
 
@@ -59,22 +58,22 @@ public final class SessaoService {
     }
 
     public Optional<Empresa> getEmpresaLogada() {
-        if (usuarioLogado instanceof Empresa empresa) {
-            return Optional.of(empresa);
+        if (usuarioLogado instanceof Empresa) {
+            return Optional.of((Empresa) usuarioLogado);
         }
         return Optional.empty();
     }
 
     public Optional<Cliente> getClienteLogado() {
-        if (usuarioLogado instanceof Cliente cliente) {
-            return Optional.of(cliente);
+        if (usuarioLogado instanceof Cliente) {
+            return Optional.of((Cliente) usuarioLogado);
         }
         return Optional.empty();
     }
 
     public Optional<Entregador> getEntregadorLogado() {
-        if (usuarioLogado instanceof Entregador entregador) {
-            return Optional.of(entregador);
+        if (usuarioLogado instanceof Entregador) {
+            return Optional.of((Entregador) usuarioLogado);
         }
         return Optional.empty();
     }

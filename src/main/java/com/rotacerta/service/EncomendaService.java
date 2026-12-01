@@ -157,14 +157,21 @@ public class EncomendaService {
             if (enc.getStatus() == StatusEntrega.CONFIRMADA
                     && enc.getEntregadorId() == null
                     && enc.isPublicadaNoRotaCerta()) {
-                ofertas.computeIfAbsent(enc.getEmpresaId(), k -> new ArrayList<>()).add(enc);
+                String empId = enc.getEmpresaId();
+                if (!ofertas.containsKey(empId)) {
+                    ofertas.put(empId, new ArrayList<>());
+                }
+                ofertas.get(empId).add(enc);
             }
         }
-        return Collections.unmodifiableMap(ofertas);
+        return ofertas;
     }
 
     public Map<String, List<Encomenda>> listarEntregasPublicadasParaEntregador(Entregador entregador) {
-        Set<String> recusadas = ofertasRecusadasPorEntregador.getOrDefault(entregador.getId(), Set.of());
+        Set<String> recusadas = ofertasRecusadasPorEntregador.get(entregador.getId());
+        if (recusadas == null) {
+            recusadas = new HashSet<>();
+        }
         Map<String, List<Encomenda>> visiveis = new LinkedHashMap<>();
 
         for (Map.Entry<String, List<Encomenda>> entry : listarEntregasPublicadasPorEmpresa().entrySet()) {
@@ -174,13 +181,14 @@ public class EncomendaService {
             }
             visiveis.put(empresaId, entry.getValue());
         }
-        return Collections.unmodifiableMap(visiveis);
+        return visiveis;
     }
 
     public void recusarEntregaPublicada(String entregadorId, String empresaId) {
-        ofertasRecusadasPorEntregador
-                .computeIfAbsent(entregadorId, k -> new HashSet<>())
-                .add(empresaId);
+        if (!ofertasRecusadasPorEntregador.containsKey(entregadorId)) {
+            ofertasRecusadasPorEntregador.put(entregadorId, new HashSet<>());
+        }
+        ofertasRecusadasPorEntregador.get(entregadorId).add(empresaId);
     }
 
     public int aceitarEntregaPublicada(String empresaId, Entregador entregador, List<Encomenda> loteOferta) {
