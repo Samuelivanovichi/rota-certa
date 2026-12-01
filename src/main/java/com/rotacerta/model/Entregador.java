@@ -1,93 +1,25 @@
 package com.rotacerta.model;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Random;
-
-// Entregador com veiculo, capacidade e lojas onde trabalha
+// Entregador responsavel pelas entregas atribuidas pela empresa
 public class Entregador extends Usuario {
-    private static final Random RANDOM = new Random();
-
-    private TipoVeiculo veiculo;
-    private double consumoKmPorLitro;
-    private int capacidadeMaxima;
+    private String veiculo;
     private boolean disponivel;
-    private String codigoVinculo;
-    private ArrayList<String> empresasVinculadasIds = new ArrayList<>();
 
-    public Entregador(String id, String nome, String login, String senha,
-                      TipoVeiculo veiculo, int capacidadeMaxima, boolean disponivel) {
-        this(id, nome, login, senha, veiculo, veiculo.getConsumoPadraoKmPorLitro(),
-                capacidadeMaxima, disponivel, gerarCodigoVinculoPadrao(), new ArrayList<>());
-    }
-
-    public Entregador(String id, String nome, String login, String senha, TipoVeiculo veiculo,
-                      double consumoKmPorLitro, int capacidadeMaxima, boolean disponivel,
-                      String codigoVinculo, List<String> empresasVinculadasIds) {
-        super(id, nome, login, senha, PerfilUsuario.ENTREGADOR);
-        if (capacidadeMaxima <= 0) {
-            throw new IllegalArgumentException("Capacidade do entregador precisa ser maior que zero.");
-        }
-        if (veiculo == null) {
-            throw new IllegalArgumentException("Tipo de veiculo e obrigatorio.");
-        }
-        this.veiculo = veiculo;
-        setConsumoKmPorLitro(consumoKmPorLitro);
-        this.capacidadeMaxima = capacidadeMaxima;
+    public Entregador(String id, String nome, String cpf, String telefone,
+                      String email, String senha, String veiculo, boolean disponivel) {
+        super(id, nome, cpf, telefone, email, senha, PerfilUsuario.ENTREGADOR);
+        this.veiculo = (veiculo == null || veiculo.isBlank()) ? "Moto" : veiculo.trim();
         this.disponivel = disponivel;
-        this.codigoVinculo = (codigoVinculo == null || codigoVinculo.isBlank())
-                ? gerarCodigoVinculoPadrao()
-                : codigoVinculo.trim().toUpperCase();
-
-        if (empresasVinculadasIds != null) {
-            for (String empId : empresasVinculadasIds) {
-                vincularEmpresa(empId);
-            }
-        }
     }
 
-    public static String gerarCodigoVinculoPadrao() {
-        return "ENT-" + (1000 + RANDOM.nextInt(9000));
-    }
-
-    public TipoVeiculo getVeiculo() {
+    public String getVeiculo() {
         return veiculo;
     }
 
-    public void setVeiculo(TipoVeiculo veiculo) {
-        if (veiculo == null) {
-            throw new IllegalArgumentException("Tipo de veiculo nao pode ser nulo.");
+    public void setVeiculo(String veiculo) {
+        if (veiculo != null && !veiculo.isBlank()) {
+            this.veiculo = veiculo.trim();
         }
-        this.veiculo = veiculo;
-        if (veiculo == TipoVeiculo.BICICLETA) {
-            this.consumoKmPorLitro = 0.0;
-        }
-    }
-
-    public double getConsumoKmPorLitro() {
-        return consumoKmPorLitro;
-    }
-
-    public void setConsumoKmPorLitro(double consumoKmPorLitro) {
-        if (this.veiculo == TipoVeiculo.BICICLETA) {
-            this.consumoKmPorLitro = 0.0;
-            return;
-        }
-        if (consumoKmPorLitro <= 0.0) {
-            throw new IllegalArgumentException("Consumo (km/L) deve ser maior que zero.");
-        }
-        this.consumoKmPorLitro = consumoKmPorLitro;
-    }
-
-    public int getCapacidadeMaxima() {
-        return capacidadeMaxima;
-    }
-
-    public void setCapacidadeMaxima(int capacidadeMaxima) {
-        if (capacidadeMaxima <= 0) {
-            throw new IllegalArgumentException("Capacidade maxima deve ser maior que zero.");
-        }
-        this.capacidadeMaxima = capacidadeMaxima;
     }
 
     public boolean isDisponivel() {
@@ -96,44 +28,5 @@ public class Entregador extends Usuario {
 
     public void setDisponivel(boolean disponivel) {
         this.disponivel = disponivel;
-    }
-
-    public String getCodigoVinculo() {
-        return codigoVinculo;
-    }
-
-    public void setCodigoVinculo(String codigoVinculo) {
-        if (codigoVinculo != null && !codigoVinculo.isBlank()) {
-            this.codigoVinculo = codigoVinculo.trim().toUpperCase();
-        }
-    }
-
-    public ArrayList<String> getEmpresasVinculadasIds() {
-        return new ArrayList<>(empresasVinculadasIds);
-    }
-
-    public boolean isVinculadoAEmpresa(String empresaId) {
-        return empresaId != null && empresasVinculadasIds.contains(empresaId);
-    }
-
-    public void vincularEmpresa(String empresaId) {
-        if (empresaId != null && !empresaId.isBlank()) {
-            String limpo = empresaId.trim();
-            if (!empresasVinculadasIds.contains(limpo)) {
-                empresasVinculadasIds.add(limpo);
-            }
-        }
-    }
-
-    public void desvincularEmpresa(String empresaId) {
-        if (empresaId != null) {
-            empresasVinculadasIds.remove(empresaId);
-        }
-    }
-
-    @Override
-    public String getResumoContextual() {
-        String disp = disponivel ? "Disponível" : "Indisponível";
-        return veiculo.getDescricao() + " • " + disp + " • " + codigoVinculo;
     }
 }

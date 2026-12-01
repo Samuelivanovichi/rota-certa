@@ -1,27 +1,13 @@
 package com.rotacerta.model;
 
-// Loja local de Vitoria da Conquista que gerencia suas entregas
+// Empresa que cadastra, atribui e acompanha entregas
 public class Empresa extends Usuario {
-    private String cnpj, endereco;
-    private BairroConquista bairro;
+    private String endereco;
 
-    public Empresa(String id, String nome, String login, String senha,
-                   String cnpj, String endereco, BairroConquista bairro) {
-        super(id, nome, login, senha, PerfilUsuario.EMPRESA);
-        if (bairro == null) {
-            throw new IllegalArgumentException("Bairro da empresa e obrigatorio.");
-        }
-        this.cnpj = cnpj == null ? "" : cnpj.trim();
-        this.endereco = (endereco == null || endereco.isBlank()) ? bairro.getNome() : endereco.trim();
-        this.bairro = bairro;
-    }
-
-    public String getCnpj() {
-        return cnpj;
-    }
-
-    public void setCnpj(String cnpj) {
-        this.cnpj = cnpj == null ? "" : cnpj.trim();
+    public Empresa(String id, String nome, String cnpj, String telefone,
+                   String email, String senha, String endereco) {
+        super(id, nome, cnpj, telefone, email, senha, PerfilUsuario.EMPRESA);
+        this.endereco = endereco == null ? "" : endereco.trim();
     }
 
     public String getEndereco() {
@@ -30,25 +16,5 @@ public class Empresa extends Usuario {
 
     public void setEndereco(String endereco) {
         this.endereco = endereco == null ? "" : endereco.trim();
-    }
-
-    public BairroConquista getBairro() {
-        return bairro;
-    }
-
-    public void setBairro(BairroConquista bairro) {
-        if (bairro == null) {
-            throw new IllegalArgumentException("Bairro nao pode ser nulo.");
-        }
-        this.bairro = bairro;
-    }
-
-    public String getEnderecoCompleto() {
-        return endereco + " - " + bairro.getNome();
-    }
-
-    @Override
-    public String getResumoContextual() {
-        return "Bairro: " + bairro.getNome();
     }
 }

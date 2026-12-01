@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<BorderPane fx:id="raizPane" prefHeight="740.0" prefWidth="1180.0"
+            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.rotacerta.controller.TelaEmpresaIndicadoresController">
+
+    <top>
+        <HBox fx:id="barraTopo" alignment="CENTER_LEFT" spacing="10.0">
+            <padding>
+                <Insets bottom="14.0" left="20.0" right="20.0" top="14.0"/>
+            </padding>
+            <VBox spacing="2.0">
+                <Label fx:id="lblTituloTopo" text="Rota Certa • Painel de Indicadores (Dashboard)">
+                    <font>
+                        <Font name="System Bold" size="18.0"/>
+                    </font>
+                </Label>
+                <Label fx:id="lblNomeEmpresa" text="Empresa logada"/>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="btnNavPedidos" onAction="#handleVoltarPedidos" text="Pedidos"/>
+            <Button fx:id="btnNavIndicadores" text="Painel de Indicadores"/>
+            <Button fx:id="btnSair" onAction="#handleSair" text="Sair"/>
+        </HBox>
+    </top>
+
+    <center>
+        <VBox spacing="16.0">
+            <padding>
+                <Insets bottom="18.0" left="20.0" right="20.0" top="16.0"/>
+            </padding>
+
+            <HBox alignment="CENTER_LEFT" spacing="12.0">
+                <Label text="Filtrar período:">
+                    <font>
+                        <Font name="System Bold" size="13.0"/>
+                    </font>
+                </Label>
+                <ComboBox fx:id="cbPeriodo" prefWidth="210.0"/>
+                <Button fx:id="btnAtualizarIndicadores" onAction="#handleAtualizar" text="Atualizar"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="lblPeriodoInfo" text="Exibindo todos os pedidos cadastrados"/>
+            </HBox>
+
+            <HBox spacing="14.0">
+                <VBox fx:id="cardKpiTotal" spacing="6.0" HBox.hgrow="ALWAYS">
+                    <padding>
+                        <Insets bottom="14.0" left="16.0" right="16.0" top="14.0"/>
+                    </padding>
+                    <Label text="Total de pedidos cadastrados"/>
+                    <Label fx:id="lblKpiTotal" text="0">
+                        <font>
+                            <Font name="System Bold" size="30.0"/>
+                        </font>
+                    </Label>
+                    <Label fx:id="lblKpiAndamento" text="0 em andamento"/>
+                </VBox>
+
+                <VBox fx:id="cardKpiConcluidas" spacing="6.0" HBox.hgrow="ALWAYS">
+                    <padding>
+                        <Insets bottom="14.0" left="16.0" right="16.0" top="14.0"/>
+                    </padding>
+                    <Label text="Concluídas vs. Não realizadas"/>
+                    <Label fx:id="lblKpiConcluidasVsFalha" text="0 / 0">
+                        <font>
+                            <Font name="System Bold" size="30.0"/>
+                        </font>
+                    </Label>
+                    <Label fx:id="lblKpiDetalheConcluidas" text="0 entregues • 0 não realizadas"/>
+                </VBox>
+
+                <VBox fx:id="cardKpiReagendados" spacing="6.0" HBox.hgrow="ALWAYS">
+                    <padding>
+                        <Insets bottom="14.0" left="16.0" right="16.0" top="14.0"/>
+                    </padding>
+                    <Label text="Pedidos reagendados"/>
+                    <Label fx:id="lblKpiReagendados" text="0">
+                        <font>
+                            <Font name="System Bold" size="30.0"/>
+                        </font>
+                    </Label>
+                    <Label fx:id="lblKpiDetalheReagendados" text="Inclui solicitados e aprovados"/>
+                </VBox>
+
+                <VBox fx:id="cardKpiTaxa" spacing="6.0" HBox.hgrow="ALWAYS">
+                    <padding>
+                        <Insets bottom="14.0" left="16.0" right="16.0" top="14.0"/>
+                    </padding>
+                    <Label text="Percentual de sucesso"/>
+                    <Label fx:id="lblKpiTaxaSucesso" text="0,0%">
+                        <font>
+                            <Font name="System Bold" size="30.0"/>
+                        </font>
+                    </Label>
+                    <Label fx:id="lblKpiDetalheTaxa" text="Entregas concluídas sobre finalizadas"/>
+                </VBox>
+            </HBox>
+
+            <HBox spacing="16.0" VBox.vgrow="ALWAYS">
+                <VBox fx:id="cardMotivos" prefWidth="420.0" spacing="8.0">
+                    <padding>
+                        <Insets bottom="14.0" left="16.0" right="16.0" top="14.0"/>
+                    </padding>
+                    <Label text="Motivos mais frequentes de insucesso">
+                        <font>
+                            <Font name="System Bold" size="14.0"/>
+                        </font>
+                    </Label>
+                    <TableView fx:id="tabelaMotivos" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="colMotivoNome" prefWidth="280.0" text="Motivo registrado"/>
+                            <TableColumn fx:id="colMotivoQtd" prefWidth="100.0" text="Ocorrências"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+
+                <VBox fx:id="cardDesempenho" spacing="8.0" HBox.hgrow="ALWAYS">
+                    <padding>
+                        <Insets bottom="14.0" left="16.0" right="16.0" top="14.0"/>
+                    </padding>
+                    <Label text="Desempenho individual por entregador">
+                        <font>
+                            <Font name="System Bold" size="14.0"/>
+                        </font>
+                    </Label>
+                    <TableView fx:id="tabelaDesempenho" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="colEntNome" prefWidth="210.0" text="Entregador"/>
+                            <TableColumn fx:id="colEntTotal" prefWidth="90.0" text="Atribuídos"/>
+                            <TableColumn fx:id="colEntConcluidas" prefWidth="95.0" text="Entregues"/>
+                            <TableColumn fx:id="colEntNaoRealizadas" prefWidth="110.0" text="Não realizadas"/>
+                            <TableColumn fx:id="colEntPendentes" prefWidth="95.0" text="Em aberto"/>
+                            <TableColumn fx:id="colEntTaxa" prefWidth="100.0" text="Taxa (%)"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </HBox>
+        </VBox>
+    </center>
+</BorderPane>

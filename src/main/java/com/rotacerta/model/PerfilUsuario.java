@@ -1,9 +1,8 @@
 package com.rotacerta.model;
 
-// Tipos de usuario do sistema
 public enum PerfilUsuario {
+    USUARIO("Usuário (Cliente)"),
     EMPRESA("Empresa"),
-    CLIENTE("Cliente"),
     ENTREGADOR("Entregador");
 
     private String descricao;

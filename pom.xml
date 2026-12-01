@@ -10,7 +10,7 @@
     <packaging>jar</packaging>
 
     <name>Rota Certa</name>
-    <description>Sistema offline de roteirização e entregas para Vitória da Conquista - BA</description>
+    <description>Sistema de Gerenciamento e Confirmação de Entregas</description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -94,7 +94,7 @@
                 <artifactId>javafx-maven-plugin</artifactId>
                 <version>0.0.8</version>
                 <configuration>
-                    <mainClass>com.rotacerta.App</mainClass>
+                    <mainClass>com.rotacerta.RotaCertaApplication</mainClass>
                     <options>
                         <option>-Dfile.encoding=UTF-8</option>
                     </options>

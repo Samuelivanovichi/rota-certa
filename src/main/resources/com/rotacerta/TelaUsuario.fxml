@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<BorderPane fx:id="raizPane" prefHeight="720.0" prefWidth="1120.0"
+            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.rotacerta.controller.TelaUsuarioController">
+
+    <top>
+        <HBox fx:id="barraTopo" alignment="CENTER_LEFT" spacing="12.0">
+            <padding>
+                <Insets bottom="14.0" left="20.0" right="20.0" top="14.0"/>
+            </padding>
+            <VBox spacing="2.0">
+                <Label fx:id="lblTituloTopo" text="Rota Certa • Painel do Usuário (Cliente)">
+                    <font>
+                        <Font name="System Bold" size="18.0"/>
+                    </font>
+                </Label>
+                <Label fx:id="lblNomeUsuario" text="Bem-vindo(a)"/>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="btnAtualizar" onAction="#handleAtualizar" text="Atualizar"/>
+            <Button fx:id="btnSair" onAction="#handleSair" text="Sair"/>
+        </HBox>
+    </top>
+
+    <center>
+        <VBox spacing="12.0">
+            <padding>
+                <Insets bottom="16.0" left="20.0" right="20.0" top="14.0"/>
+            </padding>
+
+            <HBox fx:id="boxNotificacoes" alignment="CENTER_LEFT" spacing="12.0">
+                <padding>
+                    <Insets bottom="10.0" left="14.0" right="14.0" top="10.0"/>
+                </padding>
+                <Label fx:id="lblNotificacaoTitulo" text="Lembretes:">
+                    <font>
+                        <Font name="System Bold" size="13.0"/>
+                    </font>
+                </Label>
+                <Label fx:id="lblNotificacaoResumo" text="Nenhuma pendência no momento." wrapText="true"
+                       HBox.hgrow="ALWAYS"/>
+                <Button fx:id="btnVerNotificacoes" onAction="#handleVerNotificacoes" text="Ver todos os lembretes"/>
+            </HBox>
+
+            <TabPane fx:id="tabPaneUsuario" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+                <tabs>
+                    <Tab text="Pedidos Ativos e Confirmação">
+                        <content>
+                            <HBox spacing="16.0">
+                                <padding>
+                                    <Insets bottom="10.0" left="4.0" right="4.0" top="12.0"/>
+                                </padding>
+
+                                <VBox fx:id="cardListaPedidos" prefWidth="360.0" spacing="8.0">
+                                    <padding>
+                                        <Insets bottom="12.0" left="12.0" right="12.0" top="12.0"/>
+                                    </padding>
+                                    <Label text="Meus pedidos ativos">
+                                        <font>
+                                            <Font name="System Bold" size="14.0"/>
+                                        </font>
+                                    </Label>
+                                    <ListView fx:id="listaPedidosAtivos" VBox.vgrow="ALWAYS"/>
+                                </VBox>
+
+                                <ScrollPane fitToWidth="true" HBox.hgrow="ALWAYS">
+                                    <content>
+                                        <VBox fx:id="cardDetalhesPedido" spacing="12.0">
+                                            <padding>
+                                                <Insets bottom="16.0" left="18.0" right="18.0" top="16.0"/>
+                                            </padding>
+
+                                            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                                <Label fx:id="lblDetalheTitulo" text="Selecione um pedido à esquerda">
+                                                    <font>
+                                                        <Font name="System Bold" size="17.0"/>
+                                                    </font>
+                                                </Label>
+                                                <Region HBox.hgrow="ALWAYS"/>
+                                                <Label fx:id="lblDetalheStatus" text="-"/>
+                                            </HBox>
+
+                                            <VBox fx:id="boxCodigo" alignment="CENTER_LEFT" spacing="4.0">
+                                                <padding>
+                                                    <Insets bottom="10.0" left="14.0" right="14.0" top="10.0"/>
+                                                </padding>
+                                                <Label text="Código de confirmação da entrega (informe ao entregador no ato do recebimento):"/>
+                                                <Label fx:id="lblCodigoConfirmacao" text="---">
+                                                    <font>
+                                                        <Font name="System Bold" size="24.0"/>
+                                                    </font>
+                                                </Label>
+                                            </VBox>
+
+                                            <Label fx:id="lblDetalheEmpresa" text="Empresa: -"/>
+                                            <Label fx:id="lblDetalheDataHora" text="Previsão de entrega: -"/>
+                                            <Label fx:id="lblDetalheEndereco" text="Endereço: -" wrapText="true"/>
+                                            <Label fx:id="lblDetalheEntregador" text="Entregador atribuído: -"/>
+                                            <Label fx:id="lblDetalheReagendamento" text="" wrapText="true"/>
+
+                                            <Separator/>
+
+                                            <Label text="Confirmar disponibilidade para esta entrega">
+                                                <font>
+                                                    <Font name="System Bold" size="14.0"/>
+                                                </font>
+                                            </Label>
+                                            <HBox spacing="10.0">
+                                                <Button fx:id="btnDisponivel" onAction="#handleConfirmarDisponivel"
+                                                        text="Estarei disponível (Sim)"/>
+                                                <Button fx:id="btnIndisponivel" onAction="#handleMarcarIndisponivel"
+                                                        text="Não estarei disponível"/>
+                                                <Button fx:id="btnPendente" onAction="#handleMarcarPendente"
+                                                        text="Ainda não consigo confirmar"/>
+                                            </HBox>
+
+                                            <Separator/>
+
+                                            <VBox fx:id="boxReagendamento" spacing="8.0">
+                                                <Label text="Solicitar reagendamento (escolha nova data e janela de horário)">
+                                                    <font>
+                                                        <Font name="System Bold" size="14.0"/>
+                                                    </font>
+                                                </Label>
+                                                <HBox spacing="10.0">
+                                                    <DatePicker fx:id="dpNovaData" promptText="Nova data"/>
+                                                    <ComboBox fx:id="cbNovoHorario" prefWidth="190.0"
+                                                              promptText="Novo horário"/>
+                                                    <TextField fx:id="txtMotivoReagendamento"
+                                                               promptText="Motivo (opcional)" HBox.hgrow="ALWAYS"/>
+                                                </HBox>
+                                                <HBox spacing="10.0">
+                                                    <Button fx:id="btnSolicitarReagendamento"
+                                                            onAction="#handleSolicitarReagendamento"
+                                                            text="Enviar solicitação de reagendamento"/>
+                                                    <Button fx:id="btnVerHistoricoPedido"
+                                                            onAction="#handleVerHistoricoPedido"
+                                                            text="Ver histórico do pedido"/>
+                                                </HBox>
+                                            </VBox>
+                                        </VBox>
+                                    </content>
+                                </ScrollPane>
+                            </HBox>
+                        </content>
+                    </Tab>
+
+                    <Tab text="Pessoas Autorizadas a Receber">
+                        <content>
+                            <HBox spacing="16.0">
+                                <padding>
+                                    <Insets bottom="10.0" left="4.0" right="4.0" top="12.0"/>
+                                </padding>
+
+                                <VBox fx:id="cardListaAutorizados" spacing="8.0" HBox.hgrow="ALWAYS">
+                                    <padding>
+                                        <Insets bottom="12.0" left="12.0" right="12.0" top="12.0"/>
+                                    </padding>
+                                    <Label text="Terceiros autorizados a receber suas encomendas">
+                                        <font>
+                                            <Font name="System Bold" size="14.0"/>
+                                        </font>
+                                    </Label>
+                                    <TableView fx:id="tabelaAutorizados" VBox.vgrow="ALWAYS">
+                                        <columns>
+                                            <TableColumn fx:id="colAutNome" prefWidth="200.0" text="Nome"/>
+                                            <TableColumn fx:id="colAutParentesco" prefWidth="130.0" text="Relação"/>
+                                            <TableColumn fx:id="colAutDocumento" prefWidth="140.0" text="Documento"/>
+                                            <TableColumn fx:id="colAutTelefone" prefWidth="130.0" text="Telefone"/>
+                                        </columns>
+                                    </TableView>
+                                </VBox>
+
+                                <VBox fx:id="cardFormAutorizado" prefWidth="350.0" spacing="10.0">
+                                    <padding>
+                                        <Insets bottom="14.0" left="16.0" right="16.0" top="14.0"/>
+                                    </padding>
+                                    <Label text="Cadastrar / Editar Pessoa Autorizada">
+                                        <font>
+                                            <Font name="System Bold" size="14.0"/>
+                                        </font>
+                                    </Label>
+                                    <VBox spacing="3.0">
+                                        <Label text="Nome completo"/>
+                                        <TextField fx:id="txtAutNome" promptText="Ex: Marcos Souza"/>
+                                    </VBox>
+                                    <VBox spacing="3.0">
+                                        <Label text="Parentesco / Relação"/>
+                                        <TextField fx:id="txtAutParentesco" promptText="Ex: Cônjuge, Porteiro, Vizinho"/>
+                                    </VBox>
+                                    <VBox spacing="3.0">
+                                        <Label text="CPF ou RG"/>
+                                        <TextField fx:id="txtAutDocumento" promptText="Documento para conferência"/>
+                                    </VBox>
+                                    <VBox spacing="3.0">
+                                        <Label text="Telefone"/>
+                                        <TextField fx:id="txtAutTelefone" promptText="(77) 99999-0000"/>
+                                    </VBox>
+                                    <HBox spacing="8.0">
+                                        <Button fx:id="btnSalvarAutorizado" maxWidth="Infinity"
+                                                onAction="#handleSalvarAutorizado" text="Salvar" HBox.hgrow="ALWAYS"/>
+                                        <Button fx:id="btnLimparAutorizado" onAction="#handleLimparAutorizado"
+                                                text="Novo"/>
+                                    </HBox>
+                                    <Button fx:id="btnExcluirAutorizado" maxWidth="Infinity"
+                                            onAction="#handleExcluirAutorizado" text="Excluir pessoa selecionada"/>
+                                </VBox>
+                            </HBox>
+                        </content>
+                    </Tab>
+
+                    <Tab text="Histórico de Entregas">
+                        <content>
+                            <VBox spacing="10.0">
+                                <padding>
+                                    <Insets bottom="10.0" left="4.0" right="4.0" top="12.0"/>
+                                </padding>
+                                <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                    <Label text="Entregas concluídas, reagendadas e tentativas anteriores">
+                                        <font>
+                                            <Font name="System Bold" size="14.0"/>
+                                        </font>
+                                    </Label>
+                                    <Region HBox.hgrow="ALWAYS"/>
+                                    <Button fx:id="btnDetalhesHistorico" onAction="#handleDetalhesHistorico"
+                                            text="Ver detalhes / histórico completo"/>
+                                </HBox>
+                                <TableView fx:id="tabelaHistorico" VBox.vgrow="ALWAYS">
+                                    <columns>
+                                        <TableColumn fx:id="colHistCodigo" prefWidth="105.0" text="Código"/>
+                                        <TableColumn fx:id="colHistDescricao" prefWidth="280.0" text="Encomenda"/>
+                                        <TableColumn fx:id="colHistData" prefWidth="170.0" text="Data / Horário"/>
+                                        <TableColumn fx:id="colHistStatus" prefWidth="185.0" text="Status"/>
+                                        <TableColumn fx:id="colHistRecebidoPor" prefWidth="240.0"
+                                                     text="Recebido por / Tentativas"/>
+                                    </columns>
+                                </TableView>
+                            </VBox>
+                        </content>
+                    </Tab>
+                </tabs>
+            </TabPane>
+        </VBox>
+    </center>
+</BorderPane>
