@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.rotacerta.controller.EntregadorController"
+      spacing="12">
+    <padding>
+        <Insets top="16" right="20" bottom="16" left="20"/>
+    </padding>
+
+    <HBox alignment="CENTER_LEFT" spacing="10">
+        <VBox spacing="2" HBox.hgrow="ALWAYS">
+            <HBox alignment="CENTER_LEFT" spacing="10">
+                <Label fx:id="lblTituloEntregador" text="Minha Rota" textFill="#111827">
+                    <font>
+                        <Font name="System Bold" size="19"/>
+                    </font>
+                </Label>
+                <Label fx:id="lblCorRotaPill" text="COR"/>
+                <Label fx:id="lblCodigoVinculoEntregador" text="ENT-0000"/>
+                <Button fx:id="btnCopiarCodigoEntregador" text="Copiar Código" onAction="#onCopiarCodigoVinculo"/>
+            </HBox>
+            <Label fx:id="lblInfoFrotaEntregador" text="Veículo e lojas vinculadas"
+                   textFill="#4B5563" wrapText="true">
+                <font>
+                    <Font size="12.5"/>
+                </font>
+            </Label>
+        </VBox>
+
+        <ToggleButton fx:id="tglDisponivel"
+                      text="Disponível"
+                      onAction="#onAlternarDisponibilidade"/>
+    </HBox>
+
+    <HBox spacing="14" VBox.vgrow="ALWAYS">
+        <VBox fx:id="cardMapaEntregador" HBox.hgrow="ALWAYS">
+            <HBox alignment="CENTER_LEFT" spacing="8">
+                <padding>
+                    <Insets top="8" right="12" bottom="8" left="12"/>
+                </padding>
+                <Label text="Mapa da Rota (Vitória da Conquista)" textFill="#1F2937">
+                    <font>
+                        <Font name="System Bold" size="12.5"/>
+                    </font>
+                </Label>
+                <Label fx:id="lblZoomEntregador" text="Zoom: 100%" textFill="#4B5563">
+                    <font>
+                        <Font size="12"/>
+                    </font>
+                </Label>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="btnZoomMenosEnt" text="-" minWidth="32" onAction="#onDiminuirZoom"/>
+                <Button fx:id="btnZoomMaisEnt" text="+" minWidth="32" onAction="#onAumentarZoom"/>
+                <Button fx:id="btnResetarZoomEnt" text="Resetar Zoom" onAction="#onResetarZoom"/>
+            </HBox>
+            <Separator/>
+            <Pane fx:id="containerMapaEntregador" VBox.vgrow="ALWAYS" minWidth="440" minHeight="420"/>
+        </VBox>
+
+        <TabPane fx:id="tabPaneEntregador" tabClosingPolicy="UNAVAILABLE" prefWidth="405" minWidth="365" maxWidth="435">
+            <Tab fx:id="tabMinhaRota" text="Minha Rota">
+                <ScrollPane fitToWidth="true">
+                    <VBox spacing="11">
+                        <padding>
+                            <Insets top="10" right="4" bottom="8" left="2"/>
+                        </padding>
+
+                        <VBox fx:id="cardProgressoRota" spacing="8">
+                            <padding>
+                                <Insets top="12" right="12" bottom="12" left="12"/>
+                            </padding>
+                            <Label text="Progresso da Rota" textFill="#1F2937">
+                                <font>
+                                    <Font name="System Bold" size="14"/>
+                                </font>
+                            </Label>
+                            <Label fx:id="lblProgressoTexto" text="0 de 0 entregas concluídas" textFill="#1F2937">
+                                <font>
+                                    <Font name="System Bold" size="12"/>
+                                </font>
+                            </Label>
+                            <ProgressBar fx:id="progressEntregas" progress="0.0" maxWidth="Infinity" prefHeight="14"/>
+                            <Label fx:id="lblMetricasRotaEntregador" text="Aguardando atribuição de rota."
+                                   textFill="#4B5563" wrapText="true">
+                                <font>
+                                    <Font size="12"/>
+                                </font>
+                            </Label>
+                        </VBox>
+
+                        <VBox fx:id="boxParadaAtual" spacing="9">
+                            <padding>
+                                <Insets top="12" right="12" bottom="12" left="12"/>
+                            </padding>
+                            <Label fx:id="lblParadaAtualTitulo" text="Parada Atual" textFill="#1F2937">
+                                <font>
+                                    <Font name="System Bold" size="14"/>
+                                </font>
+                            </Label>
+                            <Label fx:id="lblParadaAtualDetalhes"
+                                   text="Nenhuma entrega pendente em rota."
+                                   textFill="#4B5563" wrapText="true">
+                                <font>
+                                    <Font size="12"/>
+                                </font>
+                            </Label>
+
+                            <VBox spacing="4">
+                                <Label text="Código de Entrega (informado pelo cliente)" textFill="#1F2937">
+                                    <font>
+                                        <Font name="System Bold" size="12"/>
+                                    </font>
+                                </Label>
+                                <TextField fx:id="txtCodigoValidacao"
+                                           promptText="Ex: RC-1042"
+                                           onAction="#onValidarEntrega"/>
+                            </VBox>
+
+                            <Label fx:id="lblErroValidacao"
+                                   visible="false"
+                                   managed="false"
+                                   wrapText="true"
+                                   maxWidth="Infinity"/>
+
+                            <Button fx:id="btnValidarEntrega"
+                                    text="Validar e Concluir Entrega"
+                                    onAction="#onValidarEntrega"
+                                    maxWidth="Infinity"/>
+                        </VBox>
+
+                        <VBox fx:id="cardSequenciaParadas" spacing="8">
+                            <padding>
+                                <Insets top="12" right="12" bottom="12" left="12"/>
+                            </padding>
+                            <Label text="Sequência de Paradas" textFill="#1F2937">
+                                <font>
+                                    <Font name="System Bold" size="14"/>
+                                </font>
+                            </Label>
+                            <VBox fx:id="boxListaParadas" spacing="7"/>
+                        </VBox>
+                    </VBox>
+                </ScrollPane>
+            </Tab>
+
+            <Tab fx:id="tabMuralRotaCerta" text="Entregas Rota Certa (0)">
+                <ScrollPane fitToWidth="true">
+                    <VBox spacing="11">
+                        <padding>
+                            <Insets top="10" right="4" bottom="8" left="2"/>
+                        </padding>
+
+                        <HBox alignment="CENTER_LEFT" spacing="8">
+                            <Label text="Rotas Publicadas pelas Lojas" textFill="#1F2937" HBox.hgrow="ALWAYS">
+                                <font>
+                                    <Font name="System Bold" size="14"/>
+                                </font>
+                            </Label>
+                            <Button fx:id="btnAtualizarMural" text="Atualizar" onAction="#onAtualizarMural"/>
+                        </HBox>
+                        <Label text="Entregas abertas para entregadores sem vínculo com a loja. Veja o trajeto no mapa e decida se deseja aceitar."
+                               textFill="#4B5563" wrapText="true">
+                            <font>
+                                <Font size="12"/>
+                            </font>
+                        </Label>
+
+                        <VBox fx:id="boxOfertasRotaCerta" spacing="10"/>
+                    </VBox>
+                </ScrollPane>
+            </Tab>
+        </TabPane>
+    </HBox>
+</VBox>

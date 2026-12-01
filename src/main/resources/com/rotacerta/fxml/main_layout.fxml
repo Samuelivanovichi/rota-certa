@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Rectangle?>
+<?import javafx.scene.text.Font?>
+
+<BorderPane fx:id="rootBorderPane"
+            xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.rotacerta.controller.MainController"
+            prefWidth="1280" prefHeight="800">
+
+    <!-- Barra Lateral -->
+    <left>
+        <VBox fx:id="boxSidebar" prefWidth="252" minWidth="240" spacing="12">
+            <padding>
+                <Insets top="18" right="14" bottom="16" left="14"/>
+            </padding>
+
+            <HBox alignment="CENTER_LEFT" spacing="10">
+                <StackPane>
+                    <Rectangle width="30" height="30" arcWidth="6" arcHeight="6" fill="#D97706"/>
+                    <Label text="RC" textFill="WHITE">
+                        <font>
+                            <Font name="System Bold" size="12"/>
+                        </font>
+                    </Label>
+                </StackPane>
+                <VBox spacing="1">
+                    <Label text="Rota Certa" textFill="WHITE">
+                        <font>
+                            <Font name="System Bold" size="17"/>
+                        </font>
+                    </Label>
+                    <Label text="Vitória da Conquista - BA" textFill="#CBD5E1">
+                        <font>
+                            <Font size="11"/>
+                        </font>
+                    </Label>
+                </VBox>
+            </HBox>
+
+            <VBox spacing="5">
+                <Label text="Alternar Usuário (Teste)" textFill="#CBD5E1">
+                    <font>
+                        <Font name="System Bold" size="11"/>
+                    </font>
+                </Label>
+                <ComboBox fx:id="cmbTrocaRapida" maxWidth="Infinity"/>
+            </VBox>
+
+            <VBox fx:id="boxCardUsuario" spacing="5">
+                <padding>
+                    <Insets top="10" right="10" bottom="10" left="10"/>
+                </padding>
+                <Label fx:id="lblPerfilAtivo" text="EMPRESA"/>
+                <Label fx:id="lblUsuarioAtivo" text="Usuário" textFill="WHITE" wrapText="true">
+                    <font>
+                        <Font name="System Bold" size="14"/>
+                    </font>
+                </Label>
+                <Label fx:id="lblResumoUsuario" text="Detalhes" textFill="#CBD5E1" wrapText="true">
+                    <font>
+                        <Font size="11.5"/>
+                    </font>
+                </Label>
+            </VBox>
+
+            <Separator opacity="0.25"/>
+
+            <VBox spacing="5" VBox.vgrow="ALWAYS">
+                <Label text="Menu" textFill="#CBD5E1">
+                    <font>
+                        <Font name="System Bold" size="11"/>
+                    </font>
+                </Label>
+                <VBox fx:id="boxMenuNavegacao" spacing="5"/>
+            </VBox>
+
+            <Button fx:id="btnVoltarLogin"
+                    text="Voltar ao Login"
+                    onAction="#onSair"
+                    maxWidth="Infinity"/>
+        </VBox>
+    </left>
+
+    <!-- Área Central -->
+    <center>
+        <StackPane fx:id="painelConteudo"/>
+    </center>
+
+    <!-- Barra de Status Inferior -->
+    <bottom>
+        <HBox fx:id="boxBarraStatus" alignment="CENTER_LEFT" spacing="12">
+            <padding>
+                <Insets top="6" right="14" bottom="6" left="14"/>
+            </padding>
+            <Label fx:id="lblStatusBarra" text="Sistema pronto." textFill="#1F2937">
+                <font>
+                    <Font size="12"/>
+                </font>
+            </Label>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label text="Modo Local Offline • Vitória da Conquista - BA" textFill="#6B7280">
+                <font>
+                    <Font size="11.5"/>
+                </font>
+            </Label>
+        </HBox>
+    </bottom>
+</BorderPane>

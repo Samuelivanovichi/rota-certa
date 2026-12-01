@@ -1,0 +1,26 @@
+id,nome,login,senha,telefone,pontoEnderecoId,codigoVinculo,empresasVinculadas
+cli-1,Ana Paula Silva,ana,123,(77) 99911-1001,14,CL-1001,emp-1
+cli-2,Bruno Oliveira,bruno,123,(77) 99911-1002,18,CL-1002,emp-1
+cli-3,Camila Santos,camila,123,(77) 99911-1003,16,CL-1003,emp-1
+cli-4,Diego Ferreira,diego,123,(77) 99911-1004,27,CL-1004,emp-1
+cli-5,Eduarda Costa,eduarda,123,(77) 99911-1005,10,CL-1005,emp-1
+cli-6,Felipe Almeida,felipe,123,(77) 99911-1006,22,CL-1006,emp-1
+cli-7,Gabriela Rocha,gabriela,123,(77) 99911-1007,19,CL-1007,emp-1
+cli-8,Henrique Lima,henrique,123,(77) 99911-1008,13,CL-1008,emp-1
+cli-9,Isabela Souza,isabela,123,(77) 99911-1009,30,CL-1009,emp-1
+cli-10,João Pedro Nunes,joao,123,(77) 99911-1010,12,CL-1010,emp-1
+cli-11,Karina Ribeiro,karina,123,(77) 99911-1011,107,CL-1011,emp-1
+cli-12,Leonardo Teixeira,leonardo,123,(77) 99911-1012,140,CL-1012,emp-1
+cli-13,Mariana Cardoso,mcardoso,123,(77) 99911-1013,176,CL-1013,emp-1
+cli-14,Natália Gomes,natalia,123,(77) 99911-1014,192,CL-1014,emp-1
+cli-15,Otávio Barbosa,otavio,123,(77) 99911-1015,287,CL-1015,emp-1
+cli-16,Patrícia Dias,patricia,123,(77) 99911-1016,335,CL-1016,emp-1
+cli-17,Rafael Mendes,rmendes,123,(77) 99911-1017,431,CL-1017,emp-1
+cli-18,Sabrina Araújo,sabrina,123,(77) 99911-1018,483,CL-1018,emp-1
+cli-19,Thiago Correia,thiago,123,(77) 99911-1019,651,CL-1019,emp-1
+cli-20,Úrsula Moreira,ursula,123,(77) 99911-1020,976,CL-1020,emp-1
+cli-21,Vinícius Andrade,vinicius,123,(77) 99911-1021,1291,CL-1021,emp-1
+cli-22,Wesley Batista,wesley,123,(77) 99911-1022,1799,CL-1022,emp-1
+cli-23,Yasmin Nogueira,yasmin,123,(77) 99911-1023,2004,CL-1023,emp-1
+cli-24,Zeca Freitas,zeca,123,(77) 99911-1024,3146,CL-1024,emp-1
+cli-25,Beatriz Castro,beatriz,123,(77) 99911-1025,3728,CL-1025,emp-1
