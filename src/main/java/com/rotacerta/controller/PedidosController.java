@@ -2,26 +2,26 @@ package com.rotacerta.controller;
 
 import com.rotacerta.exception.CadastroDuplicadoException;
 import com.rotacerta.exception.UsuarioNaoEncontradoException;
+import com.rotacerta.model.BairroConquista;
 import com.rotacerta.model.Cliente;
 import com.rotacerta.model.Empresa;
 import com.rotacerta.model.Encomenda;
-import com.rotacerta.model.Entregador;
-import com.rotacerta.model.PontoMapa;
 import com.rotacerta.model.StatusEntrega;
-import com.rotacerta.service.MapaConquistaData;
+import com.rotacerta.model.TurnoEntrega;
 import com.rotacerta.service.SessaoService;
 import com.rotacerta.view.EstiloUi;
-import com.rotacerta.view.SeletorEnderecoDialog;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
@@ -32,19 +32,20 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Optional;
 
-// Tela de pedidos e clientes vinculados da empresa logada
-public class CadastroController {
+// Tela de pedidos, agendamento de turno e clientes vinculados da empresa
+public class PedidosController {
 
-    private static final String FILTRO_TODOS = "Todos os Status";
+    private static final String FILTRO_TODOS_STATUS = "Todos os Status";
+    private static final String FILTRO_TODOS_TURNOS = "Todos os Turnos";
 
     @FXML private Label lblResumoBase;
     @FXML private VBox cardClientesLoja;
@@ -58,11 +59,14 @@ public class CadastroController {
     @FXML private TextField txtCodigoEntrega;
     @FXML private Button btnGerarCodigo;
     @FXML private ComboBox<Cliente> cmbClienteDestino;
+    @FXML private DatePicker dpDataPrevista;
+    @FXML private ComboBox<TurnoEntrega> cmbTurnoEntrega;
     @FXML private Button btnCadastrarEncomenda;
     @FXML private Label lblFeedbackCliente;
 
     @FXML private VBox cardTabelaPedidos;
     @FXML private Label lblContadores;
+    @FXML private ComboBox<String> cmbFiltroTurno;
     @FXML private ComboBox<String> cmbFiltroStatus;
 
     @FXML private TableView<Encomenda> tabelaEncomendas;
@@ -70,7 +74,7 @@ public class CadastroController {
     @FXML private TableColumn<Encomenda, String> colNome;
     @FXML private TableColumn<Encomenda, String> colCliente;
     @FXML private TableColumn<Encomenda, String> colBairro;
-    @FXML private TableColumn<Encomenda, String> colEntregador;
+    @FXML private TableColumn<Encomenda, String> colAgendamento;
     @FXML private TableColumn<Encomenda, StatusEntrega> colStatus;
     @FXML private TableColumn<Encomenda, Void> colAcoes;
 
@@ -86,12 +90,15 @@ public class CadastroController {
 
         aplicarEstilos();
 
-        lblResumoBase.setText("Base: " + empresaLogada.getPontoBase().getNome());
+        lblResumoBase.setText("Loja: " + empresaLogada.getEnderecoCompleto());
         txtCodigoEntrega.setText(Encomenda.gerarCodigoPadrao());
+        dpDataPrevista.setValue(LocalDate.now());
+        cmbTurnoEntrega.getItems().setAll(TurnoEntrega.values());
+        cmbTurnoEntrega.setValue(TurnoEntrega.MANHA);
 
         configurarComboClientes();
         recarregarClientesDaEmpresa(null);
-        configurarFiltroStatus();
+        configurarFiltros();
         configurarTabela();
         atualizarTabela();
     }
@@ -116,12 +123,10 @@ public class CadastroController {
 
         cmbClienteDestino.valueProperty().addListener((obs, antigo, cli) -> {
             if (cli == null) {
-                lblFeedbackCliente.setText(
-                        "Nenhum cliente selecionado. Vincule pelo código CL-XXXX ou cadastre um cliente.");
+                lblFeedbackCliente.setText("Nenhum cliente selecionado. Vincule pelo código CL-XXXX ou cadastre um cliente.");
             } else {
-                lblFeedbackCliente.setText("Destino: " + cli.getPontoEndereco().getNome()
-                        + " (" + cli.getPontoEndereco().getBairro() + " • CEP " + cli.getPontoEndereco().getCep()
-                        + ") • Tel: " + cli.getTelefone() + " • Cód: " + cli.getCodigoVinculo());
+                lblFeedbackCliente.setText("Endereço: " + cli.getEnderecoCompleto()
+                        + " • Tel: " + cli.getTelefone() + " • Cód: " + cli.getCodigoVinculo());
             }
         });
     }
@@ -151,19 +156,25 @@ public class CadastroController {
                 if (empty || cli == null) {
                     setText(null);
                 } else {
-                    setText(cli.getNome() + " [" + cli.getCodigoVinculo() + "] — "
-                            + cli.getPontoEndereco().getBairro());
+                    setText(cli.getNome() + " [" + cli.getCodigoVinculo() + "] — " + cli.getBairro().getNome());
                 }
             }
         };
     }
 
-    private void configurarFiltroStatus() {
-        cmbFiltroStatus.getItems().add(FILTRO_TODOS);
+    private void configurarFiltros() {
+        cmbFiltroTurno.getItems().add(FILTRO_TODOS_TURNOS);
+        for (TurnoEntrega t : TurnoEntrega.values()) {
+            cmbFiltroTurno.getItems().add(t.getDescricao());
+        }
+        cmbFiltroTurno.setValue(FILTRO_TODOS_TURNOS);
+        cmbFiltroTurno.valueProperty().addListener((obs, o, n) -> atualizarTabela());
+
+        cmbFiltroStatus.getItems().add(FILTRO_TODOS_STATUS);
         for (StatusEntrega st : StatusEntrega.values()) {
             cmbFiltroStatus.getItems().add(st.getDescricao());
         }
-        cmbFiltroStatus.setValue(FILTRO_TODOS);
+        cmbFiltroStatus.setValue(FILTRO_TODOS_STATUS);
         cmbFiltroStatus.valueProperty().addListener((obs, o, n) -> atualizarTabela());
     }
 
@@ -178,19 +189,10 @@ public class CadastroController {
 
         colBairro.setCellValueFactory(data -> {
             Cliente cli = sessaoService.getUsuarioService().buscarClientePorId(data.getValue().getClienteId());
-            return new SimpleStringProperty(cli != null ? cli.getPontoEndereco().toString() : "—");
+            return new SimpleStringProperty(cli != null ? cli.getBairro().getNome() : "—");
         });
 
-        colEntregador.setCellValueFactory(data -> {
-            Encomenda enc = data.getValue();
-            String entId = enc.getEntregadorId();
-            if (entId == null) {
-                return new SimpleStringProperty(enc.isPublicadaNoRotaCerta() ? "Mural Rota Certa" : "—");
-            }
-            Entregador ent = sessaoService.getUsuarioService().buscarEntregadorPorId(entId);
-            String nomeEnt = ent != null ? ent.getNome() : entId;
-            return new SimpleStringProperty(nomeEnt);
-        });
+        colAgendamento.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getAgendamentoResumo()));
 
         colStatus.setCellValueFactory(data -> new SimpleObjectProperty<>(data.getValue().getStatus()));
         colStatus.setCellFactory(col -> new TableCell<>() {
@@ -208,11 +210,36 @@ public class CadastroController {
         });
 
         colAcoes.setCellFactory(col -> new TableCell<>() {
-            private Button btnExcluir = new Button("Excluir");
+            private Button btnAprovar = new Button("Aprovar");
+            private Button btnHist = new Button("Hist.");
+            private Button btnExcluir = new Button("X");
+            private HBox box = new HBox(5);
 
             {
+                box.setAlignment(Pos.CENTER_LEFT);
+                EstiloUi.aplicarBotaoVerde(btnAprovar);
+                btnAprovar.setPadding(new Insets(3, 7, 3, 7));
+
+                EstiloUi.aplicarBotaoSecundario(btnHist);
+                btnHist.setPadding(new Insets(3, 7, 3, 7));
+
                 EstiloUi.aplicarBotaoPerigo(btnExcluir);
-                btnExcluir.setPadding(new Insets(4, 9, 4, 9));
+                btnExcluir.setPadding(new Insets(3, 7, 3, 7));
+
+                btnAprovar.setOnAction(e -> {
+                    Encomenda item = getTableView().getItems().get(getIndex());
+                    sessaoService.getEncomendaService().aprovarReagendamento(item.getId());
+                    atualizarTabela();
+                    MainController.notificar(
+                            "Reagendamento de " + item.getCodigoEntrega() + " aceito! Encomenda liberada para expedição.",
+                            MainController.TipoToast.SUCESSO);
+                });
+
+                btnHist.setOnAction(e -> {
+                    Encomenda item = getTableView().getItems().get(getIndex());
+                    EstiloUi.mostrarHistorico(item);
+                });
+
                 btnExcluir.setOnAction(e -> {
                     Encomenda item = getTableView().getItems().get(getIndex());
                     try {
@@ -233,10 +260,16 @@ public class CadastroController {
                     setGraphic(null);
                 } else {
                     Encomenda enc = getTableView().getItems().get(getIndex());
-                    boolean podeExcluir = enc.getStatus() == StatusEntrega.AGUARDANDO_CONFIRMACAO
-                            || enc.getStatus() == StatusEntrega.CONFIRMADA;
+                    box.getChildren().clear();
+                    if (enc.getStatus() == StatusEntrega.REAGENDADA) {
+                        box.getChildren().add(btnAprovar);
+                    }
+                    box.getChildren().add(btnHist);
+                    boolean podeExcluir = enc.getStatus() != StatusEntrega.EM_ROTA
+                            && enc.getStatus() != StatusEntrega.ENTREGUE;
                     btnExcluir.setDisable(!podeExcluir);
-                    setGraphic(btnExcluir);
+                    box.getChildren().add(btnExcluir);
+                    setGraphic(box);
                 }
             }
         });
@@ -244,35 +277,32 @@ public class CadastroController {
 
     private void atualizarTabela() {
         ArrayList<Encomenda> todas = sessaoService.getEncomendaService().listarPorEmpresa(empresaLogada.getId());
-        String filtro = cmbFiltroStatus.getValue();
+        String filtroStatus = cmbFiltroStatus.getValue();
+        String filtroTurno = cmbFiltroTurno.getValue();
 
         ArrayList<Encomenda> filtradas = new ArrayList<>();
-        int confirmadas = 0;
-        int aguardando = 0;
-        int emRota = 0;
-        int entregues = 0;
+        int confirmadas = 0, aguardando = 0, reagendadas = 0, emRota = 0, entregues = 0;
 
         for (Encomenda e : todas) {
-            if (e.getStatus() == StatusEntrega.CONFIRMADA) {
-                confirmadas++;
-            } else if (e.getStatus() == StatusEntrega.AGUARDANDO_CONFIRMACAO) {
-                aguardando++;
-            } else if (e.getStatus() == StatusEntrega.EM_ROTA) {
-                emRota++;
-            } else if (e.getStatus() == StatusEntrega.ENTREGUE) {
-                entregues++;
-            }
+            if (e.getStatus() == StatusEntrega.CONFIRMADA) confirmadas++;
+            else if (e.getStatus() == StatusEntrega.AGUARDANDO_CONFIRMACAO) aguardando++;
+            else if (e.getStatus() == StatusEntrega.REAGENDADA) reagendadas++;
+            else if (e.getStatus() == StatusEntrega.EM_ROTA) emRota++;
+            else if (e.getStatus() == StatusEntrega.ENTREGUE) entregues++;
 
-            if (filtro == null || FILTRO_TODOS.equals(filtro)
-                    || e.getStatus().getDescricao().equals(filtro)) {
+            boolean okStatus = filtroStatus == null || FILTRO_TODOS_STATUS.equals(filtroStatus)
+                    || e.getStatus().getDescricao().equals(filtroStatus);
+            boolean okTurno = filtroTurno == null || FILTRO_TODOS_TURNOS.equals(filtroTurno)
+                    || e.getTurno().getDescricao().equals(filtroTurno);
+            if (okStatus && okTurno) {
                 filtradas.add(e);
             }
         }
 
         tabelaEncomendas.getItems().setAll(filtradas);
         lblContadores.setText(String.format(
-                "%d total • %d confirmadas • %d aguardando • %d em rota • %d entregues",
-                todas.size(), confirmadas, aguardando, emRota, entregues));
+                "%d total • %d confirmadas • %d aguardando • %d reagendadas • %d em rota • %d entregues",
+                todas.size(), confirmadas, aguardando, reagendadas, emRota, entregues));
     }
 
     @FXML
@@ -283,11 +313,10 @@ public class CadastroController {
                     .vincularClientePorCodigo(empresaLogada.getId(), codigo);
             txtCodigoClienteVincular.clear();
             recarregarClientesDaEmpresa(vinculado);
-            configurarTabela();
             atualizarTabela();
             MainController.notificar(
                     "Cliente " + vinculado.getNome() + " (" + vinculado.getCodigoVinculo()
-                            + ") adicionado a " + empresaLogada.getNome() + ".",
+                            + ") vinculado a " + empresaLogada.getNome() + ".",
                     MainController.TipoToast.SUCESSO);
         } catch (UsuarioNaoEncontradoException | CadastroDuplicadoException | IllegalArgumentException ex) {
             MainController.notificar(ex.getMessage(), MainController.TipoToast.ERRO);
@@ -299,8 +328,7 @@ public class CadastroController {
     private void onAbrirCadastroClienteLoja() {
         Dialog<Cliente> dialog = new Dialog<>();
         dialog.setTitle("Cadastrar Novo Cliente");
-        dialog.setHeaderText("Cadastre um cliente para " + empresaLogada.getNome()
-                + " (ele receberá um código CL-XXXX e poderá usar o mesmo código em outras lojas)");
+        dialog.setHeaderText("Cadastre um cliente para " + empresaLogada.getNome());
 
         ButtonType btnSalvarType = new ButtonType("Cadastrar e Vincular", ButtonBar.ButtonData.OK_DONE);
         ButtonType btnCancelarType = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
@@ -309,35 +337,17 @@ public class CadastroController {
         TextField txtNome = new TextField();
         txtNome.setPromptText("Nome completo");
         TextField txtLogin = new TextField();
-        txtLogin.setPromptText("Login de acesso");
+        txtLogin.setPromptText("Login");
         PasswordField txtSenha = new PasswordField();
         txtSenha.setPromptText("Senha");
         TextField txtTel = new TextField();
         txtTel.setPromptText("(77) 99999-0000");
+        TextField txtEnd = new TextField();
+        txtEnd.setPromptText("Rua, número e complemento");
 
-        ComboBox<PontoMapa> cmbPonto = new ComboBox<>();
-        cmbPonto.getItems().setAll(MapaConquistaData.getPontosOrdenados());
-        cmbPonto.setPrefWidth(270);
-        if (!cmbPonto.getItems().isEmpty()) {
-            cmbPonto.setValue(cmbPonto.getItems().get(0));
-        }
-
-        Button btnMapa = new Button("Buscar / Mapa");
-        EstiloUi.aplicarBotaoSecundario(btnMapa);
-        btnMapa.setMinWidth(Button.USE_PREF_SIZE);
-        btnMapa.setOnAction(ev -> {
-            PontoMapa escolha = SeletorEnderecoDialog.exibir(
-                    "Selecionar Endereço do Cliente", cmbPonto.getValue());
-            if (escolha != null) {
-                if (!cmbPonto.getItems().contains(escolha)) {
-                    cmbPonto.getItems().add(0, escolha);
-                }
-                cmbPonto.setValue(escolha);
-            }
-        });
-
-        HBox boxEndereco = new HBox(8, cmbPonto, btnMapa);
-        HBox.setHgrow(cmbPonto, Priority.ALWAYS);
+        ComboBox<BairroConquista> cmbBairro = new ComboBox<>();
+        cmbBairro.getItems().setAll(BairroConquista.values());
+        cmbBairro.setValue(BairroConquista.CENTRO);
 
         Label lblErro = new Label();
         lblErro.setTextFill(Color.web("#B91C1C"));
@@ -351,8 +361,9 @@ public class CadastroController {
         grid.addRow(1, new Label("Login:"), txtLogin);
         grid.addRow(2, new Label("Senha:"), txtSenha);
         grid.addRow(3, new Label("Telefone:"), txtTel);
-        grid.addRow(4, new Label("Endereço / CEP:"), boxEndereco);
-        grid.add(lblErro, 0, 5, 2, 1);
+        grid.addRow(4, new Label("Endereço:"), txtEnd);
+        grid.addRow(5, new Label("Bairro:"), cmbBairro);
+        grid.add(lblErro, 0, 6, 2, 1);
 
         dialog.getDialogPane().setContent(grid);
 
@@ -365,18 +376,14 @@ public class CadastroController {
             try {
                 if (txtNome.getText().isBlank() || txtLogin.getText().isBlank()
                         || txtSenha.getText().isBlank() || txtTel.getText().isBlank()
-                        || cmbPonto.getValue() == null) {
+                        || txtEnd.getText().isBlank() || cmbBairro.getValue() == null) {
                     lblErro.setText("Preencha todos os campos do cliente.");
                     event.consume();
                     return;
                 }
                 Cliente criado = sessaoService.getUsuarioService().cadastrarCliente(
-                        txtNome.getText(),
-                        txtLogin.getText(),
-                        txtSenha.getText(),
-                        txtTel.getText(),
-                        cmbPonto.getValue(),
-                        empresaLogada.getId());
+                        txtNome.getText(), txtLogin.getText(), txtSenha.getText(),
+                        txtTel.getText(), txtEnd.getText(), cmbBairro.getValue(), empresaLogada.getId());
                 dialog.setResult(criado);
             } catch (CadastroDuplicadoException | IllegalArgumentException ex) {
                 lblErro.setText(ex.getMessage());
@@ -390,11 +397,9 @@ public class CadastroController {
         if (resultado.isPresent()) {
             Cliente cli = resultado.get();
             recarregarClientesDaEmpresa(cli);
-            configurarTabela();
             atualizarTabela();
             MainController.notificar(
-                    "Cliente " + cli.getNome() + " cadastrado (código " + cli.getCodigoVinculo()
-                            + ") nesta loja.",
+                    "Cliente " + cli.getNome() + " cadastrado (código " + cli.getCodigoVinculo() + ").",
                     MainController.TipoToast.SUCESSO);
         }
     }
@@ -409,30 +414,32 @@ public class CadastroController {
         String nome = txtNomeEncomenda.getText();
         String codigo = txtCodigoEntrega.getText();
         Cliente cliente = cmbClienteDestino.getValue();
+        LocalDate dataPrev = dpDataPrevista.getValue();
+        TurnoEntrega turno = cmbTurnoEntrega.getValue();
 
         if (nome == null || nome.isBlank()) {
-            MainController.notificar("Informe a descrição da encomenda.", MainController.TipoToast.ERRO);
-            EstiloUi.mostrarAlerta(Alert.AlertType.WARNING, "Campo obrigatório",
-                    "Informe a descrição da encomenda.");
+            EstiloUi.mostrarAlerta(Alert.AlertType.WARNING, "Campo obrigatório", "Informe a descrição da encomenda.");
             return;
         }
         if (cliente == null) {
-            MainController.notificar("Selecione ou vincule um cliente desta loja primeiro.",
-                    MainController.TipoToast.ERRO);
             EstiloUi.mostrarAlerta(Alert.AlertType.WARNING, "Cliente obrigatório",
                     "Vincule ou selecione um cliente desta loja primeiro.");
             return;
         }
+        if (dataPrev == null || turno == null) {
+            EstiloUi.mostrarAlerta(Alert.AlertType.WARNING, "Agendamento", "Selecione a data e o turno previstos.");
+            return;
+        }
 
         Encomenda criada = sessaoService.getEncomendaService().cadastrarEncomenda(
-                nome, codigo, empresaLogada.getId(), cliente.getId());
+                nome, codigo, empresaLogada.getId(), cliente.getId(), dataPrev, turno);
 
         txtNomeEncomenda.clear();
         txtCodigoEntrega.setText(Encomenda.gerarCodigoPadrao());
         atualizarTabela();
         MainController.notificar(
-                "Encomenda " + criada.getCodigoEntrega() + " cadastrada para " + cliente.getNome()
-                        + " (aguardando confirmação do cliente).",
+                "Pedido " + criada.getCodigoEntrega() + " agendado para " + criada.getAgendamentoResumo()
+                        + " (aguardando confirmação de " + cliente.getNome() + ").",
                 MainController.TipoToast.SUCESSO);
     }
 }

@@ -4,31 +4,33 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-// Cliente com endereco na cidade e codigo para vincular nas lojas
+// Cliente destinatario com endereco, bairro e codigo CL-XXXX para vincular nas lojas
 public class Cliente extends Usuario {
     private static final Random RANDOM = new Random();
 
-    private String telefone, codigoVinculo;
-    private PontoMapa pontoEndereco;
+    private String telefone, endereco, codigoVinculo;
+    private BairroConquista bairro;
     private ArrayList<String> empresasVinculadasIds = new ArrayList<>();
 
-    public Cliente(String id, String nome, String login, String senha, String telefone, PontoMapa pontoEndereco) {
-        this(id, nome, login, senha, telefone, pontoEndereco, gerarCodigoVinculoPadrao(), new ArrayList<>());
+    public Cliente(String id, String nome, String login, String senha,
+                   String telefone, String endereco, BairroConquista bairro) {
+        this(id, nome, login, senha, telefone, endereco, bairro, gerarCodigoVinculoPadrao(), new ArrayList<>());
     }
 
-    public Cliente(String id, String nome, String login, String senha, String telefone,
-                   PontoMapa pontoEndereco, String codigoVinculo, List<String> empresasVinculadasIds) {
+    public Cliente(String id, String nome, String login, String senha,
+                   String telefone, String endereco, BairroConquista bairro,
+                   String codigoVinculo, List<String> empresasVinculadasIds) {
         super(id, nome, login, senha, PerfilUsuario.CLIENTE);
-        if (pontoEndereco == null) {
-            throw new IllegalArgumentException("Endereco do cliente e obrigatorio.");
+        if (bairro == null) {
+            throw new IllegalArgumentException("Bairro do cliente e obrigatorio.");
         }
         this.telefone = telefone == null ? "" : telefone.trim();
-        this.pontoEndereco = pontoEndereco;
+        this.endereco = (endereco == null || endereco.isBlank()) ? bairro.getNome() : endereco.trim();
+        this.bairro = bairro;
         this.codigoVinculo = (codigoVinculo == null || codigoVinculo.isBlank())
                 ? gerarCodigoVinculoPadrao()
                 : codigoVinculo.trim().toUpperCase();
 
-        // Copia os ids das lojas evitando repeticao na lista
         if (empresasVinculadasIds != null) {
             for (String empId : empresasVinculadasIds) {
                 vincularEmpresa(empId);
@@ -48,15 +50,27 @@ public class Cliente extends Usuario {
         this.telefone = telefone == null ? "" : telefone.trim();
     }
 
-    public PontoMapa getPontoEndereco() {
-        return pontoEndereco;
+    public String getEndereco() {
+        return endereco;
     }
 
-    public void setPontoEndereco(PontoMapa pontoEndereco) {
-        if (pontoEndereco == null) {
-            throw new IllegalArgumentException("Endereco do cliente nao pode ser nulo.");
+    public void setEndereco(String endereco) {
+        this.endereco = endereco == null ? "" : endereco.trim();
+    }
+
+    public BairroConquista getBairro() {
+        return bairro;
+    }
+
+    public void setBairro(BairroConquista bairro) {
+        if (bairro == null) {
+            throw new IllegalArgumentException("Bairro nao pode ser nulo.");
         }
-        this.pontoEndereco = pontoEndereco;
+        this.bairro = bairro;
+    }
+
+    public String getEnderecoCompleto() {
+        return endereco + " - " + bairro.getNome() + " (CEP " + bairro.getCepBase() + ")";
     }
 
     public String getCodigoVinculo() {
@@ -94,6 +108,6 @@ public class Cliente extends Usuario {
 
     @Override
     public String getResumoContextual() {
-        return pontoEndereco.getBairro() + " • Cód. " + codigoVinculo;
+        return bairro.getNome() + " • Cód. " + codigoVinculo;
     }
 }

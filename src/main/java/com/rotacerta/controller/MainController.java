@@ -27,7 +27,7 @@ import java.io.IOException;
 import java.net.URL;
 import java.util.ArrayList;
 
-// Controla o menu lateral, troca rapida de conta e barra de aviso embaixo
+// Controla o menu lateral, troca rapida de usuario e barra inferior
 public class MainController {
 
     public enum TipoToast {
@@ -151,16 +151,16 @@ public class MainController {
         botoesNavegacao.clear();
 
         if (perfil == PerfilUsuario.EMPRESA) {
-            Button btnPedidos = adicionarItemMenu("Meus Pedidos", "/com/rotacerta/fxml/cadastro_view.fxml");
+            Button btnPedidos = adicionarItemMenu("Pedidos e Clientes", "/com/rotacerta/fxml/pedidos_view.fxml");
+            adicionarItemMenu("Expedição e Economia", "/com/rotacerta/fxml/expedicao_view.fxml");
             adicionarItemMenu("Frota de Entregadores", "/com/rotacerta/fxml/frota_view.fxml");
-            adicionarItemMenu("Central de Rotas", "/com/rotacerta/fxml/mapa_rota_view.fxml");
-            selecionarMenu(btnPedidos, "/com/rotacerta/fxml/cadastro_view.fxml");
+            selecionarMenu(btnPedidos, "/com/rotacerta/fxml/pedidos_view.fxml");
         } else if (perfil == PerfilUsuario.CLIENTE) {
-            Button btnCliente = adicionarItemMenu("Minhas Encomendas", "/com/rotacerta/fxml/confirmacao_view.fxml");
-            selecionarMenu(btnCliente, "/com/rotacerta/fxml/confirmacao_view.fxml");
+            Button btnCliente = adicionarItemMenu("Minhas Entregas", "/com/rotacerta/fxml/cliente_view.fxml");
+            selecionarMenu(btnCliente, "/com/rotacerta/fxml/cliente_view.fxml");
         } else {
-            Button btnRota = adicionarItemMenu("Minha Rota", "/com/rotacerta/fxml/entregador_view.fxml");
-            selecionarMenu(btnRota, "/com/rotacerta/fxml/entregador_view.fxml");
+            Button btnEntregador = adicionarItemMenu("Minhas Entregas", "/com/rotacerta/fxml/entregador_view.fxml");
+            selecionarMenu(btnEntregador, "/com/rotacerta/fxml/entregador_view.fxml");
         }
     }
 

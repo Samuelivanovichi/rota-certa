@@ -1,8 +1,5 @@
 package com.rotacerta.service;
 
-import com.rotacerta.algorithm.GrafoConquista;
-import com.rotacerta.algorithm.OtimizadorRota;
-import com.rotacerta.algorithm.RoteirizadorMultiEntregador;
 import com.rotacerta.model.Cliente;
 import com.rotacerta.model.Empresa;
 import com.rotacerta.model.Entregador;
@@ -10,7 +7,7 @@ import com.rotacerta.model.Usuario;
 
 import java.nio.file.Files;
 
-// Guarda o usuario que esta logado e da acesso aos servicos do sistema
+// Guarda o usuario logado e os servicos principais do programa
 public class SessaoService {
 
     private static SessaoService instancia;
@@ -18,21 +15,13 @@ public class SessaoService {
     private PersistenciaCsvService persistenciaService;
     private UsuarioService usuarioService;
     private EncomendaService encomendaService;
-    private GrafoConquista grafoConquista;
-    private OtimizadorRota otimizadorRota;
-    private RoteirizadorMultiEntregador roteirizadorMultiEntregador;
-
     private Usuario usuarioLogado;
 
     private SessaoService() {
         this.persistenciaService = new PersistenciaCsvService();
         this.usuarioService = new UsuarioService(persistenciaService);
         this.encomendaService = new EncomendaService(persistenciaService);
-        this.grafoConquista = MapaConquistaData.getGrafo();
-        this.otimizadorRota = new OtimizadorRota(grafoConquista);
-        this.roteirizadorMultiEntregador = new RoteirizadorMultiEntregador(grafoConquista);
 
-        // Na primeira execucao cria o cenario inicial pronto
         if (!Files.exists(this.persistenciaService.getDiretorioDados())) {
             this.usuarioService.carregarCenarioDemo(this.encomendaService);
         } else {
@@ -91,17 +80,5 @@ public class SessaoService {
 
     public EncomendaService getEncomendaService() {
         return encomendaService;
-    }
-
-    public GrafoConquista getGrafoConquista() {
-        return grafoConquista;
-    }
-
-    public OtimizadorRota getOtimizadorRota() {
-        return otimizadorRota;
-    }
-
-    public RoteirizadorMultiEntregador getRoteirizadorMultiEntregador() {
-        return roteirizadorMultiEntregador;
     }
 }

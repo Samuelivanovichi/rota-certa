@@ -1,37 +1,50 @@
-# Rota Certa
+# Rota Certa — Confirmação Antecipada de Entregas
 
-Sistema desktop offline em **Java 21** e **JavaFX 21** (Maven) para gestão de pedidos e roteirização de entregas em Vitória da Conquista - BA.
+Sistema desktop desenvolvido em **Java 21 + JavaFX 21** (sem CSS e 100% offline) para **confirmação antecipada de disponibilidade dos destinatários** em entregas realizadas por empresas locais de **Vitória da Conquista - BA**.
+
+## Objetivo do Projeto
+Reduzir tentativas frustradas de entrega, deslocamentos desnecessários e custos operacionais garantindo que o cliente confirme sua presença (ou reagende data e turno) antes da saída do entregador.
+
+## Principais Funcionalidades
+- **Empresas (Lojas):**
+  - Cadastro e vínculo de clientes (por código `CL-XXXX`) e entregadores (por código `ENT-XXXX`);
+  - Cadastro de encomendas com **data prevista** e **turno** (`Manhã`, `Tarde`, `Noite`);
+  - Aprovação de reagendamentos solicitados pelos clientes;
+  - Tela de **Expedição e Economia** com entregas agrupadas por **bairro e turno**, trava automática que bloqueia despacho de entregas não confirmadas (`EntregaNaoConfirmadaException`), envio para frota fixa ou publicação para entregadores autônomos;
+  - Painel de indicadores mostrando **viagens desnecessárias evitadas**, **km não rodados à toa**, **economia estimada (R$)** e **taxa de sucesso**.
+- **Clientes:**
+  - Confirmação antecipada de presença com campo de observação (ex.: *"Deixar na portaria"*);
+  - Reagendamento de data/turno ao informar indisponibilidade (evitando saída desnecessária do entregador);
+  - Código de entrega (`RC-XXXX`) e consulta ao histórico de eventos da encomenda.
+- **Entregadores:**
+  - Lista de entregas organizadas por turno e bairro, exibindo endereço, telefone e observação do cliente;
+  - Conclusão da entrega mediante validação do código `RC-XXXX` ou registro de **tentativa frustrada**;
+  - Aba de **Entregas Abertas (Rota Certa)** para entregadores autônomos aceitarem entregas confirmadas.
+
+## Conceitos de POO e Java Aplicados
+- Herança e polimorfismo (`Usuario` -> `Empresa`, `Cliente`, `Entregador`)
+- Encapsulamento e `enum` (`BairroConquista`, `TurnoEntrega`, `StatusEntrega`, `TipoVeiculo`, `PerfilUsuario`)
+- Estruturas de dados básicas (`ArrayList` e `List`)
+- Tratamento de exceções personalizadas (`UsuarioNaoEncontradoException`, `SenhaIncorretaException`, `CadastroDuplicadoException`, `EntregaNaoConfirmadaException`, `EntregadorIndisponivelException`)
+- Persistência local em arquivos CSV (`dados_rotacerta/`)
+- Interface gráfica em JavaFX + FXML puro (sem CSS)
 
 ## Como Executar
 
-Pré-requisitos: **JDK 21** e **Apache Maven 3.9+**.
-Se estiver usando SDKMAN com outro Java padrão no terminal, ative o Java 21 antes de executar:
+> Requisito: **JDK 21** e **Maven 3.8+**.
+
+Se o terminal estiver usando Java 8 via SDKMAN, ative o Java 21 antes de abrir a interface:
 ```bash
 sdk use java 21.0.13.1+2-tem
-```
-
-Para executar o sistema:
-```bash
 mvn javafx:run
 ```
 
-Para executar os testes unitários:
+Para rodar os testes automatizados:
 ```bash
 mvn test
 ```
 
-## Estrutura do Projeto
-
-- `src/main/java/com/rotacerta/model`: classes de domínio (`Usuario`, `Empresa`, `Cliente`, `Entregador`, `Encomenda`, `PontoMapa`, `Aresta`, `RotaEntregador`)
-- `src/main/java/com/rotacerta/algorithm`: grafo com lista de adjacência (`GrafoConquista`), `AlgoritmoAStar`, `OtimizadorRota` (Vizinho Mais Próximo + 2-Opt) e `RoteirizadorMultiEntregador` (Sweep Algorithm)
-- `src/main/java/com/rotacerta/service`: persistência local em CSV, carregamento do mapa e controle de sessão/usuários/encomendas
-- `src/main/java/com/rotacerta/controller`: controllers das telas FXML
-- `src/main/java/com/rotacerta/view`: renderização do mapa em Canvas, seletor de endereço e cores de rota
-- `src/main/resources/com/rotacerta`: telas `.fxml` e mapa offline `vca_mapa.txt.gz`
-
-## Cenário de Demonstração (senha padrão `123`)
-
-Na primeira execução (ou clicando em **Carregar Cenário Demo** na tela inicial), o sistema cria:
-- **Empresas:** `vitoria` (Papelaria Vitória - Centro) e `kalunga` (Papelaria Kalunga - Boulevard Shopping)
-- **Entregadores:** `lucas` e `carla` (Vitória), `pedro` e `mariana` (Kalunga), e `rafael` (sem vínculo, aceita entregas publicadas no Rota Certa)
-- **Clientes:** 4 na Kalunga (`ana`, `bruno`, `camila`, `diego`), 2 na Vitória (`eduarda`, `felipe`), 2 nas duas lojas (`gabriela`, `henrique`) e 4 sem vínculo (`CL-1009` a `CL-1012`) para teste de cadastro por código.
+## Contas do Cenário Inicial (senha padrão: `123`)
+- **Empresas:** `vitoria` (Papelaria Vitória — Centro), `kalunga` (Papelaria Kalunga — Candeias)
+- **Entregadores:** `lucas`, `carla` (Vitória), `pedro`, `mariana` (Kalunga), `rafael` (Autônomo)
+- **Clientes:** `ana` a `diego` (Kalunga), `eduarda` e `felipe` (Vitória), `gabriela` e `henrique` (ambas), `isabela` a `leonardo` (sem vínculo: códigos `CL-1009` a `CL-1012`)

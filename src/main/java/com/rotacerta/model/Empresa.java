@@ -1,17 +1,19 @@
 package com.rotacerta.model;
 
-// Loja ou empresa que envia entregas pelo sistema
+// Loja local de Vitoria da Conquista que gerencia suas entregas
 public class Empresa extends Usuario {
-    private String cnpj;
-    private PontoMapa pontoBase;
+    private String cnpj, endereco;
+    private BairroConquista bairro;
 
-    public Empresa(String id, String nome, String login, String senha, String cnpj, PontoMapa pontoBase) {
+    public Empresa(String id, String nome, String login, String senha,
+                   String cnpj, String endereco, BairroConquista bairro) {
         super(id, nome, login, senha, PerfilUsuario.EMPRESA);
-        if (pontoBase == null) {
-            throw new IllegalArgumentException("Ponto base da empresa e obrigatorio.");
+        if (bairro == null) {
+            throw new IllegalArgumentException("Bairro da empresa e obrigatorio.");
         }
         this.cnpj = cnpj == null ? "" : cnpj.trim();
-        this.pontoBase = pontoBase;
+        this.endereco = (endereco == null || endereco.isBlank()) ? bairro.getNome() : endereco.trim();
+        this.bairro = bairro;
     }
 
     public String getCnpj() {
@@ -22,19 +24,31 @@ public class Empresa extends Usuario {
         this.cnpj = cnpj == null ? "" : cnpj.trim();
     }
 
-    public PontoMapa getPontoBase() {
-        return pontoBase;
+    public String getEndereco() {
+        return endereco;
     }
 
-    public void setPontoBase(PontoMapa pontoBase) {
-        if (pontoBase == null) {
-            throw new IllegalArgumentException("Ponto base nao pode ser nulo.");
+    public void setEndereco(String endereco) {
+        this.endereco = endereco == null ? "" : endereco.trim();
+    }
+
+    public BairroConquista getBairro() {
+        return bairro;
+    }
+
+    public void setBairro(BairroConquista bairro) {
+        if (bairro == null) {
+            throw new IllegalArgumentException("Bairro nao pode ser nulo.");
         }
-        this.pontoBase = pontoBase;
+        this.bairro = bairro;
+    }
+
+    public String getEnderecoCompleto() {
+        return endereco + " - " + bairro.getNome();
     }
 
     @Override
     public String getResumoContextual() {
-        return "Base: " + pontoBase.getNome();
+        return "Bairro: " + bairro.getNome();
     }
 }

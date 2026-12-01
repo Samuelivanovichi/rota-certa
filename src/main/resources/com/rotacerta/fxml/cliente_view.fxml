@@ -5,65 +5,67 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
 <VBox xmlns="http://javafx.com/javafx/21"
       xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="com.rotacerta.controller.ConfirmacaoController"
-      spacing="12">
+      fx:controller="com.rotacerta.controller.ClienteController"
+      spacing="14">
     <padding>
         <Insets top="18" right="22" bottom="16" left="22"/>
     </padding>
 
     <HBox fx:id="cardCabecalhoCliente" alignment="CENTER_LEFT" spacing="14">
         <padding>
-            <Insets top="12" right="16" bottom="12" left="16"/>
+            <Insets top="14" right="16" bottom="14" left="16"/>
         </padding>
         <VBox spacing="4" HBox.hgrow="ALWAYS">
-            <Label fx:id="lblNomeCliente" text="Minhas Encomendas" textFill="#111827">
+            <Label fx:id="lblNomeCliente" text="Olá, Cliente" textFill="#111827">
                 <font>
                     <Font name="System Bold" size="19"/>
                 </font>
             </Label>
-            <Label fx:id="lblEnderecoCliente" text="Endereço cadastrado" textFill="#4B5563">
+            <Label fx:id="lblEnderecoCliente" text="Endereço" textFill="#4B5563" wrapText="true">
                 <font>
                     <Font size="12.5"/>
                 </font>
             </Label>
-            <Label fx:id="lblLojasVinculadas" text="Lojas em que estou cadastrado: —"
-                   textFill="#4B5563" wrapText="true">
+            <Label fx:id="lblLojasVinculadas" text="Lojas cadastradas" textFill="#4B5563" wrapText="true">
                 <font>
                     <Font size="12"/>
                 </font>
             </Label>
         </VBox>
 
-        <VBox alignment="CENTER_RIGHT" spacing="6">
-            <Label text="Meu código de vínculo:" textFill="#4B5563">
+        <VBox alignment="CENTER_RIGHT" spacing="5">
+            <Label text="Seu código para informar às lojas:" textFill="#4B5563">
                 <font>
                     <Font name="System Bold" size="11.5"/>
                 </font>
             </Label>
             <HBox alignment="CENTER_RIGHT" spacing="8">
-                <Label fx:id="lblCodigoVinculoCliente" text="CL-0000"/>
-                <Button fx:id="btnCopiarCodigoCliente" text="Copiar" onAction="#onCopiarCodigoVinculo"/>
+                <Label fx:id="lblCodigoVinculoCliente" text="CL-1001"/>
+                <Button fx:id="btnCopiarCodigoCliente" text="Copiar Código" onAction="#onCopiarCodigoVinculo"/>
             </HBox>
-            <Label fx:id="lblResumoPedidosCliente" text="0 pedidos"/>
         </VBox>
     </HBox>
 
-    <Label text="Informe seu código CL-XXXX para as lojas onde desejar comprar e confirme quando estiver em casa para receber."
-           textFill="#4B5563" wrapText="true">
-        <font>
-            <Font size="12.5"/>
-        </font>
-    </Label>
+    <HBox alignment="CENTER_LEFT" spacing="10">
+        <Label text="Minhas Entregas — Confirmação de Disponibilidade" textFill="#1F2937">
+            <font>
+                <Font name="System Bold" size="15"/>
+            </font>
+        </Label>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Label fx:id="lblResumoPedidosCliente" text="0 pedidos"/>
+    </HBox>
 
     <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS">
         <VBox fx:id="boxListaEncomendasCliente" spacing="12">
             <padding>
-                <Insets top="2" right="4" bottom="8" left="2"/>
+                <Insets top="2" right="6" bottom="8" left="2"/>
             </padding>
         </VBox>
     </ScrollPane>

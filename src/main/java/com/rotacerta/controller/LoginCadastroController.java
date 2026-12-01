@@ -4,19 +4,14 @@ import com.rotacerta.App;
 import com.rotacerta.exception.CadastroDuplicadoException;
 import com.rotacerta.exception.SenhaIncorretaException;
 import com.rotacerta.exception.UsuarioNaoEncontradoException;
+import com.rotacerta.model.BairroConquista;
 import com.rotacerta.model.PerfilUsuario;
-import com.rotacerta.model.PontoMapa;
 import com.rotacerta.model.TipoVeiculo;
 import com.rotacerta.model.Usuario;
-import com.rotacerta.service.MapaConquistaData;
 import com.rotacerta.service.SessaoService;
 import com.rotacerta.service.UsuarioService;
 import com.rotacerta.view.EstiloUi;
-import com.rotacerta.view.PaletaCoresRota;
-import com.rotacerta.view.PaletaCoresRota.OpcaoCor;
-import com.rotacerta.view.SeletorEnderecoDialog;
 import javafx.fxml.FXML;
-import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -60,20 +55,19 @@ public class LoginCadastroController {
 
     @FXML private VBox boxCamposEmpresa;
     @FXML private TextField txtCnpjEmpresa;
-    @FXML private ComboBox<PontoMapa> cmbPontoBaseEmpresa;
-    @FXML private Button btnBuscarPontoEmpresa;
+    @FXML private TextField txtEnderecoEmpresa;
+    @FXML private ComboBox<BairroConquista> cmbBairroEmpresa;
 
     @FXML private VBox boxCamposCliente;
     @FXML private TextField txtTelefoneCliente;
-    @FXML private ComboBox<PontoMapa> cmbPontoEnderecoCliente;
-    @FXML private Button btnBuscarPontoCliente;
+    @FXML private TextField txtEnderecoCliente;
+    @FXML private ComboBox<BairroConquista> cmbBairroCliente;
 
     @FXML private VBox boxCamposEntregador;
     @FXML private ComboBox<TipoVeiculo> cmbVeiculoEntregador;
     @FXML private TextField txtConsumoEntregador;
     @FXML private Spinner<Integer> spnCapacidadeEntregador;
-    @FXML private ComboBox<OpcaoCor> cmbCorRotaEntregador;
-    @FXML private HBox boxPreviaCorCadastro;
+
     @FXML private Label lblErroCadastro;
     @FXML private Button btnConcluirCadastro;
 
@@ -97,17 +91,11 @@ public class LoginCadastroController {
         EstiloUi.aplicarBotaoAmbar(btnCarregarDemo);
         EstiloUi.aplicarBotaoPrimario(btnEntrar);
         EstiloUi.aplicarBotaoSecundario(btnEntrarSelecionado);
-        EstiloUi.aplicarBotaoSecundario(btnBuscarPontoEmpresa);
-        EstiloUi.aplicarBotaoSecundario(btnBuscarPontoCliente);
         EstiloUi.aplicarBotaoVerde(btnConcluirCadastro);
 
         EstiloUi.estilizarSucessoLabel(lblFeedbackAuth);
         EstiloUi.estilizarErroLabel(lblErroEntrar);
         EstiloUi.estilizarErroLabel(lblErroCadastro);
-
-        boxPreviaCorCadastro.setPadding(new Insets(6, 10, 6, 10));
-        EstiloUi.aplicarFundo(boxPreviaCorCadastro, "#F8FAFC", 4);
-        EstiloUi.aplicarBorda(boxPreviaCorCadastro, EstiloUi.COR_BORDA, 4, 1);
     }
 
     private void configurarListaAcessoRapido() {
@@ -141,15 +129,11 @@ public class LoginCadastroController {
                 atualizarVisibilidadeCampos(novoPerfil));
         atualizarVisibilidadeCampos(PerfilUsuario.EMPRESA);
 
-        ArrayList<PontoMapa> pontos = MapaConquistaData.getPontosOrdenados();
-        cmbPontoBaseEmpresa.getItems().setAll(pontos);
-        cmbPontoEnderecoCliente.getItems().setAll(pontos);
-        if (!pontos.isEmpty()) {
-            PontoMapa pCentro = MapaConquistaData.buscarPorId(1);
-            PontoMapa pRecreio = MapaConquistaData.buscarPorId(6);
-            cmbPontoBaseEmpresa.setValue(pCentro != null ? pCentro : pontos.get(0));
-            cmbPontoEnderecoCliente.setValue(pRecreio != null ? pRecreio : pontos.get(0));
-        }
+        cmbBairroEmpresa.getItems().setAll(BairroConquista.values());
+        cmbBairroEmpresa.setValue(BairroConquista.CENTRO);
+
+        cmbBairroCliente.getItems().setAll(BairroConquista.values());
+        cmbBairroCliente.setValue(BairroConquista.RECREIO);
 
         cmbVeiculoEntregador.getItems().setAll(TipoVeiculo.values());
         cmbVeiculoEntregador.setValue(TipoVeiculo.MOTO);
@@ -158,12 +142,7 @@ public class LoginCadastroController {
         atualizarCampoConsumoPorTipo(TipoVeiculo.MOTO);
 
         spnCapacidadeEntregador.setValueFactory(
-                new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 50, 5));
-
-        PaletaCoresRota.configurarCombo(cmbCorRotaEntregador);
-        PaletaCoresRota.atualizarPreviaRota(boxPreviaCorCadastro, cmbCorRotaEntregador.getValue());
-        cmbCorRotaEntregador.valueProperty().addListener((obs, antigo, novaCor) ->
-                PaletaCoresRota.atualizarPreviaRota(boxPreviaCorCadastro, novaCor));
+                new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 50, 6));
     }
 
     private void atualizarCampoConsumoPorTipo(TipoVeiculo tipo) {
@@ -175,7 +154,7 @@ public class LoginCadastroController {
             txtConsumoEntregador.setDisable(true);
         } else {
             txtConsumoEntregador.setDisable(false);
-            txtConsumoEntregador.setText(String.format(Locale.ROOT, "%.1f", tipo.getRendimentoKmPorLitro()));
+            txtConsumoEntregador.setText(String.format(Locale.ROOT, "%.1f", tipo.getConsumoPadraoKmPorLitro()));
         }
     }
 
@@ -219,31 +198,6 @@ public class LoginCadastroController {
     }
 
     @FXML
-    private void onBuscarPontoEmpresa() {
-        PontoMapa escolha = SeletorEnderecoDialog.exibir(
-                "Selecionar Ponto Base da Empresa", cmbPontoBaseEmpresa.getValue());
-        if (escolha != null) {
-            selecionarPontoNoCombo(cmbPontoBaseEmpresa, escolha);
-        }
-    }
-
-    @FXML
-    private void onBuscarPontoCliente() {
-        PontoMapa escolha = SeletorEnderecoDialog.exibir(
-                "Selecionar Endereço do Cliente", cmbPontoEnderecoCliente.getValue());
-        if (escolha != null) {
-            selecionarPontoNoCombo(cmbPontoEnderecoCliente, escolha);
-        }
-    }
-
-    private void selecionarPontoNoCombo(ComboBox<PontoMapa> combo, PontoMapa ponto) {
-        if (!combo.getItems().contains(ponto)) {
-            combo.getItems().add(0, ponto);
-        }
-        combo.setValue(ponto);
-    }
-
-    @FXML
     private void onEntrar() {
         ocultarMensagem(lblErroEntrar);
         String login = txtLoginEntrar.getText();
@@ -254,7 +208,6 @@ public class LoginCadastroController {
             return;
         }
 
-        // Trata as excecoes de usuario nao encontrado ou senha incorreta
         try {
             Usuario autenticado = sessaoService.getUsuarioService().autenticar(login, senha);
             autenticarDireto(autenticado);
@@ -282,31 +235,31 @@ public class LoginCadastroController {
             Usuario criado;
 
             if (perfil == PerfilUsuario.EMPRESA) {
-                PontoMapa base = cmbPontoBaseEmpresa.getValue();
-                if (base == null) {
-                    mostrarMensagem(lblErroCadastro, "Selecione o ponto base da empresa.");
+                BairroConquista bairro = cmbBairroEmpresa.getValue();
+                if (bairro == null) {
+                    mostrarMensagem(lblErroCadastro, "Selecione o bairro da empresa.");
                     return;
                 }
-                criado = usuarioService.cadastrarEmpresa(nome, login, senha, txtCnpjEmpresa.getText(), base);
+                criado = usuarioService.cadastrarEmpresa(
+                        nome, login, senha, txtCnpjEmpresa.getText(), txtEnderecoEmpresa.getText(), bairro);
             } else if (perfil == PerfilUsuario.CLIENTE) {
-                PontoMapa endereco = cmbPontoEnderecoCliente.getValue();
+                BairroConquista bairro = cmbBairroCliente.getValue();
                 String telefone = txtTelefoneCliente.getText();
-                if (telefone == null || telefone.isBlank() || endereco == null) {
-                    mostrarMensagem(lblErroCadastro, "Informe o telefone e o endereço de entrega.");
+                String endereco = txtEnderecoCliente.getText();
+                if (telefone == null || telefone.isBlank() || endereco == null || endereco.isBlank() || bairro == null) {
+                    mostrarMensagem(lblErroCadastro, "Informe telefone, endereço e bairro.");
                     return;
                 }
-                criado = usuarioService.cadastrarCliente(nome, login, senha, telefone, endereco, null);
+                criado = usuarioService.cadastrarCliente(nome, login, senha, telefone, endereco, bairro, null);
             } else {
                 TipoVeiculo veiculo = cmbVeiculoEntregador.getValue();
                 Integer capacidade = spnCapacidadeEntregador.getValue();
-                OpcaoCor cor = cmbCorRotaEntregador.getValue();
-                if (veiculo == null || capacidade == null || capacidade <= 0 || cor == null) {
-                    mostrarMensagem(lblErroCadastro, "Selecione veículo, capacidade positiva e cor da rota.");
+                if (veiculo == null || capacidade == null || capacidade <= 0) {
+                    mostrarMensagem(lblErroCadastro, "Selecione o veículo e a capacidade.");
                     return;
                 }
-                double consumoKmL = parseConsumoSeguro(veiculo, txtConsumoEntregador.getText());
-                criado = usuarioService.cadastrarEntregador(
-                        nome, login, senha, veiculo, consumoKmL, capacidade, cor.getHex(), null);
+                double consumo = parseConsumoSeguro(veiculo, txtConsumoEntregador.getText());
+                criado = usuarioService.cadastrarEntregador(nome, login, senha, veiculo, consumo, capacidade, null);
             }
 
             autenticarDireto(criado);
@@ -322,11 +275,11 @@ public class LoginCadastroController {
         try {
             double val = Double.parseDouble(texto.trim().replace(",", "."));
             if (val <= 0) {
-                throw new IllegalArgumentException("A média de consumo (km/L) deve ser maior que zero.");
+                throw new IllegalArgumentException("O consumo (km/L) deve ser maior que zero.");
             }
             return val;
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Informe um número válido para a média em km/L (ex: 35.0).");
+            throw new IllegalArgumentException("Informe um número válido para o consumo (ex: 35.0).");
         }
     }
 
@@ -336,7 +289,7 @@ public class LoginCadastroController {
         atualizarAcessoRapido();
         tabPaneAuth.getSelectionModel().select(0);
         mostrarMensagem(lblFeedbackAuth,
-                "Cenário carregado! Papelaria Vitória (Centro), Kalunga (Boulevard), 5 entregadores e 12 clientes (4 sem vínculo: CL-1009 a CL-1012).");
+                "Cenário carregado! Papelaria Vitória (Centro), Kalunga (Candeias), 5 entregadores e 12 clientes.");
     }
 
     private void mostrarMensagem(Label label, String texto) {

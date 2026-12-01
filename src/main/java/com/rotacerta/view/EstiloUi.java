@@ -1,5 +1,6 @@
 package com.rotacerta.view;
 
+import com.rotacerta.model.Encomenda;
 import com.rotacerta.model.StatusEntrega;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -8,6 +9,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.BackgroundFill;
@@ -160,11 +162,17 @@ public class EstiloUi {
             case CONFIRMADA:
                 estilizarBadge(lbl, "#DCFCE7", "#166534");
                 break;
+            case REAGENDADA:
+                estilizarBadge(lbl, "#FFEDD5", "#9A3412");
+                break;
             case EM_ROTA:
                 estilizarBadge(lbl, "#DBEAFE", "#1E40AF");
                 break;
             case ENTREGUE:
                 estilizarBadge(lbl, "#E2E8F0", "#334155");
+                break;
+            case TENTATIVA_FRUSTRADA:
+                estilizarBadge(lbl, "#FEE2E2", "#991B1B");
                 break;
         }
     }
@@ -226,6 +234,34 @@ public class EstiloUi {
         alert.setTitle(titulo);
         alert.setHeaderText(null);
         alert.setContentText(mensagem);
+        alert.showAndWait();
+    }
+
+    public static void mostrarHistorico(Encomenda enc) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Histórico da Encomenda");
+        alert.setHeaderText("[" + enc.getCodigoEntrega() + "] " + enc.getNome()
+                + " — " + enc.getStatus().getDescricao());
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("Agendamento atual: ").append(enc.getAgendamentoResumo()).append("\n");
+        if (!enc.getObservacaoRecebimento().isBlank()) {
+            sb.append("Observação do cliente: ").append(enc.getObservacaoRecebimento()).append("\n");
+        }
+        sb.append("Viagens desnecessárias evitadas: ").append(enc.getViagensEvitadas())
+                .append(" | Tentativas frustradas: ").append(enc.getTentativasFrustradas()).append("\n\n");
+        sb.append("Linha do tempo:\n");
+        for (String evento : enc.getHistorico()) {
+            sb.append("• ").append(evento).append("\n");
+        }
+
+        TextArea area = new TextArea(sb.toString());
+        area.setEditable(false);
+        area.setWrapText(true);
+        area.setPrefWidth(480);
+        area.setPrefHeight(220);
+
+        alert.getDialogPane().setContent(area);
         alert.showAndWait();
     }
 }

@@ -1,11 +1,13 @@
 package com.rotacerta.model;
 
-// Situacao da encomenda no sistema
+// Situacao da encomenda no fluxo de confirmacao e entrega
 public enum StatusEntrega {
     AGUARDANDO_CONFIRMACAO("Aguardando Confirmação"),
-    CONFIRMADA("Confirmada"),
+    CONFIRMADA("Presença Confirmada"),
+    REAGENDADA("Reagendada pelo Cliente"),
     EM_ROTA("Em Rota"),
-    ENTREGUE("Entregue");
+    ENTREGUE("Entregue"),
+    TENTATIVA_FRUSTRADA("Tentativa Frustrada");
 
     private String descricao;
 

@@ -1,20 +1,23 @@
 package com.rotacerta.service;
 
-import com.rotacerta.algorithm.RoteirizadorMultiEntregador;
 import com.rotacerta.exception.CadastroDuplicadoException;
+import com.rotacerta.exception.EntregaNaoConfirmadaException;
+import com.rotacerta.exception.EntregadorIndisponivelException;
 import com.rotacerta.exception.SenhaIncorretaException;
 import com.rotacerta.exception.UsuarioNaoEncontradoException;
 import com.rotacerta.model.Empresa;
 import com.rotacerta.model.Encomenda;
 import com.rotacerta.model.Entregador;
 import com.rotacerta.model.StatusEntrega;
-import com.rotacerta.model.TipoVeiculo;
+import com.rotacerta.model.TurnoEntrega;
 import com.rotacerta.service.EncomendaService.OfertaLoja;
+import com.rotacerta.service.EncomendaService.ResumoEconomia;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -31,7 +34,7 @@ class PersistenciaEServicosTest {
     }
 
     @Test
-    void cenarioVitoriaEKalungaAgregacaoClientesERecalculoTotal(@TempDir Path tempDir) throws Exception {
+    void fluxoCompletoDeConfirmacaoReagendamentoExcecoesEPersistencia(@TempDir Path tempDir) throws Exception {
         PersistenciaCsvService csv = new PersistenciaCsvService(tempDir);
         UsuarioService usuarioService = new UsuarioService(csv);
         EncomendaService encomendaService = new EncomendaService(csv);
@@ -43,97 +46,95 @@ class PersistenciaEServicosTest {
         assertTrue(Files.exists(tempDir.resolve("entregadores.csv")));
         assertTrue(Files.exists(tempDir.resolve("encomendas.csv")));
 
+        // Confere empresas, entregadores e clientes do cenario
         Empresa vitoria = usuarioService.buscarEmpresaPorId("emp-1");
         Empresa kalunga = usuarioService.buscarEmpresaPorId("emp-2");
         assertNotNull(vitoria);
         assertNotNull(kalunga);
-        assertEquals("Papelaria Vitória", vitoria.getNome());
-        assertEquals("Papelaria Kalunga", kalunga.getNome());
-
-        // Testa excecoes de login e vinculo duplicado
-        assertThrows(UsuarioNaoEncontradoException.class, () -> usuarioService.autenticar("naoexiste", "123"));
-        assertThrows(SenhaIncorretaException.class, () -> usuarioService.autenticar("vitoria", "errada"));
-        assertThrows(CadastroDuplicadoException.class, () -> usuarioService.vincularClientePorCodigo("emp-2", "CL-1001"));
-
-        // 5 entregadores e 12 clientes
         assertEquals(5, usuarioService.listarEntregadores().size());
-        assertEquals(2, usuarioService.listarEntregadoresDaEmpresa("emp-1").size());
-        assertEquals(2, usuarioService.listarEntregadoresDaEmpresa("emp-2").size());
-
         assertEquals(12, usuarioService.listarClientes().size());
         assertEquals(4, usuarioService.listarClientesDaEmpresa("emp-1").size());
         assertEquals(6, usuarioService.listarClientesDaEmpresa("emp-2").size());
 
-        assertEquals(2, encomendaService.listarPorCliente("cli-7").size());
-        assertEquals(2, encomendaService.listarPorCliente("cli-8").size());
+        // Excecoes de login e cadastro duplicado
+        assertThrows(UsuarioNaoEncontradoException.class, () -> usuarioService.autenticar("inexistente", "123"));
+        assertThrows(SenhaIncorretaException.class, () -> usuarioService.autenticar("vitoria", "errada"));
+        assertThrows(CadastroDuplicadoException.class, () -> usuarioService.vincularClientePorCodigo("emp-2", "CL-1001"));
 
-        // Adiciona cliente sem vinculo (CL-1009) por codigo somente na Vitoria
+        // Vincula cliente sem vinculo (CL-1009) somente na Papelaria Vitoria
         usuarioService.vincularClientePorCodigo("emp-1", "CL-1009");
         assertEquals(5, usuarioService.listarClientesDaEmpresa("emp-1").size());
         assertEquals(6, usuarioService.listarClientesDaEmpresa("emp-2").size());
 
-        // Kalunga calcula rotas com os 2 entregadores (6 pedidos divididos entre 2)
-        RoteirizadorMultiEntregador roteirizador = new RoteirizadorMultiEntregador(MapaConquistaData.getGrafo());
-        ArrayList<Entregador> frotaKalunga = usuarioService.listarEntregadoresDaEmpresa("emp-2");
-        ArrayList<Encomenda> pedidosKalunga = encomendaService.listarPorEmpresa("emp-2");
+        // Trava principal do tema: tentar despachar encomenda AGUARDANDO_CONFIRMACAO deve lancar excecao
+        Encomenda pendente = encomendaService.buscarPorId("enc-2");
+        assertEquals(StatusEntrega.AGUARDANDO_CONFIRMACAO, pendente.getStatus());
+        Entregador lucas = usuarioService.buscarEntregadorPorId("ent-1");
 
-        RoteirizadorMultiEntregador.ResultadoRoteirizacao planKalunga2 = roteirizador.calcularRotas(
-                kalunga, pedidosKalunga, frotaKalunga, usuarioService.listarClientes(), 5.89);
-        assertEquals(2, planKalunga2.getRotas().size());
-        assertEquals(0, planKalunga2.getEncomendasExcedentes().size());
+        ArrayList<Encomenda> lotePendente = new ArrayList<>();
+        lotePendente.add(pendente);
+        assertThrows(EntregaNaoConfirmadaException.class,
+                () -> encomendaService.despacharParaEntregador(lotePendente, lucas));
+        assertThrows(EntregaNaoConfirmadaException.class,
+                () -> encomendaService.publicarNoRotaCerta(lotePendente));
 
-        // Ao retirar um entregador da rota (cobrirTodas = true), o outro absorve todos os 6 pedidos
-        ArrayList<Entregador> apenasUmKalunga = new ArrayList<>();
-        apenasUmKalunga.add(frotaKalunga.get(0));
-        RoteirizadorMultiEntregador.ResultadoRoteirizacao recalculo1 = roteirizador.calcularRotasParaLista(
-                kalunga, pedidosKalunga, apenasUmKalunga, usuarioService.listarClientes(), 5.89, true);
-        assertEquals(1, recalculo1.getRotas().size());
-        assertEquals(6, recalculo1.getRotas().get(0).getEncomendasOrdenadas().size());
-        assertEquals(0, recalculo1.getEncomendasExcedentes().size());
+        // Cliente avisa ausencia e reagenda -> contabiliza +1 viagem evitada
+        encomendaService.reagendarPeloCliente("enc-2", LocalDate.now().plusDays(1), TurnoEntrega.NOITE, "Chego só à noite");
+        assertEquals(StatusEntrega.REAGENDADA, pendente.getStatus());
+        assertEquals(1, pendente.getViagensEvitadas());
 
-        // Mesmo quando a capacidade for menor, remover o colega faz o restante cobrir tudo
-        ArrayList<String> empKalungaLista = new ArrayList<>();
-        empKalungaLista.add("emp-2");
-        Entregador pequeno = new Entregador("ent-x", "Moto Pequena", "mp", "123",
-                TipoVeiculo.MOTO, 35.0, 2, true, "#2563EB", "ENT-9999", empKalungaLista);
-        ArrayList<Entregador> listaPequeno = new ArrayList<>();
-        listaPequeno.add(pequeno);
-        RoteirizadorMultiEntregador.ResultadoRoteirizacao recalculoAcimaCap = roteirizador.calcularRotasParaLista(
-                kalunga, pedidosKalunga, listaPequeno, usuarioService.listarClientes(), 5.89, true);
-        assertEquals(1, recalculoAcimaCap.getRotas().size());
-        assertEquals(6, recalculoAcimaCap.getRotas().get(0).getEncomendasOrdenadas().size());
+        // Empresa aprova o reagendamento -> vira CONFIRMADA e pode ser despachada
+        encomendaService.aprovarReagendamento("enc-2");
+        assertEquals(StatusEntrega.CONFIRMADA, pendente.getStatus());
+        assertEquals(1, encomendaService.despacharParaEntregador(lotePendente, lucas));
+        assertEquals(StatusEntrega.EM_ROTA, pendente.getStatus());
 
-        // Publica pedidos da Vitoria no Rota Certa
-        ArrayList<Encomenda> confirmadasVitoria = new ArrayList<>();
-        for (Encomenda e : encomendaService.listarPorEmpresa("emp-1")) {
-            if (e.getStatus() == StatusEntrega.CONFIRMADA) {
-                confirmadasVitoria.add(e);
-            }
-        }
-        assertEquals(4, encomendaService.publicarNoRotaCerta(confirmadasVitoria));
+        // Entregador conclui com codigo correto e falha com codigo errado
+        assertFalse(encomendaService.validarEConcluirEntrega("enc-2", "RC-0000", lucas.getNome()));
+        assertTrue(encomendaService.validarEConcluirEntrega("enc-2", "RC-1002", lucas.getNome()));
+        assertEquals(StatusEntrega.ENTREGUE, pendente.getStatus());
 
-        Entregador externo = usuarioService.buscarEntregadorPorId("ent-5");
-        Entregador daKalunga = usuarioService.buscarEntregadorPorId("ent-3");
-        Entregador daVitoria = usuarioService.buscarEntregadorPorId("ent-1");
+        // Publica encomenda confirmada da Vitoria (enc-1) no Rota Certa para autonomo aceitar
+        Encomenda enc1 = encomendaService.buscarPorId("enc-1");
+        ArrayList<Encomenda> lotePub = new ArrayList<>();
+        lotePub.add(enc1);
+        assertEquals(1, encomendaService.publicarNoRotaCerta(lotePub));
 
-        ArrayList<OfertaLoja> ofertasExterno = encomendaService.listarEntregasPublicadasParaEntregador(externo);
-        ArrayList<OfertaLoja> ofertasKalunga = encomendaService.listarEntregasPublicadasParaEntregador(daKalunga);
-        ArrayList<OfertaLoja> ofertasVitoria = encomendaService.listarEntregasPublicadasParaEntregador(daVitoria);
+        Entregador rafael = usuarioService.buscarEntregadorPorId("ent-5");
+        ArrayList<OfertaLoja> ofertasRafael = encomendaService.listarEntregasPublicadasParaEntregador(rafael);
+        ArrayList<OfertaLoja> ofertasLucas = encomendaService.listarEntregasPublicadasParaEntregador(lucas);
+        assertEquals(1, acharOferta(ofertasRafael, "emp-1").getEncomendas().size());
+        assertNull(acharOferta(ofertasLucas, "emp-1"));
 
-        assertEquals(4, acharOferta(ofertasExterno, "emp-1").getEncomendas().size());
-        assertEquals(4, acharOferta(ofertasKalunga, "emp-1").getEncomendas().size());
-        assertNull(acharOferta(ofertasVitoria, "emp-1"));
+        // Entregador indisponivel nao pode aceitar
+        usuarioService.atualizarDisponibilidadeEntregador("ent-5", false);
+        assertThrows(EntregadorIndisponivelException.class,
+                () -> encomendaService.aceitarEntregaPublicada("emp-1", rafael, lotePub));
 
-        // Externo aceita as 4 entregas e recarregamento do CSV preserva tudo
-        assertEquals(4, encomendaService.aceitarEntregaPublicada("emp-1", externo,
-                acharOferta(ofertasExterno, "emp-1").getEncomendas()));
+        usuarioService.atualizarDisponibilidadeEntregador("ent-5", true);
+        assertEquals(1, encomendaService.aceitarEntregaPublicada("emp-1", rafael, lotePub));
 
-        UsuarioService usuarioReload = new UsuarioService(csv);
-        EncomendaService encomendaReload = new EncomendaService(csv);
-        usuarioReload.carregarDoDisco();
-        encomendaReload.carregarDoDisco();
+        // Registra tentativa frustrada em enc-1
+        encomendaService.registrarTentativaFrustrada("enc-1", rafael.getNome(), "Portão fechado");
+        assertEquals(StatusEntrega.TENTATIVA_FRUSTRADA, enc1.getStatus());
+        assertEquals(1, enc1.getTentativasFrustradas());
 
-        assertEquals(5, usuarioReload.listarClientesDaEmpresa("emp-1").size());
-        assertEquals(4, encomendaReload.listarPorEntregador("ent-5").size());
+        // Confere resumo de economia da Papelaria Vitoria (enc-2 e enc-3 tiveram viagens evitadas)
+        ResumoEconomia resumo = encomendaService.calcularResumoEmpresa("emp-1", 8.50, usuarioService.listarClientes());
+        assertEquals(2, resumo.viagensEvitadas);
+        assertEquals(17.00, resumo.economiaEstimadaReais, 0.01);
+        assertTrue(resumo.kmEvitados > 0);
+
+        // Recarrega do CSV e confirma que historico e contadores foram preservados
+        UsuarioService uReload = new UsuarioService(csv);
+        EncomendaService eReload = new EncomendaService(csv);
+        uReload.carregarDoDisco();
+        eReload.carregarDoDisco();
+
+        Encomenda enc2Reload = eReload.buscarPorId("enc-2");
+        assertNotNull(enc2Reload);
+        assertEquals(StatusEntrega.ENTREGUE, enc2Reload.getStatus());
+        assertEquals(1, enc2Reload.getViagensEvitadas());
+        assertTrue(enc2Reload.getHistorico().size() >= 4);
     }
 }

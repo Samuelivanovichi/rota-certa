@@ -22,7 +22,7 @@ public class App extends Application {
         primaryStage = stage;
         SessaoService.getInstance();
 
-        stage.setTitle("Rota Certa - Logística e Entregas | Vitória da Conquista - BA");
+        stage.setTitle("Rota Certa - Confirmação Antecipada de Entregas | Vitória da Conquista - BA");
         stage.setMinWidth(1040);
         stage.setMinHeight(700);
         stage.setWidth(LARGURA_PADRAO);

@@ -6,13 +6,11 @@ import com.rotacerta.model.Cliente;
 import com.rotacerta.model.Empresa;
 import com.rotacerta.model.Encomenda;
 import com.rotacerta.model.Entregador;
-import com.rotacerta.model.RotaEntregador;
 import com.rotacerta.model.StatusEntrega;
 import com.rotacerta.model.TipoVeiculo;
 import com.rotacerta.service.EncomendaService.OfertaLoja;
 import com.rotacerta.service.SessaoService;
 import com.rotacerta.view.EstiloUi;
-import com.rotacerta.view.MapaCanvasRenderer;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -24,14 +22,13 @@ import javafx.scene.control.Separator;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
@@ -39,97 +36,54 @@ import javafx.scene.text.FontWeight;
 
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.Optional;
 
-// Tela do entregador: rota atual e ofertas abertas do Rota Certa
+// Tela do entregador: lista de entregas por turno/bairro, validacao de codigo e ofertas abertas
 public class EntregadorController {
 
-    private static final double PRECO_COMBUSTIVEL_REF = 5.89;
-
     @FXML private Label lblTituloEntregador;
-    @FXML private Label lblCorRotaPill;
     @FXML private Label lblCodigoVinculoEntregador;
     @FXML private Button btnCopiarCodigoEntregador;
     @FXML private Label lblInfoFrotaEntregador;
     @FXML private ToggleButton tglDisponivel;
 
-    @FXML private VBox cardMapaEntregador;
-    @FXML private Label lblZoomEntregador;
-    @FXML private Button btnZoomMenosEnt;
-    @FXML private Button btnZoomMaisEnt;
-    @FXML private Button btnResetarZoomEnt;
-    @FXML private Pane containerMapaEntregador;
-
     @FXML private TabPane tabPaneEntregador;
-    @FXML private Tab tabMinhaRota;
+    @FXML private Tab tabMinhasEntregas;
     @FXML private Tab tabMuralRotaCerta;
 
-    @FXML private VBox cardProgressoRota;
+    @FXML private VBox cardProgresso;
     @FXML private Label lblProgressoTexto;
     @FXML private ProgressBar progressEntregas;
-    @FXML private Label lblMetricasRotaEntregador;
-
-    @FXML private VBox boxParadaAtual;
-    @FXML private Label lblParadaAtualTitulo;
-    @FXML private Label lblParadaAtualDetalhes;
-    @FXML private TextField txtCodigoValidacao;
-    @FXML private Label lblErroValidacao;
-    @FXML private Button btnValidarEntrega;
-
-    @FXML private VBox cardSequenciaParadas;
-    @FXML private VBox boxListaParadas;
+    @FXML private VBox boxListaEntregasEntregador;
 
     @FXML private Button btnAtualizarMural;
     @FXML private VBox boxOfertasRotaCerta;
 
     private SessaoService sessaoService = SessaoService.getInstance();
-    private MapaCanvasRenderer mapaRenderer = new MapaCanvasRenderer();
-
     private Entregador entregadorLogado;
-    private Encomenda paradaAtual;
 
     @FXML
     public void initialize() {
         entregadorLogado = sessaoService.getEntregadorLogado();
         if (entregadorLogado == null) {
-            throw new IllegalStateException("Tela Minha Rota exige perfil ENTREGADOR.");
+            throw new IllegalStateException("Tela do entregador exige perfil ENTREGADOR.");
         }
 
-        aplicarEstilos();
-
-        mapaRenderer.vincularAoContainer(containerMapaEntregador);
-        mapaRenderer.zoomProperty().addListener((obs, o, z) ->
-                lblZoomEntregador.setText(String.format("Zoom: %.0f%%", z.doubleValue() * 100.0)));
+        EstiloUi.aplicarPainelBranco(cardProgresso);
+        EstiloUi.estilizarPillCodigo(lblCodigoVinculoEntregador);
+        EstiloUi.aplicarBotaoSecundario(btnCopiarCodigoEntregador);
+        EstiloUi.aplicarBotaoSecundario(btnAtualizarMural);
 
         lblTituloEntregador.setText(entregadorLogado.getNome());
-        lblCorRotaPill.setText("Rota " + entregadorLogado.getCorRotaHex());
-        EstiloUi.estilizarBadge(lblCorRotaPill, entregadorLogado.getCorRotaHex(), "#FFFFFF");
-
         lblCodigoVinculoEntregador.setText(entregadorLogado.getCodigoVinculo());
-        EstiloUi.estilizarPillCodigo(lblCodigoVinculoEntregador);
 
-        atualizarResumoFrotaEntregador();
+        atualizarResumoFrota();
         atualizarToggleDisponibilidade();
-        atualizarRotaEMapa();
+        renderizarMinhasEntregas();
         renderizarMuralRotaCerta();
     }
 
-    private void aplicarEstilos() {
-        EstiloUi.aplicarPainelBranco(cardMapaEntregador);
-        EstiloUi.aplicarPainelBranco(cardProgressoRota);
-        EstiloUi.aplicarPainelBranco(boxParadaAtual);
-        EstiloUi.aplicarPainelBranco(cardSequenciaParadas);
-
-        EstiloUi.aplicarBotaoSecundario(btnCopiarCodigoEntregador);
-        EstiloUi.aplicarBotaoSecundario(btnZoomMenosEnt);
-        EstiloUi.aplicarBotaoSecundario(btnZoomMaisEnt);
-        EstiloUi.aplicarBotaoSecundario(btnResetarZoomEnt);
-        EstiloUi.aplicarBotaoVerde(btnValidarEntrega);
-        EstiloUi.aplicarBotaoSecundario(btnAtualizarMural);
-
-        EstiloUi.estilizarErroLabel(lblErroValidacao);
-    }
-
-    private void atualizarResumoFrotaEntregador() {
+    private void atualizarResumoFrota() {
         StringBuilder empresasStr = new StringBuilder();
         for (String empId : entregadorLogado.getEmpresasVinculadasIds()) {
             if (empresasStr.length() > 0) {
@@ -140,7 +94,7 @@ public class EntregadorController {
         }
 
         String vinculoTexto = empresasStr.length() == 0
-                ? "Sem vínculo fixo com lojas"
+                ? "Entregador Autônomo (sem vínculo fixo)"
                 : "Lojas vinculadas: " + empresasStr;
 
         String consumoTxt = entregadorLogado.getVeiculo() == TipoVeiculo.BICICLETA
@@ -148,10 +102,8 @@ public class EntregadorController {
                 : String.format(Locale.ROOT, "%.1f km/L", entregadorLogado.getConsumoKmPorLitro());
 
         lblInfoFrotaEntregador.setText(
-                entregadorLogado.getVeiculo().getDescricao()
-                        + " (" + consumoTxt + " • "
-                        + String.format("%.0f km/h", entregadorLogado.getVeiculo().getVelocidadeMediaKmH()) + ")"
-                        + " • Cap. " + entregadorLogado.getCapacidadeMaxima()
+                entregadorLogado.getVeiculo().getDescricao() + " (" + consumoTxt + ")"
+                        + " • Cap. " + entregadorLogado.getCapacidadeMaxima() + " entregas"
                         + " • " + vinculoTexto);
     }
 
@@ -164,8 +116,7 @@ public class EntregadorController {
         ClipboardContent content = new ClipboardContent();
         content.putString(entregadorLogado.getCodigoVinculo());
         Clipboard.getSystemClipboard().setContent(content);
-        MainController.notificar(
-                "Código " + entregadorLogado.getCodigoVinculo() + " copiado! Compartilhe com as lojas.",
+        MainController.notificar("Código " + entregadorLogado.getCodigoVinculo() + " copiado!",
                 MainController.TipoToast.INFO);
     }
 
@@ -188,156 +139,55 @@ public class EntregadorController {
     @FXML
     private void onAtualizarMural() {
         renderizarMuralRotaCerta();
-        MainController.notificar("Entregas disponíveis no Rota Certa atualizadas.", MainController.TipoToast.INFO);
+        MainController.notificar("Ofertas do Rota Certa atualizadas.", MainController.TipoToast.INFO);
     }
 
-    @FXML
-    private void onAumentarZoom() {
-        mapaRenderer.aplicarZoomNoCentro(1.3);
-    }
-
-    @FXML
-    private void onDiminuirZoom() {
-        mapaRenderer.aplicarZoomNoCentro(0.77);
-    }
-
-    @FXML
-    private void onResetarZoom() {
-        mapaRenderer.resetarVisualizacao();
-    }
-
-    private void atualizarRotaEMapa() {
+    private void renderizarMinhasEntregas() {
         ArrayList<Encomenda> todas = sessaoService.getEncomendaService().listarPorEntregador(entregadorLogado.getId());
-        ArrayList<Encomenda> todasDoEntregador = new ArrayList<>();
-        boolean possuiEmRota = false;
+        ArrayList<Encomenda> ativasEConcluidas = new ArrayList<>();
+        int concluidas = 0;
 
         for (Encomenda e : todas) {
             if (e.getStatus() == StatusEntrega.EM_ROTA || e.getStatus() == StatusEntrega.ENTREGUE) {
-                todasDoEntregador.add(e);
-                if (e.getStatus() == StatusEntrega.EM_ROTA) {
-                    possuiEmRota = true;
+                ativasEConcluidas.add(e);
+                if (e.getStatus() == StatusEntrega.ENTREGUE) {
+                    concluidas++;
                 }
             }
         }
-        ordenarEncomendasPorId(todasDoEntregador);
 
-        ArrayList<Encomenda> atribuidas;
-        if (possuiEmRota && todasDoEntregador.size() > entregadorLogado.getCapacidadeMaxima()) {
-            atribuidas = new ArrayList<>();
-            for (Encomenda e : todasDoEntregador) {
-                if (e.getStatus() == StatusEntrega.EM_ROTA) {
-                    atribuidas.add(e);
-                }
-            }
-        } else {
-            atribuidas = todasDoEntregador;
-        }
+        // Coloca primeiro as que ainda estao Em Rota e ordena por turno e bairro
+        ordenarEntregas(ativasEConcluidas);
 
-        ArrayList<Cliente> clientes = sessaoService.getUsuarioService().listarClientes();
-        ArrayList<Entregador> somenteEle = new ArrayList<>();
-        somenteEle.add(entregadorLogado);
+        int total = ativasEConcluidas.size();
+        double progresso = total == 0 ? 0.0 : (double) concluidas / total;
+        progressEntregas.setProgress(progresso);
+        lblProgressoTexto.setText(String.format("%d de %d concluídas (%.0f%%)", concluidas, total, progresso * 100.0));
+        tabMinhasEntregas.setText("Minhas Entregas (" + (total - concluidas) + " pendentes)");
 
-        if (atribuidas.isEmpty()) {
-            this.paradaAtual = null;
-            mapaRenderer.configurarDados(
-                    sessaoService.getGrafoConquista(),
-                    null,
-                    new ArrayList<>(),
-                    clientes,
-                    somenteEle);
-            mapaRenderer.setRotasVisiveis(new ArrayList<>());
-            mapaRenderer.setCodigoParadaDestacada(null);
-
-            progressEntregas.setProgress(0.0);
-            lblProgressoTexto.setText("0 de 0 entregas atribuídas");
-            lblMetricasRotaEntregador.setText("Nenhuma rota ativa. Confira a aba 'Entregas Rota Certa' ou aguarde despacho.");
-            lblParadaAtualTitulo.setText("Sem Parada Ativa");
-            lblParadaAtualDetalhes.setText("Você não possui entregas em rota no momento.");
-            txtCodigoValidacao.setDisable(true);
-            btnValidarEntrega.setDisable(true);
-
-            Label semParadas = new Label("Sem paradas atribuídas.");
-            semParadas.setTextFill(Color.web("#4B5563"));
-            semParadas.setFont(Font.font("System", 12));
-            boxListaParadas.getChildren().setAll(semParadas);
+        boxListaEntregasEntregador.getChildren().clear();
+        if (ativasEConcluidas.isEmpty()) {
+            VBox vazio = new VBox(8);
+            vazio.setPadding(new Insets(14));
+            EstiloUi.aplicarPainelBranco(vazio);
+            Label lbl = new Label("Você não possui entregas atribuídas no momento. Confira a aba 'Entregas Abertas' ou aguarde despacho da loja.");
+            lbl.setTextFill(Color.web("#4B5563"));
+            lbl.setFont(Font.font("System", 12.5));
+            lbl.setWrapText(true);
+            vazio.getChildren().add(lbl);
+            boxListaEntregasEntregador.getChildren().add(vazio);
             return;
         }
 
-        ArrayList<String> idsEmpresas = new ArrayList<>();
-        for (Encomenda enc : atribuidas) {
-            if (!idsEmpresas.contains(enc.getEmpresaId())) {
-                idsEmpresas.add(enc.getEmpresaId());
-            }
+        for (Encomenda enc : ativasEConcluidas) {
+            boxListaEntregasEntregador.getChildren().add(criarCardEntrega(enc));
         }
-
-        ArrayList<RotaEntregador> rotasDoEntregador = new ArrayList<>();
-        ArrayList<Encomenda> sequenciaTotalParadas = new ArrayList<>();
-        Empresa empresaPrincipal = null;
-
-        for (String empId : idsEmpresas) {
-            Empresa emp = sessaoService.getUsuarioService().buscarEmpresaPorId(empId);
-            if (emp == null) {
-                continue;
-            }
-            if (empresaPrincipal == null) {
-                empresaPrincipal = emp;
-            }
-            ArrayList<Encomenda> pedidosDaLoja = new ArrayList<>();
-            for (Encomenda enc : atribuidas) {
-                if (empId.equals(enc.getEmpresaId())) {
-                    pedidosDaLoja.add(enc);
-                }
-            }
-            RotaEntregador rota = sessaoService.getOtimizadorRota().otimizar(
-                    emp, entregadorLogado, pedidosDaLoja, clientes, PRECO_COMBUSTIVEL_REF);
-            rotasDoEntregador.add(rota);
-            sequenciaTotalParadas.addAll(rota.getEncomendasOrdenadas());
-        }
-
-        int concluidas = 0;
-        Encomenda primeiraEmRota = null;
-        for (Encomenda e : sequenciaTotalParadas) {
-            if (e.getStatus() == StatusEntrega.ENTREGUE) {
-                concluidas++;
-            } else if (e.getStatus() == StatusEntrega.EM_ROTA && primeiraEmRota == null) {
-                primeiraEmRota = e;
-            }
-        }
-        int total = sequenciaTotalParadas.size();
-        double progresso = total == 0 ? 0.0 : (double) concluidas / total;
-
-        progressEntregas.setProgress(progresso);
-        lblProgressoTexto.setText(String.format("%d de %d entregas concluídas (%.0f%%)",
-                concluidas, total, progresso * 100.0));
-
-        double kmTotal = 0.0;
-        double minTotal = 0.0;
-        for (RotaEntregador rota : rotasDoEntregador) {
-            kmTotal += rota.getDistanciaTotalKm();
-            minTotal += rota.getTempoEstimadoMin();
-        }
-        lblMetricasRotaEntregador.setText(String.format(
-                "Extensão pelas ruas: %.2f km • Tempo estimado: %.0f min", kmTotal, minTotal));
-
-        this.paradaAtual = primeiraEmRota;
-
-        mapaRenderer.configurarDados(
-                sessaoService.getGrafoConquista(),
-                empresaPrincipal,
-                sequenciaTotalParadas,
-                clientes,
-                somenteEle);
-        mapaRenderer.setRotasVisiveis(rotasDoEntregador);
-        mapaRenderer.setCodigoParadaDestacada(paradaAtual == null ? null : paradaAtual.getCodigoEntrega());
-
-        atualizarCardParadaAtual(sequenciaTotalParadas);
-        renderizarListaSequencial(sequenciaTotalParadas);
     }
 
-    private void ordenarEncomendasPorId(ArrayList<Encomenda> lista) {
+    private void ordenarEntregas(ArrayList<Encomenda> lista) {
         for (int i = 0; i < lista.size() - 1; i++) {
             for (int j = i + 1; j < lista.size(); j++) {
-                if (lista.get(i).getId().compareTo(lista.get(j).getId()) > 0) {
+                if (deveVirDepois(lista.get(i), lista.get(j))) {
                     Encomenda aux = lista.get(i);
                     lista.set(i, lista.get(j));
                     lista.set(j, aux);
@@ -346,34 +196,138 @@ public class EntregadorController {
         }
     }
 
+    private boolean deveVirDepois(Encomenda a, Encomenda b) {
+        boolean aEntregue = a.getStatus() == StatusEntrega.ENTREGUE;
+        boolean bEntregue = b.getStatus() == StatusEntrega.ENTREGUE;
+        if (aEntregue != bEntregue) {
+            return aEntregue;
+        }
+        int cmpTurno = Integer.compare(a.getTurno().ordinal(), b.getTurno().ordinal());
+        if (cmpTurno != 0) {
+            return cmpTurno > 0;
+        }
+        Cliente ca = sessaoService.getUsuarioService().buscarClientePorId(a.getClienteId());
+        Cliente cb = sessaoService.getUsuarioService().buscarClientePorId(b.getClienteId());
+        String ba = ca != null ? ca.getBairro().getNome() : "";
+        String bb = cb != null ? cb.getBairro().getNome() : "";
+        return ba.compareTo(bb) > 0;
+    }
+
+    private VBox criarCardEntrega(Encomenda enc) {
+        VBox card = new VBox(9);
+        card.setPadding(new Insets(13));
+        boolean entregue = enc.getStatus() == StatusEntrega.ENTREGUE;
+        EstiloUi.aplicarPainelComFaixaLateral(card, entregue ? "#64748B" : EstiloUi.COR_NAVY);
+
+        Empresa emp = sessaoService.getUsuarioService().buscarEmpresaPorId(enc.getEmpresaId());
+        Cliente cli = sessaoService.getUsuarioService().buscarClientePorId(enc.getClienteId());
+
+        String nomeLoja = emp != null ? emp.getNome() : "Loja";
+        String nomeCli = cli != null ? cli.getNome() : "Cliente";
+        String enderecoCli = cli != null ? cli.getEnderecoCompleto() : "Vitória da Conquista";
+        String telCli = cli != null ? cli.getTelefone() : "—";
+
+        Label lblTitulo = new Label(enc.getNome() + " — " + nomeCli);
+        lblTitulo.setFont(Font.font("System", FontWeight.BOLD, 14));
+        lblTitulo.setTextFill(Color.web("#111827"));
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Button btnHist = new Button("Histórico");
+        EstiloUi.aplicarBotaoSecundario(btnHist);
+        btnHist.setOnAction(e -> EstiloUi.mostrarHistorico(enc));
+
+        Label badge = EstiloUi.criarBadgeStatus(enc.getStatus());
+
+        HBox topo = new HBox(8, lblTitulo, spacer, btnHist, badge);
+        topo.setAlignment(Pos.CENTER_LEFT);
+
+        Label lblDetalhes = new Label(
+                "Retirada: " + nomeLoja + " • Horário confirmado: " + enc.getAgendamentoResumo()
+                        + "\nDestino: " + enderecoCli + " • Tel: " + telCli);
+        lblDetalhes.setTextFill(Color.web("#374151"));
+        lblDetalhes.setFont(Font.font("System", 12));
+        lblDetalhes.setWrapText(true);
+
+        card.getChildren().addAll(topo, lblDetalhes);
+
+        if (!enc.getObservacaoRecebimento().isBlank()) {
+            Label lblObs = new Label("Observação do destinatário: " + enc.getObservacaoRecebimento());
+            lblObs.setFont(Font.font("System", FontWeight.BOLD, 12));
+            lblObs.setTextFill(Color.web("#92400E"));
+            lblObs.setWrapText(true);
+            card.getChildren().add(lblObs);
+        }
+
+        if (!entregue) {
+            TextField txtCodigo = new TextField();
+            txtCodigo.setPromptText("Código do cliente (RC-XXXX)");
+            txtCodigo.setPrefWidth(210);
+
+            Button btnConcluir = new Button("Validar Código e Concluir");
+            EstiloUi.aplicarBotaoVerde(btnConcluir);
+            btnConcluir.setOnAction(e -> {
+                boolean ok = sessaoService.getEncomendaService()
+                        .validarEConcluirEntrega(enc.getId(), txtCodigo.getText(), entregadorLogado.getNome());
+                if (ok) {
+                    renderizarMinhasEntregas();
+                    MainController.notificar("Entrega " + enc.getCodigoEntrega() + " concluída com sucesso!",
+                            MainController.TipoToast.SUCESSO);
+                } else {
+                    EstiloUi.mostrarAlerta(Alert.AlertType.WARNING, "Código Inválido",
+                            "O código informado não confere com o código RC-XXXX do cliente.");
+                }
+            });
+
+            Button btnAusente = new Button("Cliente Ausente");
+            EstiloUi.aplicarBotaoPerigo(btnAusente);
+            btnAusente.setOnAction(e -> {
+                TextInputDialog dlg = new TextInputDialog("Ninguém atendeu no endereço");
+                dlg.setTitle("Registrar Tentativa Frustrada");
+                dlg.setHeaderText("O destinatário não foi encontrado em " + enderecoCli + "?");
+                dlg.setContentText("Motivo:");
+                Optional<String> motivo = dlg.showAndWait();
+                if (motivo.isPresent()) {
+                    sessaoService.getEncomendaService().registrarTentativaFrustrada(
+                            enc.getId(), entregadorLogado.getNome(), motivo.get());
+                    renderizarMinhasEntregas();
+                    MainController.notificar("Tentativa frustrada registrada. Pedido liberado para o cliente reagendar.",
+                            MainController.TipoToast.INFO);
+                }
+            });
+
+            Region spAcoes = new Region();
+            HBox.setHgrow(spAcoes, Priority.ALWAYS);
+            HBox barraAcoes = new HBox(8, txtCodigo, btnConcluir, spAcoes, btnAusente);
+            barraAcoes.setAlignment(Pos.CENTER_LEFT);
+            card.getChildren().addAll(new Separator(), barraAcoes);
+        }
+
+        return card;
+    }
+
     private void renderizarMuralRotaCerta() {
         ArrayList<OfertaLoja> ofertas = sessaoService.getEncomendaService()
                 .listarEntregasPublicadasParaEntregador(entregadorLogado);
 
-        int totalLotes = ofertas.size();
-        tabMuralRotaCerta.setText("Entregas Rota Certa (" + totalLotes + ")");
+        tabMuralRotaCerta.setText("Entregas Abertas (" + ofertas.size() + ")");
         boxOfertasRotaCerta.getChildren().clear();
 
         if (ofertas.isEmpty()) {
             VBox vazio = new VBox(8);
-            vazio.setPadding(new Insets(12));
+            vazio.setPadding(new Insets(14));
             EstiloUi.aplicarPainelBranco(vazio);
-
             Label lbl = new Label("Não há novas entregas abertas no Rota Certa para você no momento.");
             lbl.setTextFill(Color.web("#4B5563"));
-            lbl.setFont(Font.font("System", 12));
-            lbl.setWrapText(true);
+            lbl.setFont(Font.font("System", 12.5));
             vazio.getChildren().add(lbl);
             boxOfertasRotaCerta.getChildren().add(vazio);
             return;
         }
 
-        ArrayList<Cliente> clientes = sessaoService.getUsuarioService().listarClientes();
-        ArrayList<Entregador> somenteEle = new ArrayList<>();
-        somenteEle.add(entregadorLogado);
-
         int jaEmRota = sessaoService.getEncomendaService().contarEmRotaPorEntregador(entregadorLogado.getId());
-        int vagasDisponiveis = Math.max(0, entregadorLogado.getCapacidadeMaxima() - jaEmRota);
+        int vagas = Math.max(0, entregadorLogado.getCapacidadeMaxima() - jaEmRota);
 
         for (OfertaLoja oferta : ofertas) {
             String empId = oferta.getEmpresaId();
@@ -382,100 +336,56 @@ public class EntregadorController {
                 continue;
             }
 
-            ArrayList<Encomenda> todasDoLote = oferta.getEncomendas();
-            int qtdAceitavel = vagasDisponiveis > 0
-                    ? Math.min(todasDoLote.size(), vagasDisponiveis)
-                    : Math.min(todasDoLote.size(), entregadorLogado.getCapacidadeMaxima());
-
-            ArrayList<Encomenda> subLote = new ArrayList<>();
-            for (int i = 0; i < qtdAceitavel; i++) {
-                subLote.add(todasDoLote.get(i));
-            }
-
-            RotaEntregador previa = sessaoService.getOtimizadorRota().otimizar(
-                    emp, entregadorLogado, subLote, clientes, PRECO_COMBUSTIVEL_REF);
+            ArrayList<Encomenda> lote = oferta.getEncomendas();
 
             VBox card = new VBox(8);
             card.setPadding(new Insets(12));
             EstiloUi.aplicarPainelComFaixaLateral(card, "#B45309");
 
-            Label lblLoja = new Label(emp.getNome());
+            Label lblLoja = new Label(emp.getNome() + " (" + emp.getEnderecoCompleto() + ")");
             lblLoja.setFont(Font.font("System", FontWeight.BOLD, 14));
             lblLoja.setTextFill(Color.web("#111827"));
 
-            Label lblQtd = EstiloUi.criarBadge(
-                    subLote.size() + (subLote.size() == 1 ? " entrega" : " entregas"),
-                    "#FEF3C7", "#92400E");
-
             Region sp = new Region();
             HBox.setHgrow(sp, Priority.ALWAYS);
+
+            Label lblQtd = EstiloUi.criarBadge(
+                    lote.size() + (lote.size() == 1 ? " entrega confirmada" : " entregas confirmadas"),
+                    "#FEF3C7", "#92400E");
+
             HBox topo = new HBox(8, lblLoja, sp, lblQtd);
             topo.setAlignment(Pos.CENTER_LEFT);
 
-            Label lblSaida = new Label("Saída / Retirada: " + emp.getPontoBase().toString());
-            lblSaida.setFont(Font.font("System", FontWeight.BOLD, 12));
-            lblSaida.setTextFill(Color.web("#1F2937"));
-            lblSaida.setWrapText(true);
-
-            ArrayList<String> destinosUnicos = new ArrayList<>();
-            for (Encomenda e : subLote) {
-                Cliente cli = sessaoService.getUsuarioService().buscarClientePorId(e.getClienteId());
+            ArrayList<String> bairrosUnicos = new ArrayList<>();
+            for (Encomenda enc : lote) {
+                Cliente cli = sessaoService.getUsuarioService().buscarClientePorId(enc.getClienteId());
                 if (cli != null) {
-                    String textoDest = cli.getPontoEndereco().getNome() + " (" + cli.getPontoEndereco().getBairro() + ")";
-                    if (!destinosUnicos.contains(textoDest)) {
-                        destinosUnicos.add(textoDest);
+                    String b = cli.getBairro().getNome() + " (" + enc.getTurno().getDescricao() + ")";
+                    if (!bairrosUnicos.contains(b)) {
+                        bairrosUnicos.add(b);
                     }
                 }
             }
-            String bairrosDestino = String.join(" • ", destinosUnicos);
 
-            Label lblInfo = new Label(String.format(
-                    "Trajeto estimado: %.2f km • %.0f min • Combustível est.: R$ %.2f\nDestinos: %s",
-                    previa.getDistanciaTotalKm(), previa.getTempoEstimadoMin(),
-                    previa.getCustoCombustivel(), bairrosDestino));
-            lblInfo.setTextFill(Color.web("#4B5563"));
-            lblInfo.setFont(Font.font("System", 12));
-            lblInfo.setWrapText(true);
+            Label lblDest = new Label("Bairros / Turnos confirmados: " + String.join(" • ", bairrosUnicos));
+            lblDest.setTextFill(Color.web("#4B5563"));
+            lblDest.setFont(Font.font("System", 12));
+            lblDest.setWrapText(true);
 
-            Button btnVerMapa = new Button("Ver Rota no Mapa");
-            EstiloUi.aplicarBotaoSecundario(btnVerMapa);
-            btnVerMapa.setOnAction(e -> {
-                mapaRenderer.configurarDados(
-                        sessaoService.getGrafoConquista(),
-                        emp,
-                        subLote,
-                        clientes,
-                        somenteEle);
-                ArrayList<RotaEntregador> previaLista = new ArrayList<>();
-                previaLista.add(previa);
-                mapaRenderer.setRotasVisiveis(previaLista);
-                mapaRenderer.setCodigoParadaDestacada(null);
-                MainController.notificar("Visualizando prévia da rota de " + emp.getNome() + " no mapa.",
-                        MainController.TipoToast.INFO);
-            });
-
-            Button btnConfirmar = new Button(
-                    vagasDisponiveis > 0 ? "Confirmar Entrega" : "Capacidade Cheia");
-            EstiloUi.aplicarBotaoVerde(btnConfirmar);
-            btnConfirmar.setDisable(vagasDisponiveis <= 0);
-            HBox.setHgrow(btnConfirmar, Priority.ALWAYS);
-            btnConfirmar.setMaxWidth(Double.MAX_VALUE);
-            btnConfirmar.setOnAction(e -> {
+            Button btnAceitar = new Button(vagas > 0 ? "Aceitar Entregas" : "Capacidade Cheia");
+            EstiloUi.aplicarBotaoVerde(btnAceitar);
+            btnAceitar.setDisable(vagas <= 0);
+            btnAceitar.setOnAction(e -> {
                 try {
                     int aceitas = sessaoService.getEncomendaService()
-                            .aceitarEntregaPublicada(empId, entregadorLogado, subLote);
+                            .aceitarEntregaPublicada(empId, entregadorLogado, lote);
                     if (aceitas > 0) {
-                        atualizarRotaEMapa();
+                        renderizarMinhasEntregas();
                         renderizarMuralRotaCerta();
-                        tabPaneEntregador.getSelectionModel().select(tabMinhaRota);
+                        tabPaneEntregador.getSelectionModel().select(tabMinhasEntregas);
                         MainController.notificar(
-                                "Entrega confirmada! " + aceitas + " parada(s) de " + emp.getNome()
-                                        + " adicionada(s) à sua rota.",
+                                aceitas + " entrega(s) de " + emp.getNome() + " adicionada(s) à sua lista!",
                                 MainController.TipoToast.SUCESSO);
-                    } else {
-                        renderizarMuralRotaCerta();
-                        MainController.notificar("Esta entrega já foi confirmada por outro entregador.",
-                                MainController.TipoToast.INFO);
                     }
                 } catch (EntregadorIndisponivelException ex) {
                     MainController.notificar(ex.getMessage(), MainController.TipoToast.ERRO);
@@ -486,134 +396,14 @@ public class EntregadorController {
             Button btnRecusar = new Button("Recusar");
             EstiloUi.aplicarBotaoPerigo(btnRecusar);
             btnRecusar.setOnAction(e -> {
-                sessaoService.getEncomendaService()
-                        .recusarEntregaPublicada(entregadorLogado.getId(), empId);
+                sessaoService.getEncomendaService().recusarEntregaPublicada(entregadorLogado.getId(), empId);
                 renderizarMuralRotaCerta();
-                atualizarRotaEMapa();
-                MainController.notificar("Entrega de " + emp.getNome() + " recusada.",
-                        MainController.TipoToast.INFO);
+                MainController.notificar("Oferta de " + emp.getNome() + " recusada.", MainController.TipoToast.INFO);
             });
 
-            HBox acoes = new HBox(8, btnConfirmar, btnRecusar);
-            card.getChildren().addAll(topo, lblSaida, lblInfo, btnVerMapa, new Separator(), acoes);
+            HBox acoes = new HBox(8, btnAceitar, btnRecusar);
+            card.getChildren().addAll(topo, lblDest, new Separator(), acoes);
             boxOfertasRotaCerta.getChildren().add(card);
         }
-    }
-
-    private void atualizarCardParadaAtual(ArrayList<Encomenda> sequencia) {
-        ocultarErroValidacao();
-        if (paradaAtual == null) {
-            lblParadaAtualTitulo.setText("Rota Concluída!");
-            lblParadaAtualDetalhes.setText("Todas as suas paradas atribuídas já foram entregues.");
-            txtCodigoValidacao.clear();
-            txtCodigoValidacao.setDisable(true);
-            btnValidarEntrega.setDisable(true);
-            return;
-        }
-
-        int numeroParada = sequencia.indexOf(paradaAtual) + 1;
-        Cliente cli = sessaoService.getUsuarioService().buscarClientePorId(paradaAtual.getClienteId());
-        String nomeCliente = cli != null ? cli.getNome() : "Destinatário";
-        String ponto = cli != null ? cli.getPontoEndereco().toString() : "Vitória da Conquista";
-        String tel = cli != null ? cli.getTelefone() : "—";
-
-        lblParadaAtualTitulo.setText("Parada Atual (#" + numeroParada + ") — " + nomeCliente);
-        lblParadaAtualDetalhes.setText(
-                "Encomenda: " + paradaAtual.getNome()
-                        + "\nDestino: " + ponto
-                        + "\nTelefone do cliente: " + tel);
-
-        txtCodigoValidacao.setDisable(false);
-        btnValidarEntrega.setDisable(false);
-    }
-
-    private void renderizarListaSequencial(ArrayList<Encomenda> sequencia) {
-        boxListaParadas.getChildren().clear();
-        for (int i = 0; i < sequencia.size(); i++) {
-            Encomenda enc = sequencia.get(i);
-            Cliente cli = sessaoService.getUsuarioService().buscarClientePorId(enc.getClienteId());
-            boolean isAtual = enc.equals(paradaAtual);
-            boolean isEntregue = enc.getStatus() == StatusEntrega.ENTREGUE;
-
-            HBox row = new HBox(10);
-            row.setAlignment(Pos.CENTER_LEFT);
-            row.setPadding(new Insets(8));
-            EstiloUi.aplicarFundo(row, isAtual ? "#ECFEFF" : "#F8FAFC", 5);
-            EstiloUi.aplicarBorda(row, isAtual ? "#0F4C5C" : "#CBD5E1", 5, isAtual ? 1.5 : 1.0);
-
-            String corBolinha = isEntregue ? "#475569" : entregadorLogado.getCorRotaHex();
-            StackPane num = EstiloUi.criarMarcadorNumerado(i + 1, corBolinha);
-
-            String nomeCli = cli != null ? cli.getNome() : "Cliente";
-            String pontoStr = cli != null ? cli.getPontoEndereco().toString() : "—";
-
-            Label lblNomeCli = new Label(nomeCli);
-            lblNomeCli.setFont(Font.font("System", FontWeight.BOLD, 12));
-            lblNomeCli.setTextFill(Color.web("#1F2937"));
-
-            Label lblDet = new Label(enc.getNome() + " • " + pontoStr);
-            lblDet.setTextFill(Color.web("#4B5563"));
-            lblDet.setFont(Font.font("System", 11.5));
-            lblDet.setWrapText(true);
-
-            VBox info = new VBox(2, lblNomeCli, lblDet);
-            HBox.setHgrow(info, Priority.ALWAYS);
-
-            Region spacer = new Region();
-            HBox.setHgrow(spacer, Priority.NEVER);
-
-            Label badge;
-            if (isEntregue) {
-                badge = EstiloUi.criarBadge("ENTREGUE ✓", "#E2E8F0", "#334155");
-            } else if (isAtual) {
-                badge = EstiloUi.criarBadge("ATUAL", "#DBEAFE", "#1E40AF");
-            } else {
-                badge = EstiloUi.criarBadge("PRÓXIMA", "#FEF3C7", "#92400E");
-            }
-
-            row.getChildren().addAll(num, info, spacer, badge);
-            boxListaParadas.getChildren().add(row);
-        }
-    }
-
-    @FXML
-    private void onValidarEntrega() {
-        if (paradaAtual == null) {
-            return;
-        }
-        String codigoDigitado = txtCodigoValidacao.getText();
-        if (codigoDigitado == null || codigoDigitado.isBlank()) {
-            mostrarErroValidacao("Digite o código de entrega informado pelo destinatário (formato RC-XXXX).");
-            return;
-        }
-
-        boolean ok = sessaoService.getEncomendaService()
-                .validarEConcluirEntrega(paradaAtual.getId(), codigoDigitado);
-
-        if (ok) {
-            String codigoConcluido = paradaAtual.getCodigoEntrega();
-            txtCodigoValidacao.clear();
-            ocultarErroValidacao();
-            atualizarRotaEMapa();
-            MainController.notificar(
-                    "Entrega " + codigoConcluido + " validada e concluída.",
-                    MainController.TipoToast.SUCESSO);
-        } else {
-            mostrarErroValidacao("Código inválido para esta parada. Confira o código RC-XXXX com o cliente.");
-            txtCodigoValidacao.requestFocus();
-            txtCodigoValidacao.selectAll();
-        }
-    }
-
-    private void mostrarErroValidacao(String msg) {
-        lblErroValidacao.setText(msg);
-        lblErroValidacao.setVisible(true);
-        lblErroValidacao.setManaged(true);
-    }
-
-    private void ocultarErroValidacao() {
-        lblErroValidacao.setText("");
-        lblErroValidacao.setVisible(false);
-        lblErroValidacao.setManaged(false);
     }
 }

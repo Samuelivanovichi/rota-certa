@@ -1,22 +1,24 @@
 package com.rotacerta.service;
 
+import com.rotacerta.model.BairroConquista;
 import com.rotacerta.model.Cliente;
 import com.rotacerta.model.Empresa;
 import com.rotacerta.model.Encomenda;
 import com.rotacerta.model.Entregador;
-import com.rotacerta.model.PontoMapa;
 import com.rotacerta.model.StatusEntrega;
 import com.rotacerta.model.TipoVeiculo;
+import com.rotacerta.model.TurnoEntrega;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-// Salva e le os arquivos CSV na pasta dados_rotacerta/
+// Salva e carrega os dados do sistema em arquivos CSV na pasta dados_rotacerta/
 public class PersistenciaCsvService {
 
     private static final String DIR_PADRAO = "dados_rotacerta";
@@ -54,7 +56,7 @@ public class PersistenciaCsvService {
         try {
             garantirDiretorio();
             ArrayList<String> linhas = new ArrayList<>();
-            linhas.add("id,nome,login,senha,cnpj,pontoBaseId");
+            linhas.add("id,nome,login,senha,cnpj,endereco,bairro");
             for (Empresa emp : empresas) {
                 linhas.add(String.join(",",
                         escape(emp.getId()),
@@ -62,7 +64,8 @@ public class PersistenciaCsvService {
                         escape(emp.getLogin()),
                         escape(emp.getSenha()),
                         escape(emp.getCnpj()),
-                        String.valueOf(emp.getPontoBase().getId())));
+                        escape(emp.getEndereco()),
+                        escape(emp.getBairro().name())));
             }
             Files.write(diretorioDados.resolve(ARQ_EMPRESAS), linhas, StandardCharsets.UTF_8);
         } catch (IOException e) {
@@ -84,13 +87,13 @@ public class PersistenciaCsvService {
                     continue;
                 }
                 ArrayList<String> cols = parseCsvLine(linha);
-                if (cols.size() < 6) {
+                if (cols.size() < 7) {
                     continue;
                 }
-                int pontoId = Integer.parseInt(cols.get(5).trim());
-                PontoMapa ponto = MapaConquistaData.buscarPorIdObrigatorio(pontoId);
+                BairroConquista bairro = BairroConquista.valueOf(cols.get(6).trim());
                 resultado.add(new Empresa(
-                        cols.get(0), cols.get(1), cols.get(2), cols.get(3), cols.get(4), ponto));
+                        cols.get(0), cols.get(1), cols.get(2), cols.get(3),
+                        cols.get(4), cols.get(5), bairro));
             }
         } catch (IOException e) {
             throw new IllegalStateException("Erro ao carregar empresas.csv: " + e.getMessage(), e);
@@ -104,7 +107,7 @@ public class PersistenciaCsvService {
         try {
             garantirDiretorio();
             ArrayList<String> linhas = new ArrayList<>();
-            linhas.add("id,nome,login,senha,telefone,pontoEnderecoId,codigoVinculo,empresasVinculadas");
+            linhas.add("id,nome,login,senha,telefone,endereco,bairro,codigoVinculo,empresasVinculadas");
             for (Cliente cli : clientes) {
                 linhas.add(String.join(",",
                         escape(cli.getId()),
@@ -112,7 +115,8 @@ public class PersistenciaCsvService {
                         escape(cli.getLogin()),
                         escape(cli.getSenha()),
                         escape(cli.getTelefone()),
-                        String.valueOf(cli.getPontoEndereco().getId()),
+                        escape(cli.getEndereco()),
+                        escape(cli.getBairro().name()),
                         escape(cli.getCodigoVinculo()),
                         escape(String.join(";", cli.getEmpresasVinculadasIds()))));
             }
@@ -136,19 +140,14 @@ public class PersistenciaCsvService {
                     continue;
                 }
                 ArrayList<String> cols = parseCsvLine(linha);
-                if (cols.size() < 6) {
+                if (cols.size() < 9) {
                     continue;
                 }
-                int pontoId = Integer.parseInt(cols.get(5).trim());
-                PontoMapa ponto = MapaConquistaData.buscarPorIdObrigatorio(pontoId);
-                String codigoVinculo = cols.size() >= 7 ? cols.get(6) : null;
-                ArrayList<String> empresasVinculadas = cols.size() >= 8
-                        ? parseIdList(cols.get(7))
-                        : new ArrayList<>();
-
+                BairroConquista bairro = BairroConquista.valueOf(cols.get(6).trim());
+                ArrayList<String> empIds = parseListaSeparada(cols.get(8), ";");
                 resultado.add(new Cliente(
                         cols.get(0), cols.get(1), cols.get(2), cols.get(3),
-                        cols.get(4), ponto, codigoVinculo, empresasVinculadas));
+                        cols.get(4), cols.get(5), bairro, cols.get(7), empIds));
             }
         } catch (IOException e) {
             throw new IllegalStateException("Erro ao carregar clientes.csv: " + e.getMessage(), e);
@@ -162,7 +161,7 @@ public class PersistenciaCsvService {
         try {
             garantirDiretorio();
             ArrayList<String> linhas = new ArrayList<>();
-            linhas.add("id,nome,login,senha,veiculo,consumoKmPorLitro,capacidadeMaxima,disponivel,corRotaHex,codigoVinculo,empresasVinculadas");
+            linhas.add("id,nome,login,senha,veiculo,consumoKmPorLitro,capacidadeMaxima,disponivel,codigoVinculo,empresasVinculadas");
             for (Entregador ent : entregadores) {
                 linhas.add(String.join(",",
                         escape(ent.getId()),
@@ -173,7 +172,6 @@ public class PersistenciaCsvService {
                         String.format(Locale.ROOT, "%.2f", ent.getConsumoKmPorLitro()),
                         String.valueOf(ent.getCapacidadeMaxima()),
                         String.valueOf(ent.isDisponivel()),
-                        escape(ent.getCorRotaHex()),
                         escape(ent.getCodigoVinculo()),
                         escape(String.join(";", ent.getEmpresasVinculadasIds()))));
             }
@@ -191,43 +189,23 @@ public class PersistenciaCsvService {
         }
         try {
             List<String> linhas = Files.readAllLines(arquivo, StandardCharsets.UTF_8);
-            if (linhas.isEmpty()) {
-                return resultado;
-            }
-            boolean formatoComConsumo = linhas.get(0).contains("consumoKmPorLitro");
             for (int i = 1; i < linhas.size(); i++) {
                 String linha = linhas.get(i);
                 if (linha.isBlank()) {
                     continue;
                 }
                 ArrayList<String> cols = parseCsvLine(linha);
-                if (cols.size() < 8) {
+                if (cols.size() < 10) {
                     continue;
                 }
-
                 TipoVeiculo veiculo = TipoVeiculo.valueOf(cols.get(4).trim());
-                if (formatoComConsumo && cols.size() >= 10) {
-                    double consumo = Double.parseDouble(cols.get(5).trim());
-                    int capacidade = Integer.parseInt(cols.get(6).trim());
-                    boolean disponivel = Boolean.parseBoolean(cols.get(7).trim());
-                    String cor = cols.get(8);
-                    String codigo = cols.get(9);
-                    ArrayList<String> empIds = cols.size() >= 11 ? parseIdList(cols.get(10)) : new ArrayList<>();
-                    resultado.add(new Entregador(
-                            cols.get(0), cols.get(1), cols.get(2), cols.get(3),
-                            veiculo, consumo, capacidade, disponivel, cor, codigo, empIds));
-                } else {
-                    int capacidade = Integer.parseInt(cols.get(5).trim());
-                    boolean disponivel = Boolean.parseBoolean(cols.get(6).trim());
-                    String cor = cols.get(7);
-                    String codigo = cols.size() >= 9 ? cols.get(8) : null;
-                    ArrayList<String> empIds = cols.size() >= 11 ? parseIdList(cols.get(10))
-                            : (cols.size() == 10 ? parseIdList(cols.get(9)) : new ArrayList<>());
-                    resultado.add(new Entregador(
-                            cols.get(0), cols.get(1), cols.get(2), cols.get(3),
-                            veiculo, veiculo.getRendimentoKmPorLitro(),
-                            capacidade, disponivel, cor, codigo, empIds));
-                }
+                double consumo = Double.parseDouble(cols.get(5).trim());
+                int capacidade = Integer.parseInt(cols.get(6).trim());
+                boolean disponivel = Boolean.parseBoolean(cols.get(7).trim());
+                ArrayList<String> empIds = parseListaSeparada(cols.get(9), ";");
+                resultado.add(new Entregador(
+                        cols.get(0), cols.get(1), cols.get(2), cols.get(3),
+                        veiculo, consumo, capacidade, disponivel, cols.get(8), empIds));
             }
         } catch (IOException e) {
             throw new IllegalStateException("Erro ao carregar entregadores.csv: " + e.getMessage(), e);
@@ -241,8 +219,12 @@ public class PersistenciaCsvService {
         try {
             garantirDiretorio();
             ArrayList<String> linhas = new ArrayList<>();
-            linhas.add("id,nome,codigoEntrega,empresaId,clienteId,entregadorId,status,publicadaNoRotaCerta");
+            linhas.add("id,nome,codigoEntrega,empresaId,clienteId,entregadorId,dataPrevista,turno,status,observacao,publicadaNoRotaCerta,viagensEvitadas,tentativasFrustradas,historico");
             for (Encomenda enc : encomendas) {
+                ArrayList<String> histLimpo = new ArrayList<>();
+                for (String ev : enc.getHistorico()) {
+                    histLimpo.add(ev.replace("|", "/"));
+                }
                 linhas.add(String.join(",",
                         escape(enc.getId()),
                         escape(enc.getNome()),
@@ -250,8 +232,14 @@ public class PersistenciaCsvService {
                         escape(enc.getEmpresaId()),
                         escape(enc.getClienteId()),
                         escape(enc.getEntregadorId() == null ? "" : enc.getEntregadorId()),
+                        escape(enc.getDataPrevista().toString()),
+                        escape(enc.getTurno().name()),
                         escape(enc.getStatus().name()),
-                        String.valueOf(enc.isPublicadaNoRotaCerta())));
+                        escape(enc.getObservacaoRecebimento()),
+                        String.valueOf(enc.isPublicadaNoRotaCerta()),
+                        String.valueOf(enc.getViagensEvitadas()),
+                        String.valueOf(enc.getTentativasFrustradas()),
+                        escape(String.join("||", histLimpo))));
             }
             Files.write(diretorioDados.resolve(ARQ_ENCOMENDAS), linhas, StandardCharsets.UTF_8);
         } catch (IOException e) {
@@ -273,15 +261,23 @@ public class PersistenciaCsvService {
                     continue;
                 }
                 ArrayList<String> cols = parseCsvLine(linha);
-                if (cols.size() < 7) {
+                if (cols.size() < 14) {
                     continue;
                 }
                 String entregadorId = cols.get(5).isBlank() ? null : cols.get(5);
-                StatusEntrega status = StatusEntrega.valueOf(cols.get(6).trim());
-                boolean publicadaNoRotaCerta = cols.size() >= 8 && Boolean.parseBoolean(cols.get(7).trim());
+                LocalDate dataPrevista = LocalDate.parse(cols.get(6).trim());
+                TurnoEntrega turno = TurnoEntrega.valueOf(cols.get(7).trim());
+                StatusEntrega status = StatusEntrega.valueOf(cols.get(8).trim());
+                String obs = cols.get(9);
+                boolean publicada = Boolean.parseBoolean(cols.get(10).trim());
+                int evitadas = Integer.parseInt(cols.get(11).trim());
+                int frustradas = Integer.parseInt(cols.get(12).trim());
+                ArrayList<String> historico = parseListaSeparada(cols.get(13), "\\|\\|");
+
                 resultado.add(new Encomenda(
-                        cols.get(0), cols.get(1), cols.get(2), cols.get(3),
-                        cols.get(4), entregadorId, status, publicadaNoRotaCerta));
+                        cols.get(0), cols.get(1), cols.get(2), cols.get(3), cols.get(4),
+                        entregadorId, dataPrevista, turno, status, obs,
+                        publicada, evitadas, frustradas, historico));
             }
         } catch (IOException e) {
             throw new IllegalStateException("Erro ao carregar encomendas.csv: " + e.getMessage(), e);
@@ -289,19 +285,19 @@ public class PersistenciaCsvService {
         return resultado;
     }
 
-    private static ArrayList<String> parseIdList(String campo) {
-        ArrayList<String> ids = new ArrayList<>();
+    private static ArrayList<String> parseListaSeparada(String campo, String regexSeparador) {
+        ArrayList<String> itens = new ArrayList<>();
         if (campo == null || campo.isBlank()) {
-            return ids;
+            return itens;
         }
-        String[] partes = campo.split(";");
+        String[] partes = campo.split(regexSeparador);
         for (String parte : partes) {
             String limpo = parte.trim();
-            if (!limpo.isBlank() && !ids.contains(limpo)) {
-                ids.add(limpo);
+            if (!limpo.isBlank()) {
+                itens.add(limpo);
             }
         }
-        return ids;
+        return itens;
     }
 
     private static String escape(String valor) {

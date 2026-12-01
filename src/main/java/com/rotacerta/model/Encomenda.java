@@ -1,27 +1,36 @@
 package com.rotacerta.model;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
-// Pedido criado pela empresa para entrega ao cliente
+// Encomenda com data, turno, confirmacao de presenca e historico de eventos
 public class Encomenda {
     private static final Random RANDOM = new Random();
+    private static final DateTimeFormatter DATA_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter DATA_HORA_FMT = DateTimeFormatter.ofPattern("dd/MM HH:mm");
 
-    private String id, nome, codigoEntrega, empresaId, clienteId, entregadorId;
+    private String id, nome, codigoEntrega, empresaId, clienteId, entregadorId, observacaoRecebimento;
+    private LocalDate dataPrevista;
+    private TurnoEntrega turno;
     private StatusEntrega status;
     private boolean publicadaNoRotaCerta;
+    private int viagensEvitadas, tentativasFrustradas;
+    private ArrayList<String> historico = new ArrayList<>();
 
     public Encomenda(String id, String nome, String codigoEntrega, String empresaId,
-                     String clienteId, String entregadorId, StatusEntrega status) {
-        this(id, nome, codigoEntrega, empresaId, clienteId, entregadorId, status, false);
-    }
-
-    public Encomenda(String id, String nome, String codigoEntrega, String empresaId,
-                     String clienteId, String entregadorId, StatusEntrega status, boolean publicadaNoRotaCerta) {
+                     String clienteId, String entregadorId, LocalDate dataPrevista,
+                     TurnoEntrega turno, StatusEntrega status, String observacaoRecebimento,
+                     boolean publicadaNoRotaCerta, int viagensEvitadas, int tentativasFrustradas,
+                     List<String> historico) {
         if (id == null || id.isBlank()) {
             throw new IllegalArgumentException("ID da encomenda e obrigatorio.");
         }
         if (nome == null || nome.isBlank()) {
-            throw new IllegalArgumentException("Nome da encomenda e obrigatorio.");
+            throw new IllegalArgumentException("Descricao da encomenda e obrigatoria.");
         }
         if (empresaId == null || empresaId.isBlank()) {
             throw new IllegalArgumentException("Empresa e obrigatoria.");
@@ -32,6 +41,7 @@ public class Encomenda {
         if (status == null) {
             throw new IllegalArgumentException("Status e obrigatorio.");
         }
+
         this.id = id.trim();
         this.nome = nome.trim();
         this.codigoEntrega = (codigoEntrega == null || codigoEntrega.isBlank())
@@ -40,13 +50,40 @@ public class Encomenda {
         this.empresaId = empresaId.trim();
         this.clienteId = clienteId.trim();
         this.entregadorId = (entregadorId == null || entregadorId.isBlank()) ? null : entregadorId.trim();
+        this.dataPrevista = dataPrevista != null ? dataPrevista : LocalDate.now();
+        this.turno = turno != null ? turno : TurnoEntrega.TARDE;
         this.status = status;
+        this.observacaoRecebimento = observacaoRecebimento == null ? "" : observacaoRecebimento.trim();
         this.publicadaNoRotaCerta = publicadaNoRotaCerta;
+        this.viagensEvitadas = Math.max(0, viagensEvitadas);
+        this.tentativasFrustradas = Math.max(0, tentativasFrustradas);
+
+        if (historico != null) {
+            for (String item : historico) {
+                if (item != null && !item.isBlank()) {
+                    this.historico.add(item.trim());
+                }
+            }
+        }
     }
 
     public static String gerarCodigoPadrao() {
-        int numero = 1000 + RANDOM.nextInt(9000);
-        return "RC-" + numero;
+        return "RC-" + (1000 + RANDOM.nextInt(9000));
+    }
+
+    public void registrarEvento(String descricao) {
+        if (descricao != null && !descricao.isBlank()) {
+            String carimbo = LocalDateTime.now().format(DATA_HORA_FMT);
+            historico.add(carimbo + " - " + descricao.trim());
+        }
+    }
+
+    public String getDataFormatada() {
+        return dataPrevista.format(DATA_FMT);
+    }
+
+    public String getAgendamentoResumo() {
+        return getDataFormatada() + " • " + turno.getDescricao();
     }
 
     public String getId() {
@@ -58,41 +95,21 @@ public class Encomenda {
     }
 
     public void setNome(String nome) {
-        if (nome == null || nome.isBlank()) {
-            throw new IllegalArgumentException("Nome nao pode ficar vazio.");
+        if (nome != null && !nome.isBlank()) {
+            this.nome = nome.trim();
         }
-        this.nome = nome.trim();
     }
 
     public String getCodigoEntrega() {
         return codigoEntrega;
     }
 
-    public void setCodigoEntrega(String codigoEntrega) {
-        if (codigoEntrega == null || codigoEntrega.isBlank()) {
-            throw new IllegalArgumentException("Codigo nao pode ficar vazio.");
-        }
-        this.codigoEntrega = codigoEntrega.trim().toUpperCase();
-    }
-
     public String getEmpresaId() {
         return empresaId;
     }
 
-    public void setEmpresaId(String empresaId) {
-        if (empresaId != null && !empresaId.isBlank()) {
-            this.empresaId = empresaId.trim();
-        }
-    }
-
     public String getClienteId() {
         return clienteId;
-    }
-
-    public void setClienteId(String clienteId) {
-        if (clienteId != null && !clienteId.isBlank()) {
-            this.clienteId = clienteId.trim();
-        }
     }
 
     public String getEntregadorId() {
@@ -101,6 +118,26 @@ public class Encomenda {
 
     public void setEntregadorId(String entregadorId) {
         this.entregadorId = (entregadorId == null || entregadorId.isBlank()) ? null : entregadorId.trim();
+    }
+
+    public LocalDate getDataPrevista() {
+        return dataPrevista;
+    }
+
+    public void setDataPrevista(LocalDate dataPrevista) {
+        if (dataPrevista != null) {
+            this.dataPrevista = dataPrevista;
+        }
+    }
+
+    public TurnoEntrega getTurno() {
+        return turno;
+    }
+
+    public void setTurno(TurnoEntrega turno) {
+        if (turno != null) {
+            this.turno = turno;
+        }
     }
 
     public StatusEntrega getStatus() {
@@ -113,12 +150,40 @@ public class Encomenda {
         }
     }
 
+    public String getObservacaoRecebimento() {
+        return observacaoRecebimento;
+    }
+
+    public void setObservacaoRecebimento(String observacaoRecebimento) {
+        this.observacaoRecebimento = observacaoRecebimento == null ? "" : observacaoRecebimento.trim();
+    }
+
     public boolean isPublicadaNoRotaCerta() {
         return publicadaNoRotaCerta;
     }
 
     public void setPublicadaNoRotaCerta(boolean publicadaNoRotaCerta) {
         this.publicadaNoRotaCerta = publicadaNoRotaCerta;
+    }
+
+    public int getViagensEvitadas() {
+        return viagensEvitadas;
+    }
+
+    public void incrementarViagensEvitadas() {
+        this.viagensEvitadas++;
+    }
+
+    public int getTentativasFrustradas() {
+        return tentativasFrustradas;
+    }
+
+    public void incrementarTentativasFrustradas() {
+        this.tentativasFrustradas++;
+    }
+
+    public ArrayList<String> getHistorico() {
+        return new ArrayList<>(historico);
     }
 
     @Override
