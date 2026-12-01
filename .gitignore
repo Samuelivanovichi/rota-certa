@@ -1,0 +1,7 @@
+target/
+dados_rotacerta/
+*.class
+*.log
+.idea/
+.vscode/
+.DS_Store

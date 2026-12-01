@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Font?>
+
+<BorderPane fx:id="raizPane" prefHeight="700.0" prefWidth="1120.0"
+            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.rotacerta.controller.TelaEmpresaIndicadoresController">
+    <top>
+        <HBox fx:id="barraTopo" alignment="CENTER_LEFT" spacing="10.0">
+            <padding><Insets top="12" right="18" bottom="12" left="18"/></padding>
+            <VBox spacing="2.0">
+                <Label fx:id="lblTituloTopo" text="Rota Certa • Painel de Indicadores"><font><Font name="System Bold" size="17.0"/></font></Label>
+                <Label fx:id="lblNomeEmpresa" text="Empresa"/>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="btnNavPedidos" onAction="#handleVoltarPedidos" text="Pedidos"/>
+            <Button fx:id="btnNavIndicadores" text="Indicadores"/>
+            <Button fx:id="btnSair" onAction="#handleSair" text="Sair"/>
+        </HBox>
+    </top>
+
+    <center>
+        <VBox spacing="14.0">
+            <padding><Insets top="14" right="18" bottom="16" left="18"/></padding>
+
+            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                <Label text="Período:"><font><Font name="System Bold" size="13.0"/></font></Label>
+                <ComboBox fx:id="cbPeriodo" prefWidth="200.0"/>
+                <Button fx:id="btnAtualizar" onAction="#handleAtualizar" text="Atualizar"/>
+            </HBox>
+
+            <HBox spacing="12.0">
+                <VBox fx:id="cardTotal" spacing="4.0" HBox.hgrow="ALWAYS">
+                    <padding><Insets top="12" right="14" bottom="12" left="14"/></padding>
+                    <Label text="Total cadastrados"/>
+                    <Label fx:id="lblTotal" text="0"><font><Font name="System Bold" size="28.0"/></font></Label>
+                    <Label fx:id="lblAndamento" text="0 em andamento"/>
+                </VBox>
+                <VBox fx:id="cardConcluidas" spacing="4.0" HBox.hgrow="ALWAYS">
+                    <padding><Insets top="12" right="14" bottom="12" left="14"/></padding>
+                    <Label text="Concluídas vs. Não realizadas"/>
+                    <Label fx:id="lblConcluidas" text="0 / 0"><font><Font name="System Bold" size="28.0"/></font></Label>
+                    <Label text="Entregues / Insucesso"/>
+                </VBox>
+                <VBox fx:id="cardReagendados" spacing="4.0" HBox.hgrow="ALWAYS">
+                    <padding><Insets top="12" right="14" bottom="12" left="14"/></padding>
+                    <Label text="Pedidos reagendados"/>
+                    <Label fx:id="lblReagendados" text="0"><font><Font name="System Bold" size="28.0"/></font></Label>
+                    <Label text="Solicitados e aprovados"/>
+                </VBox>
+                <VBox fx:id="cardTaxa" spacing="4.0" HBox.hgrow="ALWAYS">
+                    <padding><Insets top="12" right="14" bottom="12" left="14"/></padding>
+                    <Label text="Percentual de sucesso"/>
+                    <Label fx:id="lblTaxa" text="0,0%"><font><Font name="System Bold" size="28.0"/></font></Label>
+                    <Label text="Sobre entregas finalizadas"/>
+                </VBox>
+            </HBox>
+
+            <HBox spacing="14.0" VBox.vgrow="ALWAYS">
+                <VBox fx:id="cardMotivos" prefWidth="390.0" spacing="6.0">
+                    <padding><Insets top="12" right="14" bottom="12" left="14"/></padding>
+                    <Label text="Motivos mais frequentes de insucesso"><font><Font name="System Bold" size="13.0"/></font></Label>
+                    <TableView fx:id="tabelaMotivos" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="colMotivo" prefWidth="260.0" text="Motivo"/>
+                            <TableColumn fx:id="colQtd" prefWidth="95.0" text="Qtd"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+
+                <VBox fx:id="cardDesempenho" spacing="6.0" HBox.hgrow="ALWAYS">
+                    <padding><Insets top="12" right="14" bottom="12" left="14"/></padding>
+                    <Label text="Desempenho individual por entregador"><font><Font name="System Bold" size="13.0"/></font></Label>
+                    <TableView fx:id="tabelaDesempenho" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="colEntNome" prefWidth="190.0" text="Entregador"/>
+                            <TableColumn fx:id="colEntTotal" prefWidth="85.0" text="Atribuídos"/>
+                            <TableColumn fx:id="colEntOk" prefWidth="85.0" text="Entregues"/>
+                            <TableColumn fx:id="colEntFalha" prefWidth="105.0" text="Não realizadas"/>
+                            <TableColumn fx:id="colEntAberto" prefWidth="85.0" text="Em aberto"/>
+                            <TableColumn fx:id="colEntTaxa" prefWidth="90.0" text="Taxa (%)"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </HBox>
+        </VBox>
+    </center>
+</BorderPane>
