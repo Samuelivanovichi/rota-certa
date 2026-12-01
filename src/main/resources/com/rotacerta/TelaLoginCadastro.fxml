@@ -1,77 +1,147 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.geometry.Insets?>
-<?import javafx.scene.control.*?>
-<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<BorderPane fx:id="raizPane" prefHeight="620.0" prefWidth="960.0"
-            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="com.rotacerta.controller.TelaLoginCadastroController">
-    <left>
-        <VBox fx:id="painelLateral" alignment="CENTER_LEFT" prefWidth="320.0" spacing="14.0">
-            <padding><Insets top="28" right="28" bottom="28" left="28"/></padding>
-            <Label fx:id="lblMarca" text="Rota Certa"><font><Font name="System Bold" size="30.0"/></font></Label>
-            <Label fx:id="lblSubtitulo" text="Gerenciamento e Confirmação de Entregas" wrapText="true">
-                <font><Font name="System Bold" size="14.0"/></font>
-            </Label>
-            <Label fx:id="lblInfo" wrapText="true"
-                   text="Confirmação de disponibilidade, autorização de terceiros, reagendamento e validação por código exclusivo.&#10;&#10;Vitória da Conquista - BA&#10;Sem mapas, GPS ou pagamentos."/>
-        </VBox>
-    </left>
+<BorderPane fx:id="raizPane" prefHeight="620.0" prefWidth="960.0" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.rotacerta.controller.TelaLoginCadastroController">
 
     <center>
-        <VBox alignment="CENTER">
-            <padding><Insets top="24" right="30" bottom="24" left="30"/></padding>
-            <VBox fx:id="cardCentral" maxWidth="500.0" spacing="10.0">
-                <padding><Insets top="16" right="18" bottom="16" left="18"/></padding>
-                <TabPane tabClosingPolicy="UNAVAILABLE">
-                    <Tab text="Entrar">
-                        <VBox spacing="10.0">
-                            <padding><Insets top="14" right="4" bottom="4" left="4"/></padding>
-                            <Label text="E-mail"/>
-                            <TextField fx:id="txtEmailLogin" promptText="exemplo@email.com"/>
-                            <Label text="Senha"/>
-                            <PasswordField fx:id="txtSenhaLogin" promptText="Digite sua senha"/>
-                            <Label fx:id="lblMsgLogin" text="" wrapText="true"/>
-                            <HBox spacing="8.0">
-                                <Button fx:id="btnEntrar" maxWidth="Infinity" onAction="#handleEntrar" text="Entrar" HBox.hgrow="ALWAYS"/>
-                                <Button fx:id="btnRecuperar" onAction="#handleRecuperarSenha" text="Esqueci minha senha"/>
-                            </HBox>
-                            <Separator/>
-                            <Label text="Acesso rápido demo (senha: 123)"/>
-                            <HBox spacing="8.0">
-                                <Button fx:id="btnDemoCli" maxWidth="Infinity" onAction="#handleDemoUsuario" text="Cliente" HBox.hgrow="ALWAYS"/>
-                                <Button fx:id="btnDemoEmp" maxWidth="Infinity" onAction="#handleDemoEmpresa" text="Empresa" HBox.hgrow="ALWAYS"/>
-                                <Button fx:id="btnDemoEnt" maxWidth="Infinity" onAction="#handleDemoEntregador" text="Entregador" HBox.hgrow="ALWAYS"/>
-                            </HBox>
-                            <Button fx:id="btnRestaurar" maxWidth="Infinity" onAction="#handleRestaurarDemo" text="Restaurar cenário inicial"/>
-                        </VBox>
-                    </Tab>
+        <VBox alignment="CENTER" maxHeight="1.7976931348623157E308">
+            <padding><Insets bottom="24" left="30" right="30" top="24" /></padding>
+             <TabPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="290.0" prefWidth="451.0" style="-fx-border-color: gray; -fx-border-radius: 1;" tabClosingPolicy="UNAVAILABLE">
+                 <Tab style="-fx-font-weight: bold; -fx-font-family: &quot;Arial&quot;;" text="Entrar">
+                     <VBox prefHeight="265.0" prefWidth="450.0" spacing="10.0">
+                         <Label maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" text="Login">
+                     <font>
+                        <Font name="Segoe UI Semibold" size="13.0" />
+                     </font>
+                  </Label>
+                         <TextField fx:id="txtEmailLogin" minHeight="30.0" promptText="exemplo@email.com" style="-fx-background-radius: 0;" />
+                         <Label maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" text="Senha">
+                     <font>
+                        <Font name="Segoe UI Semibold" size="13.0" />
+                     </font>
+                  </Label>
+                         <PasswordField fx:id="txtSenhaLogin" minHeight="30.0" promptText="Digite sua senha" style="-fx-background-radius: 0;" />
+                  <VBox spacing="12.0">
+                     <children>
+                                <Button fx:id="btnEntrar" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" minHeight="-Infinity" minWidth="-Infinity" onAction="#handleEntrar" prefHeight="30.0" prefWidth="68.0" style="-fx-background-color: #285A8E;" text="Entrar" textFill="WHITE">
+                           <font>
+                              <Font name="Segoe UI Semibold" size="14.0" />
+                           </font>
+                        </Button>
+                                <Button fx:id="btnRecuperar" alignment="CENTER" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" onAction="#handleRecuperarSenha" prefHeight="30.0" prefWidth="68.0" text="Esqueci minha senha" textAlignment="CENTER" textFill="#285a8e">
+                           <font>
+                              <Font name="Segoe UI Semibold" size="14.0" />
+                           </font>
+                        </Button>
+                     </children>
+                  </VBox>
+                  <padding>
+                     <Insets bottom="10.0" left="10.0" right="10.0" top="15.0" />
+                  </padding>
+                     </VBox>
+                 </Tab>
 
-                    <Tab text="Criar Conta">
-                        <VBox spacing="8.0">
-                            <padding><Insets top="12" right="4" bottom="4" left="4"/></padding>
-                            <Label text="Tipo de conta (obrigatório)"/>
-                            <ComboBox fx:id="cbPerfilCadastro" maxWidth="Infinity"/>
-                            <Label fx:id="lblNomeCad" text="Nome completo / Razão Social"/>
-                            <TextField fx:id="txtNomeCad" promptText="Informe o nome"/>
-                            <HBox spacing="8.0">
-                                <TextField fx:id="txtDocCad" promptText="CPF / CNPJ" HBox.hgrow="ALWAYS"/>
-                                <TextField fx:id="txtTelCad" promptText="Telefone" HBox.hgrow="ALWAYS"/>
-                            </HBox>
-                            <HBox spacing="8.0">
-                                <TextField fx:id="txtEmailCad" promptText="E-mail" HBox.hgrow="ALWAYS"/>
-                                <PasswordField fx:id="txtSenhaCad" promptText="Senha" HBox.hgrow="ALWAYS"/>
-                            </HBox>
-                            <Label fx:id="lblExtraCad" text="Endereço completo"/>
-                            <TextField fx:id="txtExtraCad" promptText="Rua, número, bairro"/>
-                            <Label fx:id="lblMsgCad" text="" wrapText="true"/>
-                            <Button fx:id="btnCadastrar" maxWidth="Infinity" onAction="#handleCadastrar" text="Cadastrar e Entrar"/>
-                        </VBox>
-                    </Tab>
-                </TabPane>
-            </VBox>
+                 <Tab style="-fx-font-family: &quot;Arial&quot;; -fx-font-weight: bold;" text="Criar Conta">
+                     <VBox spacing="8.0">
+                         <padding>
+                     <Insets bottom="4" left="4" right="4" top="12" />
+                  </padding>
+                         <Label text="Tipo de conta (obrigatório)" />
+                         <ComboBox fx:id="cbPerfilCadastro" maxWidth="Infinity" />
+                         <Label fx:id="lblNomeCad" text="Nome completo / Razão Social" />
+                         <TextField fx:id="txtNomeCad" promptText="Informe o nome" />
+                         <HBox spacing="8.0">
+                             <TextField fx:id="txtDocCad" promptText="CPF / CNPJ" HBox.hgrow="ALWAYS" />
+                             <TextField fx:id="txtTelCad" promptText="Telefone" HBox.hgrow="ALWAYS" />
+                         </HBox>
+                         <HBox spacing="8.0">
+                             <TextField fx:id="txtEmailCad" promptText="E-mail" HBox.hgrow="ALWAYS" />
+                             <PasswordField fx:id="txtSenhaCad" promptText="Senha" HBox.hgrow="ALWAYS" />
+                         </HBox>
+                         <Label fx:id="lblExtraCad" text="Endereço completo" />
+                         <TextField fx:id="txtExtraCad" promptText="Rua, número, bairro" />
+                         <Label fx:id="lblMsgCad" text="" wrapText="true" />
+                         <Button fx:id="btnCadastrar" maxWidth="Infinity" onAction="#handleCadastrar" text="Cadastrar e Entrar" />
+                     </VBox>
+                 </Tab>
+             </TabPane>
+         <VBox alignment="CENTER_LEFT" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="100.0" prefWidth="451.0">
+            <children>
+               <HBox alignment="CENTER_LEFT" prefHeight="40.0" prefWidth="200.0" spacing="12.0">
+                  <children>
+                             <Button fx:id="btnDemoCli" maxHeight="30.0" maxWidth="1.7976931348623157E308" onAction="#handleDemoUsuario" style="-fx-background-color: #285A8E;" text="Cliente" textFill="WHITE" HBox.hgrow="ALWAYS">
+                        <padding>
+                           <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+                        </padding>
+                        <font>
+                           <Font name="Segoe UI Semibold" size="12.0" />
+                        </font>
+                     </Button>
+                             <Button fx:id="btnDemoEnt" maxHeight="30.0" maxWidth="1.7976931348623157E308" onAction="#handleDemoEntregador" style="-fx-background-color: #285A8E;" text="Entregador" textFill="WHITE" HBox.hgrow="ALWAYS">
+                        <font>
+                           <Font name="Segoe UI Semibold" size="12.0" />
+                        </font>
+                     </Button>
+                             <Button fx:id="btnDemoEmp" maxHeight="30.0" maxWidth="1.7976931348623157E308" onAction="#handleDemoEmpresa" style="-fx-background-color: #285A8E;" text="Empresa" textFill="WHITE" HBox.hgrow="ALWAYS">
+                        <font>
+                           <Font name="Segoe UI Semibold" size="12.0" />
+                        </font>
+                     </Button>
+                  </children>
+                  <padding>
+                     <Insets top="5.0" />
+                  </padding>
+               </HBox>
+                      <Label text="Acesso rápido demo (senha: 123)">
+                  <font>
+                     <Font name="Segoe UI" size="12.0" />
+                  </font>
+               </Label>
+                      <Button fx:id="btnRestaurar" alignment="CENTER" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" onAction="#handleRestaurarDemo" style="-fx-background-color: #B4530B;" text="Restaurar cenário inicial" textFill="WHITE">
+                  <padding>
+                     <Insets bottom="8.0" left="8.0" right="8.0" top="8.0" />
+                  </padding>
+                  <VBox.margin>
+                     <Insets top="8.0" />
+                  </VBox.margin>
+                  <font>
+                     <Font name="Segoe UI Semibold" size="12.0" />
+                  </font>
+               </Button>
+            </children>
+            <VBox.margin>
+               <Insets />
+            </VBox.margin>
+         </VBox>
         </VBox>
     </center>
+   <top>
+        <VBox fx:id="painelLateral" alignment="CENTER_LEFT" prefWidth="320.0" style="-fx-background-color: #17365D;" BorderPane.alignment="CENTER">
+            <padding>
+            <Insets bottom="30.0" left="30.0" right="30.0" top="30.0" />
+         </padding>
+            <Label fx:id="lblMarca" text="Rota Certa" textFill="WHITE">
+            <font>
+               <Font name="Yu Gothic UI Bold" size="30.0" />
+            </font>
+         </Label>
+            <Label fx:id="lblSubtitulo" text="Gerenciamento e Confirmação de Entregas" textFill="WHITE" wrapText="true">
+                <font>
+               <Font name="Yu Gothic UI Bold" size="14.0" />
+            </font>
+            </Label>
+        </VBox>
+   </top>
 </BorderPane>
