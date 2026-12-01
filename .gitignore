@@ -1,11 +1,7 @@
 target/
+dados_rotacerta/
 *.class
 *.log
 .idea/
-*.iml
 .vscode/
-.settings/
-.classpath
-.project
 .DS_Store
-Thumbs.db

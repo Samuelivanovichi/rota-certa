@@ -10,7 +10,7 @@
     <packaging>jar</packaging>
 
     <name>Rota Certa</name>
-    <description>Sistema desktop offline de gestão e roteirização inteligente de entregas para Vitória da Conquista - BA</description>
+    <description>Sistema offline de roteirização e entregas para Vitória da Conquista - BA</description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -19,10 +19,12 @@
         <maven.compiler.release>21</maven.compiler.release>
         <javafx.version>21.0.5</javafx.version>
         <junit.version>5.11.3</junit.version>
+        <jdk21.javac>javac</jdk21.javac>
+        <jdk21.java>java</jdk21.java>
+        <jdk21.fork>false</jdk21.fork>
     </properties>
 
     <dependencies>
-        <!-- JavaFX 21 Controls & FXML (100% nativo e offline em runtime) -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
@@ -39,7 +41,6 @@
             <version>${javafx.version}</version>
         </dependency>
 
-        <!-- JUnit 5 para testes automatizados dos algoritmos e persistência -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -47,6 +48,23 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
+
+    <profiles>
+        <!-- Garante uso automático do JDK 21 caso o terminal padrão esteja em outra versão -->
+        <profile>
+            <id>sdkman-jdk21</id>
+            <activation>
+                <file>
+                    <exists>${user.home}/.sdkman/candidates/java/21.0.13.1+2-tem/bin/javac</exists>
+                </file>
+            </activation>
+            <properties>
+                <jdk21.javac>${user.home}/.sdkman/candidates/java/21.0.13.1+2-tem/bin/javac</jdk21.javac>
+                <jdk21.java>${user.home}/.sdkman/candidates/java/21.0.13.1+2-tem/bin/java</jdk21.java>
+                <jdk21.fork>true</jdk21.fork>
+            </properties>
+        </profile>
+    </profiles>
 
     <build>
         <plugins>
@@ -57,6 +75,8 @@
                 <configuration>
                     <release>21</release>
                     <encoding>UTF-8</encoding>
+                    <fork>${jdk21.fork}</fork>
+                    <executable>${jdk21.javac}</executable>
                 </configuration>
             </plugin>
 
@@ -64,6 +84,9 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.2</version>
+                <configuration>
+                    <jvm>${jdk21.java}</jvm>
+                </configuration>
             </plugin>
 
             <plugin>

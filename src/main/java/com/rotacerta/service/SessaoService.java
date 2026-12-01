@@ -8,6 +8,7 @@ import com.rotacerta.model.Empresa;
 import com.rotacerta.model.Entregador;
 import com.rotacerta.model.Usuario;
 
+import java.nio.file.Files;
 import java.util.Optional;
 
 /**
@@ -34,8 +35,12 @@ public final class SessaoService {
         this.otimizadorRota = new OtimizadorRota(grafoConquista);
         this.roteirizadorMultiEntregador = new RoteirizadorMultiEntregador(grafoConquista);
 
-        this.usuarioService.carregarDoDisco();
-        this.encomendaService.carregarDoDisco();
+        if (!Files.exists(this.persistenciaService.getDiretorioDados())) {
+            this.usuarioService.carregarCenarioDemo(this.encomendaService);
+        } else {
+            this.usuarioService.carregarDoDisco();
+            this.encomendaService.carregarDoDisco();
+        }
     }
 
     public static synchronized SessaoService getInstance() {

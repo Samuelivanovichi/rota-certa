@@ -1,6 +1,0 @@
-id,nome,login,senha,veiculo,consumoKmPorLitro,capacidadeMaxima,disponivel,corRotaHex,codigoVinculo,empresasVinculadas
-ent-1,Lucas Motoboy,lucas,123,MOTO,35.00,6,true,#2563EB,ENT-1010,emp-1
-ent-2,Carla Express,carla,123,MOTO,42.00,6,true,#15803D,ENT-2020,emp-1
-ent-3,Pedro Entregas,pedro,123,CARRO,11.50,10,true,#7E22CE,ENT-3030,emp-2
-ent-4,Mariana Duas Rodas,mariana,123,MOTO,38.00,10,true,#EA580C,ENT-4040,emp-2
-ent-5,Rafael Autônomo,rafael,123,CARRO,10.50,10,true,#DC2626,ENT-5050,
