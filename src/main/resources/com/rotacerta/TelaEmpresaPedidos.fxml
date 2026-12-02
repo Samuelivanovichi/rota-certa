@@ -19,14 +19,29 @@
         <HBox fx:id="barraTopo" alignment="CENTER_LEFT" spacing="10.0" style="-fx-background-color: #17365D;">
             <padding><Insets bottom="12" left="18" right="18" top="12" /></padding>
             <VBox spacing="2.0">
-                <Label fx:id="lblTituloTopo" text="Rota Certa " textFill="WHITE"><font><Font name="System Bold" size="30.0" /></font></Label>
-                <Label fx:id="lblNomeEmpresa" text="Painel da Empresa" textFill="#fcfafa" />
+                <Label fx:id="lblTituloTopo" text="Rota Certa " textFill="WHITE"><font><Font name="Yu Gothic Bold" size="30.0" /></font></Label>
+                <Label fx:id="lblNomeEmpresa" text="Painel da Empresa" textFill="#fcfafa">
+               <font>
+                  <Font name="Yu Gothic Bold" size="14.0" />
+               </font></Label>
             </VBox>
-            <Region style="-fx-background-color: #17365D;" HBox.hgrow="ALWAYS" />
-            <Button fx:id="btnNavPedidos" minHeight="30.0" style="-fx-background-color: #B4530B; -fx-background-radius: 0;" text="Pedidos" textFill="WHITE" HBox.hgrow="ALWAYS" />
-            <Button fx:id="btnNavIndicadores" minHeight="30.0" onAction="#handleAbrirIndicadores" style="-fx-background-color: #B4530B; -fx-background-radius: 0;" text="Indicadores" textFill="WHITE" HBox.hgrow="ALWAYS" />
-            <Button fx:id="btnCadastros" minHeight="30.0" onAction="#handleGerenciarCadastros" style="-fx-background-color: #B4530B; -fx-background-radius: 0;" text="Clientes e Entregadores" textFill="WHITE" HBox.hgrow="ALWAYS" />
-            <Button fx:id="btnSair" minHeight="30.0" onAction="#handleSair" style="-fx-background-color: #B4530B; -fx-background-radius: 0;" text="Sair" textFill="WHITE" HBox.hgrow="ALWAYS" />
+            <Region prefHeight="58.0" prefWidth="362.0" style="-fx-background-color: #17365D;" HBox.hgrow="ALWAYS" />
+            <Button fx:id="btnNavPedidos" maxWidth="1.7976931348623157E308" minHeight="30.0" prefHeight="30.0" prefWidth="138.0" style="-fx-background-color: #B4530B;" text="Pedidos" textFill="WHITE">
+            <font>
+               <Font name="Segoe UI Semibold" size="14.0" />
+            </font></Button>
+            <Button fx:id="btnNavIndicadores" maxWidth="1.7976931348623157E308" minHeight="30.0" onAction="#handleAbrirIndicadores" prefHeight="30.0" prefWidth="130.0" style="-fx-background-color: #B4530B;" text="Indicadores" textFill="WHITE">
+            <font>
+               <Font name="Segoe UI Semibold" size="14.0" />
+            </font></Button>
+            <Button fx:id="btnCadastros" maxWidth="1.7976931348623157E308" minHeight="30.0" onAction="#handleGerenciarCadastros" style="-fx-background-color: #B4530B;" text="Clientes e Entregadores" textFill="WHITE">
+            <font>
+               <Font name="Segoe UI Semibold" size="14.0" />
+            </font></Button>
+            <Button fx:id="btnSair" maxWidth="1.7976931348623157E308" minHeight="30.0" onAction="#handleSair" style="-fx-background-color: #B4530B;" text="Sair" textFill="WHITE">
+            <font>
+               <Font name="Segoe UI Semibold" size="14.0" />
+            </font></Button>
         </HBox>
     </top>
 
@@ -37,27 +52,30 @@
             <VBox fx:id="cardCadastro" spacing="8.0">
                 <padding><Insets bottom="12" left="14" right="14" top="12" /></padding>
                 <Label text="Registrar Novo Pedido (status inicial: Aguardando confirmação)">
-                    <font><Font name="System Bold" size="13.0" /></font>
+                    <font><Font name="Segoe UI Semibold" size="13.0" /></font>
                 </Label>
                 <HBox spacing="8.0">
-                    <TextField fx:id="txtDescricao" promptText="Descrição da encomenda" HBox.hgrow="ALWAYS" />
-                    <ComboBox fx:id="cbCliente" prefWidth="230.0" promptText="Cliente" />
-                    <ComboBox fx:id="cbEntregador" prefWidth="210.0" promptText="Entregador" />
+                    <TextField fx:id="txtDescricao" minHeight="30.0" promptText="Descrição da encomenda" style="-fx-background-radius: 0;" HBox.hgrow="ALWAYS" />
+                    <ComboBox fx:id="cbCliente" minHeight="30.0" prefWidth="230.0" promptText="Cliente" />
+                    <ComboBox fx:id="cbEntregador" minHeight="30.0" prefWidth="210.0" promptText="Entregador" />
                 </HBox>
                 <HBox spacing="8.0">
-                    <TextField fx:id="txtEndereco" promptText="Endereço de entrega" HBox.hgrow="ALWAYS" />
-                    <DatePicker fx:id="dpData" prefWidth="140.0" />
-                    <ComboBox fx:id="cbHorario" prefWidth="150.0" />
-                    <Button fx:id="btnCadastrarPedido" onAction="#handleCadastrarPedido" style="-fx-background-color: #285A8E;" text="Cadastrar Pedido" textFill="WHITE" />
+                    <TextField fx:id="txtEndereco" minHeight="30.0" promptText="Endereço de entrega" style="-fx-background-radius: 0;" HBox.hgrow="ALWAYS" />
+                    <DatePicker fx:id="dpData" minHeight="30.0" prefWidth="140.0" style="-fx-background-radius: 0;" />
+                    <ComboBox fx:id="cbHorario" minHeight="30.0" prefWidth="150.0" />
+                    <Button fx:id="btnCadastrarPedido" minHeight="30.0" onAction="#handleCadastrarPedido" style="-fx-background-color: #285A8E;" text="Cadastrar Pedido" textFill="WHITE">
+                  <font>
+                     <Font name="Segoe UI Semibold" size="14.0" />
+                  </font></Button>
                 </HBox>
             </VBox>
 
             <VBox fx:id="cardLista" spacing="8.0" VBox.vgrow="ALWAYS">
                 <padding><Insets bottom="12" left="14" right="14" top="12" /></padding>
                 <HBox alignment="CENTER_LEFT" spacing="10.0">
-                    <Label text="Acompanhamento de Pedidos"><font><Font name="System Bold" size="13.0" /></font></Label>
-                    <ComboBox fx:id="cbFiltroStatus" prefWidth="200.0" />
-                    <TextField fx:id="txtBusca" prefWidth="230.0" promptText="Buscar código, item ou cliente..." />
+                    <Label text="Acompanhamento de Pedidos"><font><Font name="Segoe UI Semibold" size="13.0" /></font></Label>
+                    <ComboBox fx:id="cbFiltroStatus" minHeight="30.0" prefWidth="200.0" />
+                    <TextField fx:id="txtBusca" minHeight="30.0" prefWidth="230.0" promptText="Buscar código, item ou cliente..." style="-fx-background-radius: 0;" />
                     <Region HBox.hgrow="ALWAYS" />
                     <Label fx:id="lblContagem" text="0 pedidos" />
                 </HBox>
@@ -75,10 +93,22 @@
                 </TableView>
 
                 <HBox spacing="8.0">
-                    <Button fx:id="btnAprovarReag" minHeight="30.0" onAction="#handleAprovarReagendamento" style="-fx-background-color: #285A8E;" text="Aprovar / Definir Reagendamento" textFill="WHITE" HBox.hgrow="ALWAYS" />
-                    <Button fx:id="btnEnviarRota" minHeight="30.0" onAction="#handleEnviarRota" style="-fx-background-color: #285A8E;" text="Enviar para Tentativa" textFill="WHITE" HBox.hgrow="ALWAYS" />
-                    <Button fx:id="btnReatribuir" minHeight="30.0" onAction="#handleReatribuir" style="-fx-background-color: #285A8E;" text="Reatribuir Entregador" textFill="WHITE" HBox.hgrow="ALWAYS" />
-                    <Button minHeight="30.0" onAction="#handleVerHistorico" style="-fx-background-color: #285A8E;" text="Ver Histórico" textFill="WHITE" HBox.hgrow="ALWAYS" />
+                    <Button fx:id="btnAprovarReag" minHeight="30.0" onAction="#handleAprovarReagendamento" style="-fx-background-color: #285A8E;" text="Aprovar / Definir Reagendamento" textFill="WHITE" HBox.hgrow="ALWAYS">
+                  <font>
+                     <Font name="Segoe UI Semibold" size="14.0" />
+                  </font></Button>
+                    <Button fx:id="btnEnviarRota" minHeight="30.0" onAction="#handleEnviarRota" style="-fx-background-color: #285A8E;" text="Enviar para Tentativa" textFill="WHITE" HBox.hgrow="ALWAYS">
+                  <font>
+                     <Font name="Segoe UI Semibold" size="14.0" />
+                  </font></Button>
+                    <Button fx:id="btnReatribuir" minHeight="30.0" onAction="#handleReatribuir" style="-fx-background-color: #285A8E;" text="Reatribuir Entregador" textFill="WHITE" HBox.hgrow="ALWAYS">
+                  <font>
+                     <Font name="Segoe UI Semibold" size="14.0" />
+                  </font></Button>
+                    <Button minHeight="30.0" onAction="#handleVerHistorico" style="-fx-background-color: #285A8E;" text="Ver Histórico" textFill="WHITE" HBox.hgrow="ALWAYS">
+                  <font>
+                     <Font name="Segoe UI Semibold" size="14.0" />
+                  </font></Button>
                 </HBox>
             </VBox>
         </VBox>
