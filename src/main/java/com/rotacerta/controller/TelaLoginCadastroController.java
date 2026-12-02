@@ -17,7 +17,6 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
 
 import java.io.IOException;
 import java.util.Optional;
@@ -25,8 +24,8 @@ import java.util.Optional;
 // Tela 01 (Compartilhada): Login, recuperacao de senha e cadastro
 public class TelaLoginCadastroController {
     @FXML private BorderPane raizPane;
-    @FXML private VBox painelLateral, cardCentral;
-    @FXML private Label lblMarca, lblSubtitulo, lblInfo, lblMsgLogin, lblNomeCad, lblExtraCad, lblMsgCad;
+    @FXML private VBox painelLateral;
+    @FXML private Label lblMarca, lblSubtitulo, lblNomeCad, lblExtraCad;
     @FXML private TextField txtEmailLogin, txtNomeCad, txtDocCad, txtTelCad, txtEmailCad, txtExtraCad;
     @FXML private PasswordField txtSenhaLogin, txtSenhaCad;
     @FXML private ComboBox<PerfilUsuario> cbPerfilCadastro;
@@ -37,20 +36,6 @@ public class TelaLoginCadastroController {
     @FXML
     public void initialize() {
         sessao = SessaoSistema.getInstance();
-        EstiloUi.fundo(raizPane, EstiloUi.FUNDO, 0);
-        EstiloUi.fundo(painelLateral, EstiloUi.TOPO, 0);
-        EstiloUi.cartao(cardCentral);
-        lblMarca.setTextFill(Color.WHITE);
-        lblSubtitulo.setTextFill(Color.web("#93C5FD"));
-        lblInfo.setTextFill(Color.web("#CBD5E1"));
-        lblMsgLogin.setTextFill(EstiloUi.VERMELHO);
-        lblMsgCad.setTextFill(EstiloUi.VERMELHO);
-
-        EstiloUi.botao(btnEntrar, EstiloUi.AZUL);
-        EstiloUi.botao(btnDemoCli, EstiloUi.VERDE);
-        EstiloUi.botao(btnDemoEmp, EstiloUi.AZUL);
-        EstiloUi.botao(btnDemoEnt, EstiloUi.LARANJA);
-        EstiloUi.botao(btnCadastrar, EstiloUi.VERDE);
 
         cbPerfilCadastro.getItems().addAll(PerfilUsuario.USUARIO, PerfilUsuario.EMPRESA, PerfilUsuario.ENTREGADOR);
         cbPerfilCadastro.getSelectionModel().select(PerfilUsuario.USUARIO);
@@ -72,13 +57,11 @@ public class TelaLoginCadastroController {
 
     @FXML
     private void handleEntrar() {
-        lblMsgLogin.setText("");
         try {
             Usuario u = sessao.getControleUsuario().login(txtEmailLogin.getText(), txtSenhaLogin.getText());
             abrirTelaPerfil(u);
         } catch (Exception e) {
-            lblMsgLogin.setTextFill(EstiloUi.VERMELHO);
-            lblMsgLogin.setText(e.getMessage());
+            EstiloUi.alerta(Alert.AlertType.ERROR, "Erro ao entrar", e.getMessage());
         }
     }
 
@@ -106,8 +89,7 @@ public class TelaLoginCadastroController {
         if (res.isPresent() && res.get() == salvar) {
             try {
                 sessao.getControleUsuario().recuperarSenha(email.getText(), doc.getText(), nova.getText());
-                lblMsgLogin.setTextFill(EstiloUi.VERDE);
-                lblMsgLogin.setText("Senha atualizada! Agora você já pode entrar.");
+                EstiloUi.alerta(Alert.AlertType.INFORMATION, "Recuperar Senha", "Senha atualizada! Agora você já pode entrar.");
             } catch (Exception e) {
                 EstiloUi.alerta(Alert.AlertType.WARNING, "Recuperar Senha", e.getMessage());
             }
@@ -116,14 +98,13 @@ public class TelaLoginCadastroController {
 
     @FXML
     private void handleCadastrar() {
-        lblMsgCad.setText("");
         try {
             Usuario u = sessao.getControleUsuario().cadastrarUsuario(
                     cbPerfilCadastro.getValue(), txtNomeCad.getText(), txtDocCad.getText(),
                     txtTelCad.getText(), txtEmailCad.getText(), txtSenhaCad.getText(), txtExtraCad.getText());
             abrirTelaPerfil(u);
         } catch (Exception e) {
-            lblMsgCad.setText(e.getMessage());
+            EstiloUi.alerta(Alert.AlertType.ERROR, "Erro no cadastro", e.getMessage());
         }
     }
 
@@ -134,8 +115,7 @@ public class TelaLoginCadastroController {
     @FXML
     private void handleRestaurarDemo() {
         sessao.restaurarDemonstracao();
-        lblMsgLogin.setTextFill(EstiloUi.VERDE);
-        lblMsgLogin.setText("Cenário inicial restaurado.");
+        EstiloUi.alerta(Alert.AlertType.INFORMATION, "Demonstração", "Cenário inicial restaurado.");
     }
 
     private void entrarDemo(String email) {
@@ -146,7 +126,7 @@ public class TelaLoginCadastroController {
             try {
                 abrirTelaPerfil(sessao.getControleUsuario().login(email, "123"));
             } catch (Exception ex) {
-                lblMsgLogin.setText(ex.getMessage());
+                EstiloUi.alerta(Alert.AlertType.ERROR, "Erro no acesso demo", ex.getMessage());
             }
         }
     }
