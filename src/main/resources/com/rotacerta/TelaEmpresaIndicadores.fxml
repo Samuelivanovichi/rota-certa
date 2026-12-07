@@ -12,15 +12,15 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<BorderPane fx:id="raizPane" prefHeight="700.0" prefWidth="1120.0" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.rotacerta.controller.TelaEmpresaIndicadoresController">
+<BorderPane fx:id="raizPane" prefHeight="700.0" prefWidth="1120.0" style="-fx-font-family: 'Segoe UI'; -fx-font-size: 13px;" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.rotacerta.controller.TelaEmpresaIndicadoresController">
     <top>
-        <HBox fx:id="barraTopo" alignment="CENTER_LEFT" spacing="10.0" style="-fx-background-color: #17365D;">
+       <HBox fx:id="barraTopo" alignment="CENTER_LEFT" maxHeight="100.0" minHeight="100.0" prefHeight="100.0" spacing="10.0" style="-fx-background-color: #17365D;">
             <padding><Insets bottom="12" left="18" right="18" top="12" /></padding>
             <VBox spacing="2.0">
-                <Label fx:id="lblTituloTopo" text="Rota Certa" textFill="WHITE"><font><Font name="Yu Gothic Bold" size="30.0" /></font></Label>
+                <Label fx:id="lblTituloTopo" text="Rota Certa" textFill="WHITE"><font><Font name="Yu Gothic UI Bold" size="30.0" /></font></Label>
                 <Label fx:id="lblNomeEmpresa" text="Painel de Indicadores" textFill="WHITE">
                <font>
-                  <Font name="Yu Gothic Bold" size="14.0" />
+                  <Font name="Yu Gothic UI Bold" size="14.0" />
                </font></Label>
             </VBox>
             <Region style="-fx-background-color: #17365D;" HBox.hgrow="ALWAYS" />
@@ -44,7 +44,7 @@
             <padding><Insets bottom="16" left="18" right="18" top="14" /></padding>
 
             <HBox alignment="CENTER_LEFT" spacing="10.0">
-                <Label text="Período:"><font><Font name="Segoe UI Semibold" size="14.0" /></font></Label>
+                <Label text="Período:"><font><Font name="Segoe UI Semibold" size="13.0" /></font></Label>
                 <ComboBox fx:id="cbPeriodo" prefWidth="200.0" style="-fx-background-radius: 0;" />
                 <Button fx:id="btnAtualizar" onAction="#handleAtualizar" style="-fx-background-radius: 0; -fx-background-color: #285A8E;" text="Atualizar" textFill="WHITE">
                <font>
@@ -57,48 +57,48 @@
                     <padding><Insets bottom="12" left="14" right="14" top="12" /></padding>
                     <Label text="Total cadastrados">
                   <font>
-                     <Font name="Segoe UI Semibold" size="14.0" />
+                     <Font name="Segoe UI Semibold" size="13.0" />
                   </font></Label>
                     <Label fx:id="lblTotal" text="0"><font><Font name="Segoe UI Semibold" size="28.0" /></font></Label>
                     <Label fx:id="lblAndamento" text="0 em andamento">
                   <font>
-                     <Font name="Segoe UI Semibold" size="14.0" />
+                     <Font name="Segoe UI" size="12.0" />
                   </font></Label>
                 </VBox>
                 <VBox fx:id="cardConcluidas" spacing="4.0" HBox.hgrow="ALWAYS">
                     <padding><Insets bottom="12" left="14" right="14" top="12" /></padding>
                     <Label text="Concluídas vs. Não realizadas">
                   <font>
-                     <Font name="Segoe UI Semibold" size="14.0" />
+                     <Font name="Segoe UI Semibold" size="13.0" />
                   </font></Label>
                     <Label fx:id="lblConcluidas" text="0 / 0"><font><Font name="Segoe UI Semibold" size="28.0" /></font></Label>
                     <Label text="Entregues / Insucesso">
                   <font>
-                     <Font name="Segoe UI Semibold" size="14.0" />
+                     <Font name="Segoe UI Semibold" size="13.0" />
                   </font></Label>
                 </VBox>
                 <VBox fx:id="cardReagendados" spacing="4.0" HBox.hgrow="ALWAYS">
                     <padding><Insets bottom="12" left="14" right="14" top="12" /></padding>
                     <Label text="Pedidos reagendados">
                   <font>
-                     <Font name="Segoe UI Semibold" size="14.0" />
+                     <Font name="Segoe UI Semibold" size="13.0" />
                   </font></Label>
                     <Label fx:id="lblReagendados" text="0"><font><Font name="Segoe UI Semibold" size="28.0" /></font></Label>
                     <Label text="Solicitados e aprovados">
                   <font>
-                     <Font name="Segoe UI Semibold" size="14.0" />
+                     <Font name="Segoe UI" size="12.0" />
                   </font></Label>
                 </VBox>
                 <VBox fx:id="cardTaxa" spacing="4.0" HBox.hgrow="ALWAYS">
                     <padding><Insets bottom="12" left="14" right="14" top="12" /></padding>
                     <Label text="Percentual de sucesso">
                   <font>
-                     <Font name="Segoe UI Semibold" size="14.0" />
+                     <Font name="Segoe UI Semibold" size="13.0" />
                   </font></Label>
                     <Label fx:id="lblTaxa" text="0,0%"><font><Font name="Segoe UI Semibold" size="28.0" /></font></Label>
                     <Label text="Sobre entregas finalizadas">
                   <font>
-                     <Font name="Segoe UI Semibold" size="14.0" />
+                     <Font name="Segoe UI" size="12.0" />
                   </font></Label>
                 </VBox>
             </HBox>
@@ -106,27 +106,30 @@
             <HBox spacing="14.0" VBox.vgrow="ALWAYS">
                 <VBox fx:id="cardMotivos" prefWidth="390.0" spacing="6.0">
                     <padding><Insets bottom="12" left="14" right="14" top="12" /></padding>
-                    <Label text="Motivos mais frequentes de insucesso"><font><Font name="Segoe UI Semibold" size="14.0" /></font></Label>
-                    <TableView fx:id="tabelaMotivos" VBox.vgrow="ALWAYS">
-                        <columns>
-                            <TableColumn fx:id="colMotivo" prefWidth="260.0" style="-fx-background-color: #9CBDE5;" text="Motivo" />
-                            <TableColumn fx:id="colQtd" prefWidth="100.79998168945315" style="-fx-background-color: #9CBDE5;" text="Qtd" />
-                        </columns>
+                    <Label text="Motivos mais frequentes de insucesso"><font><Font name="Segoe UI Semibold" size="13.0" /></font></Label>
+                    <TableView fx:id="tabelaMotivos" style="-fx-control-inner-background: white; -fx-control-inner-background-alt: #F5F7FA; -fx-table-cell-border-color: #E6EAF0; -fx-table-header-border-color: #C9D2E0; -fx-border-color: #C9D2E0; -fx-selection-bar: #D6E4F5; -fx-selection-bar-non-focused: #E4ECF7; -fx-background-color: white; -fx-base: #E8EDF4;" VBox.vgrow="ALWAYS">
+                            <columns><TableColumn fx:id="colMotivo" prefWidth="260.0" text="Motivo" />
+                            <TableColumn fx:id="colQtd" prefWidth="100.79998168945315" style="-fx-alignment: CENTER;" text="Qtd" />
+                            </columns>
+                            <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY" /></columnResizePolicy>
                     </TableView>
                 </VBox>
 
                 <VBox fx:id="cardDesempenho" spacing="6.0" HBox.hgrow="ALWAYS">
                     <padding><Insets bottom="12" left="14" right="14" top="12" /></padding>
-                    <Label text="Desempenho individual por entregador"><font><Font name="Segoe UI Semibold" size="14.0" /></font></Label>
-                    <TableView fx:id="tabelaDesempenho" VBox.vgrow="ALWAYS">
+                    <Label text="Desempenho individual por entregador"><font><Font name="Segoe UI Semibold" size="13.0" /></font></Label>
+                    <TableView fx:id="tabelaDesempenho" style="-fx-control-inner-background: white; -fx-control-inner-background-alt: #F5F7FA; -fx-table-cell-border-color: #E6EAF0; -fx-table-header-border-color: #C9D2E0; -fx-border-color: #C9D2E0; -fx-selection-bar: #D6E4F5; -fx-selection-bar-non-focused: #E4ECF7; -fx-background-color: white; -fx-base: #E8EDF4;" VBox.vgrow="ALWAYS">
                         <columns>
-                            <TableColumn fx:id="colEntNome" prefWidth="190.0" style="-fx-background-color: #9CBDE5;" text="Entregador" />
-                            <TableColumn fx:id="colEntTotal" prefWidth="85.0" style="-fx-background-color: #9CBDE5;" text="Atribuídos" />
-                            <TableColumn fx:id="colEntOk" prefWidth="85.0" style="-fx-background-color: #9CBDE5;" text="Entregues" />
-                            <TableColumn fx:id="colEntFalha" prefWidth="105.0" style="-fx-background-color: #9CBDE5;" text="Não realizadas" />
-                            <TableColumn fx:id="colEntAberto" prefWidth="85.0" style="-fx-background-color: #9CBDE5;" text="Em aberto" />
-                            <TableColumn fx:id="colEntTaxa" prefWidth="96.00008544921877" style="-fx-background-color: #9CBDE5;" text="Taxa (%)" />
+                            <TableColumn fx:id="colEntNome" prefWidth="190.0" text="Entregador" />
+                            <TableColumn fx:id="colEntTotal" prefWidth="85.0" style="-fx-alignment: CENTER;" text="Atribuídos" />
+                            <TableColumn fx:id="colEntOk" prefWidth="85.0" style="-fx-alignment: CENTER;" text="Entregues" />
+                            <TableColumn fx:id="colEntFalha" prefWidth="105.0" style="-fx-alignment: CENTER;" text="Não realizadas" />
+                            <TableColumn fx:id="colEntAberto" prefWidth="85.0" style="-fx-alignment: CENTER;" text="Em aberto" />
+                            <TableColumn fx:id="colEntTaxa" prefWidth="96.00008544921877" style="-fx-alignment: CENTER;" text="Taxa (%)" />
                         </columns>
+                        <columnResizePolicy>
+                             <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                        </columnResizePolicy>
                     </TableView>
                 </VBox>
             </HBox>

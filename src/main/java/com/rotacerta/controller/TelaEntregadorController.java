@@ -56,7 +56,7 @@ public class TelaEntregadorController {
         EstiloUi.botao(btnConfirmar, EstiloUi.VERDE);
         EstiloUi.botao(btnInsucesso, EstiloUi.VERMELHO);
 
-        if (entregador != null) lblNomeEntregador.setText(entregador.getNome() + " • " + entregador.getVeiculo());
+        if (entregador != null) lblNomeEntregador.setText(entregador.getNome() + " - " + entregador.getVeiculo());
 
         cbFiltro.getItems().addAll("Em andamento", "Todos", "Concluídos");
         cbFiltro.getSelectionModel().selectFirst();

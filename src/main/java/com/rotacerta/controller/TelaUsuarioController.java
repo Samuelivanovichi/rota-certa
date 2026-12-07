@@ -109,7 +109,7 @@ public class TelaUsuarioController {
 
     private void carregarDados() {
         if (cliente == null) return;
-        lblNomeUsuario.setText(cliente.getNome() + "\n" + cliente.getEndereco());
+        lblNomeUsuario.setText(cliente.getNome() + " - " + cliente.getEndereco());
 
         ArrayList<String> avisos = sessao.getControlePedido().gerarNotificacoesCliente(cliente.getId());
         lblNotificacoes.setText(avisos.isEmpty() ? "Nenhuma confirmação pendente." : avisos.get(0));

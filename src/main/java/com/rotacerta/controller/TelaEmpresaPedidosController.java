@@ -75,7 +75,7 @@ public class TelaEmpresaPedidosController {
         EstiloUi.botao(btnEnviarRota, EstiloUi.VERDE);
         EstiloUi.botao(btnReatribuir, EstiloUi.LARANJA);
 
-        if (empresa != null) lblNomeEmpresa.setText(empresa.getNome() + " • " + empresa.getEndereco());
+        if (empresa != null) lblNomeEmpresa.setText(empresa.getNome() + " - " + empresa.getEndereco());
         dpData.setValue(LocalDate.now());
         cbHorario.getItems().addAll("08:00 - 12:00", "14:00 - 18:00", "18:00 - 20:00");
         cbHorario.getSelectionModel().select("14:00 - 18:00");

@@ -5,3 +5,5 @@ dados_rotacerta/
 .idea/
 .vscode/
 .DS_Store
+
+.mvn/maven.config

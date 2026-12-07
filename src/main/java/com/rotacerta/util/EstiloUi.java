@@ -17,7 +17,7 @@ import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
-import javafx.scene.text.FontWeight;
+
 
 // Estilizacao enxuta 100% em JavaFX puro (sem CSS) e alertas do sistema
 public class EstiloUi {
@@ -45,7 +45,7 @@ public class EstiloUi {
     public static void botao(Button b, Color cor) {
         fundo(b, cor, 6);
         b.setTextFill(Color.WHITE);
-        b.setFont(Font.font("System", FontWeight.BOLD, 12));
+        b.setFont(new Font("Segoe UI Semibold", 14));
     }
 
     public static void badgeStatus(Label lbl, StatusPedido st) {
@@ -61,7 +61,7 @@ public class EstiloUi {
 
         lbl.setText(st.getDescricao());
         lbl.setTextFill(txt);
-        lbl.setFont(Font.font("System", FontWeight.BOLD, 11));
+        lbl.setFont(new Font("Segoe UI Semibold", 11));
         lbl.setPadding(new Insets(3, 8, 3, 8));
         fundo(lbl, Color.TRANSPARENT, 10);
     }

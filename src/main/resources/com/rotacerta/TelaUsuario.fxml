@@ -18,9 +18,9 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<BorderPane fx:id="raizPane" prefHeight="680.0" prefWidth="1060.0" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.rotacerta.controller.TelaUsuarioController">
+<BorderPane fx:id="raizPane" prefHeight="680.0" prefWidth="1060.0" style="-fx-font-family: 'Segoe UI'; -fx-font-size: 13px;" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.rotacerta.controller.TelaUsuarioController">
     <top>
-        <HBox fx:id="barraTopo" alignment="BOTTOM_LEFT" spacing="10.0" style="-fx-background-color: #17365D;">
+        <HBox fx:id="barraTopo" alignment="CENTER_LEFT" maxHeight="100.0" minHeight="100.0" prefHeight="100.0" spacing="10.0" style="-fx-background-color: #17365D;">
             <padding><Insets bottom="12" left="18" right="18" top="12" /></padding>
             <VBox prefHeight="100.0" prefWidth="822.0" spacing="2.0" style="-fx-background-color: #17365D;">
                 <Label fx:id="lblTituloTopo" style="-fx-background-color: #17365D;" text="Rota Certa " textFill="WHITE"><font><Font name="Yu Gothic UI Bold" size="30.0" /></font></Label>
@@ -57,21 +57,21 @@
                </font></Label>
                 <Button minHeight="30.0" onAction="#handleVerNotificacoes" style="-fx-background-color: #285A8E;" text="Ver lembretes" textFill="WHITE">
                <font>
-                  <Font name="Segoe UI Bold" size="13.0" />
+                 <Font name="Segoe UI Semibold" size="14.0" />
                </font></Button>
             </HBox>
 
             <TabPane tabClosingPolicy="UNAVAILABLE" tabMaxHeight="200.0" tabMaxWidth="200.0" tabMinHeight="25.0" tabMinWidth="100.0" VBox.vgrow="ALWAYS">
 
-                <Tab style="-fx-font-weight: bold; -fx-font-family: &quot;Arial&quot;;" text="Pessoas Autorizadas">
+                <Tab style="-fx-font-family: &quot;Segoe UI Semibold&quot;; -fx-font-size: 13px;" text="Pessoas Autorizadas">
                     <HBox spacing="14.0">
                         <padding><Insets bottom="4" left="2" right="2" top="10" /></padding>
-                        <TableView fx:id="tabelaAutorizados" HBox.hgrow="ALWAYS">
+                        <TableView fx:id="tabelaAutorizados" style="-fx-control-inner-background: white; -fx-control-inner-background-alt: #F5F7FA; -fx-table-cell-border-color: #E6EAF0; -fx-table-header-border-color: #C9D2E0; -fx-border-color: #C9D2E0; -fx-selection-bar: #D6E4F5; -fx-selection-bar-non-focused: #E4ECF7; -fx-background-color: white; -fx-base: #E8EDF4;" HBox.hgrow="ALWAYS">
                             <columns>
-                                <TableColumn fx:id="colAutNome" prefWidth="190.0" style="-fx-background-color: #9CBDE5;" text="Nome" />
-                                <TableColumn fx:id="colAutRel" prefWidth="120.0" style="-fx-background-color: #9CBDE5;" text="Relação" />
-                                <TableColumn fx:id="colAutDoc" prefWidth="130.0" style="-fx-background-color: #9CBDE5;" text="Documento" />
-                                <TableColumn fx:id="colAutTel" prefWidth="134.39996337890625" style="-fx-background-color: #9CBDE5;" text="Telefone" />
+                                <TableColumn fx:id="colAutNome" prefWidth="190.0" text="Nome" />
+                                <TableColumn fx:id="colAutRel" prefWidth="120.0" text="Relação" />
+                                <TableColumn fx:id="colAutDoc" prefWidth="130.0" text="Documento" />
+                                <TableColumn fx:id="colAutTel" prefWidth="134.39996337890625" text="Telefone" />
                             </columns>
                      <columnResizePolicy>
                         <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
@@ -79,7 +79,7 @@
                         </TableView>
                         <VBox fx:id="cardFormAut" prefWidth="300.0" spacing="8.0" style="-fx-background-color: #F4F6FA;">
                             <padding><Insets bottom="12" left="14" right="14" top="12" /></padding>
-                            <Label text="Cadastrar / Editar Terceiro"><font><Font name="System Bold" size="13.0" /></font></Label>
+                            <Label text="Cadastrar / Editar Terceiro"><font><Font name="Segoe UI Semibold" size="13.0" /></font></Label>
                             <TextField fx:id="txtAutNome" minHeight="30.0" promptText="Nome completo" style="-fx-background-radius: 0;" />
                             <TextField fx:id="txtAutRel" minHeight="30.0" promptText="Parentesco / Relação" style="-fx-background-radius: 0;" />
                             <TextField fx:id="txtAutDoc" minHeight="30.0" promptText="CPF ou RG" style="-fx-background-radius: 0;" />
@@ -87,16 +87,16 @@
                             <HBox spacing="8.0">
                                 <Button fx:id="btnSalvarAut" maxWidth="Infinity" minHeight="30.0" onAction="#handleSalvarAutorizado" style="-fx-background-color: #285A8E;" text="Salvar" textFill="WHITE" HBox.hgrow="ALWAYS">
                            <font>
-                              <Font name="Segoe UI Bold" size="13.0" />
+                              <Font name="Segoe UI Semibold" size="14.0" />
                            </font></Button>
                                 <Button maxWidth="1.7976931348623157E308" minHeight="30.0" onAction="#handleLimparAutorizado" style="-fx-background-color: #285A8E;" text="Novo" textFill="WHITE" HBox.hgrow="ALWAYS">
                            <font>
-                              <Font name="Segoe UI Bold" size="13.0" />
+                              <Font name="Segoe UI Semibold" size="14.0" />
                            </font></Button>
                             </HBox>
                             <Button fx:id="btnExcluirAut" maxWidth="Infinity" minHeight="30.0" onAction="#handleExcluirAutorizado" style="-fx-background-color: #285A8E;" text="Excluir selecionado" textFill="WHITE">
                         <font>
-                           <Font name="Segoe UI Bold" size="13.0" />
+                           <Font name="Segoe UI Semibold" size="14.0" />
                         </font></Button>
                         </VBox>
                     </HBox>
@@ -105,13 +105,13 @@
                 <Tab style="-fx-font-weight: bold; -fx-font-family: &quot;Arial&quot;;" text="Histórico">
                     <VBox spacing="8.0">
                         <padding><Insets bottom="4" left="2" right="2" top="10" /></padding>
-                        <TableView fx:id="tabelaHistorico" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" prefHeight="394.0" prefWidth="973.0" VBox.vgrow="ALWAYS">
+                        <TableView fx:id="tabelaHistorico" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" prefHeight="394.0" prefWidth="973.0" style="-fx-control-inner-background: white; -fx-control-inner-background-alt: #F5F7FA; -fx-table-cell-border-color: #E6EAF0; -fx-table-header-border-color: #C9D2E0; -fx-border-color: #C9D2E0; -fx-selection-bar: #D6E4F5; -fx-selection-bar-non-focused: #E4ECF7; -fx-background-color: white; -fx-base: #E8EDF4;" VBox.vgrow="ALWAYS">
                             <columns>
-                                <TableColumn fx:id="colHistCod" prefWidth="100.0" style="-fx-background-color: #9CBDE5;" text="Código" />
-                                <TableColumn fx:id="colHistDesc" prefWidth="298.4000473022461" style="-fx-background-color: #9CBDE5;" text="Encomenda" />
-                                <TableColumn fx:id="colHistData" prefWidth="171.19985961914062" style="-fx-background-color: #9CBDE5;" text="Data / Horário" />
-                                <TableColumn fx:id="colHistStatus" prefWidth="185.5999755859375" style="-fx-background-color: #9CBDE5;" text="Status" />
-                                <TableColumn fx:id="colHistObs" prefWidth="261.6000732421875" style="-fx-background-color: #9CBDE5;" text="Recebido por / Obs" />
+                                <TableColumn fx:id="colHistCod" prefWidth="100.0" text="Código" />
+                                <TableColumn fx:id="colHistDesc" prefWidth="298.4000473022461" text="Encomenda" />
+                                <TableColumn fx:id="colHistData" prefWidth="171.19985961914062" text="Data / Horário" />
+                                <TableColumn fx:id="colHistStatus" prefWidth="185.5999755859375" text="Status" />
+                                <TableColumn fx:id="colHistObs" prefWidth="261.6000732421875" text="Recebido por / Obs" />
                             </columns>
                      <columnResizePolicy>
                         <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
@@ -119,23 +119,23 @@
                         </TableView>
                         <Button minHeight="30.0" onAction="#handleDetalhesHistorico" style="-fx-background-color: #285A8E;" text="Ver histórico completo do pedido selecionado" textFill="WHITE">
                      <font>
-                        <Font name="Segoe UI Bold" size="13.0" />
+                        <Font name="Segoe UI Semibold" size="14.0" />
                      </font></Button>
                     </VBox>
                 </Tab>
-                <Tab style="-fx-font-weight: bold; -fx-font-family: &quot;Arial&quot;;" text="Pedidos Ativos">
+                <Tab style="-fx-font-family: &quot;Segoe UI Semibold&quot;; -fx-font-size: 13px;" text="Pedidos Ativos">
                     <HBox spacing="14.0">
                         <padding><Insets bottom="4" left="2" right="2" top="10" /></padding>
                         <VBox fx:id="cardLista" prefWidth="330.0" spacing="6.0">
                             <padding><Insets bottom="10" left="10" right="10" top="10" /></padding>
-                            <Label text="Meus pedidos ativos"><font><Font name="Segoe UI Bold" size="14.0" /></font></Label>
+                            <Label text="Meus pedidos ativos"><font><Font name="Segoe UI Semibold" size="13.0" /></font></Label>
                             <ListView fx:id="listaPedidos" prefHeight="387.0" prefWidth="334.0" VBox.vgrow="ALWAYS" />
                         </VBox>
 
                         <VBox fx:id="cardDetalhes" spacing="10.0" HBox.hgrow="ALWAYS">
                             <padding><Insets bottom="14" left="16" right="16" top="14" /></padding>
                             <HBox alignment="CENTER_LEFT" spacing="10.0">
-                                <Label fx:id="lblDetTitulo" text="Selecione um pedido"><font><Font name="Segoe UI Bold" size="16.0" /></font></Label>
+                                <Label fx:id="lblDetTitulo" text="Selecione um pedido"><font><Font name="Segoe UI Semibold" size="16.0" /></font></Label>
                                 <Region HBox.hgrow="ALWAYS" />
                                 <Label fx:id="lblDetStatus" text="-" />
                             </HBox>
@@ -145,11 +145,11 @@
                            <font>
                               <Font name="Segoe UI" size="12.0" />
                            </font></Label>
-                                <Label fx:id="lblCodigo" text="---"><font><Font name="Segoe UI Bold" size="12.0" /></font></Label>
+                                <Label fx:id="lblCodigo" text="---"><font><Font name="Segoe UI Semibold" size="12.0" /></font></Label>
                             </VBox>
                             <Label fx:id="lblDetInfo" text="-" wrapText="true" />
                             <Separator />
-                            <Label text="Confirmar disponibilidade:"><font><Font name="Segoe UI Bold" size="12.0" /></font></Label>
+                            <Label text="Confirmar disponibilidade:"><font><Font name="Segoe UI Semibold" size="12.0" /></font></Label>
                             <HBox spacing="8.0">
                                 <Button fx:id="btnDisponivel" maxWidth="1.7976931348623157E308" onAction="#handleDisponivel" style="-fx-background-color: #285A8E;" text="Disponível (Sim)" textFill="WHITE" HBox.hgrow="ALWAYS">
                            <font>
@@ -165,7 +165,7 @@
                            </font></Button>
                             </HBox>
                             <Separator />
-                            <Label text="Solicitar reagendamento:"><font><Font name="Segoe UI Bold" size="12.0" /></font></Label>
+                            <Label text="Solicitar reagendamento:"><font><Font name="Segoe UI Semibold" size="12.0" /></font></Label>
                             <HBox spacing="8.0">
                                 <DatePicker fx:id="dpNovaData" promptText="Nova data" style="-fx-background-radius: 0;" />
                                 <ComboBox fx:id="cbNovoHorario" prefWidth="160.0" style="-fx-background-radius: 0;" />
