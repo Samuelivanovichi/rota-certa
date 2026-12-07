@@ -48,8 +48,8 @@ public class TelaEntregadorController {
         lblNomeEntregador.setTextFill(Color.web("#CBD5E1"));
         EstiloUi.cartao(cardLista);
         EstiloUi.cartao(cardDetalhe);
-        EstiloUi.cartao(boxValidacao, Color.web("#EFF6FF"), Color.web("#93C5FD"));
-        EstiloUi.cartao(boxInsucesso, Color.web("#FFF7ED"), Color.web("#FDBA74"));
+        EstiloUi.cartao(boxValidacao, Color.web("#EFF6FF"), Color.web("#EFF6FF"));
+        EstiloUi.cartao(boxInsucesso, Color.web("#FFF7ED"), Color.web("#FFF7ED"));
 
         EstiloUi.botao(btnAtualizar, EstiloUi.CINZA);
         EstiloUi.botao(btnSair, EstiloUi.VERMELHO);
@@ -107,13 +107,13 @@ public class TelaEntregadorController {
         EstiloUi.badgeStatus(lblStatusBadge, p.getStatus());
 
         if (p.getStatus() == StatusPedido.CONFIRMADO || p.getStatus() == StatusPedido.EM_ROTA) {
-            EstiloUi.cartao(boxDisponibilidade, Color.web("#DCFCE7"), Color.web("#22C55E"));
+            EstiloUi.cartao(boxDisponibilidade, Color.web("#DCFCE7"), Color.web("#DCFCE7"));
             lblAvisoDisp.setText("PRESENÇA CONFIRMADA pelo cliente para " + p.getDataHorarioResumo());
         } else if (p.getStatus() == StatusPedido.INDISPONIVEL || p.getStatus() == StatusPedido.REAGENDAMENTO_SOLICITADO) {
-            EstiloUi.cartao(boxDisponibilidade, Color.web("#FEE2E2"), Color.web("#EF4444"));
+            EstiloUi.cartao(boxDisponibilidade, Color.web("#FEE2E2"), Color.web("#FEE2E2"));
             lblAvisoDisp.setText("ATENÇÃO: Cliente indisponível ou solicitou reagendamento.");
         } else {
-            EstiloUi.cartao(boxDisponibilidade, Color.web("#FEF3C7"), Color.web("#F59E0B"));
+            EstiloUi.cartao(boxDisponibilidade, Color.web("#FEF3C7"), Color.web("#FEF3C7"));
             lblAvisoDisp.setText("Status: " + p.getStatus().getDescricao());
         }
 

@@ -63,7 +63,7 @@ public class EstiloUi {
         lbl.setTextFill(txt);
         lbl.setFont(Font.font("System", FontWeight.BOLD, 11));
         lbl.setPadding(new Insets(3, 8, 3, 8));
-        fundo(lbl, bg, 10);
+        fundo(lbl, Color.TRANSPARENT, 10);
     }
 
     public static void alerta(Alert.AlertType tipo, String titulo, String msg) {

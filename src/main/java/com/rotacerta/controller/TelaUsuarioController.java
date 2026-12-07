@@ -57,11 +57,11 @@ public class TelaUsuarioController {
         EstiloUi.fundo(barraTopo, EstiloUi.TOPO, 0);
         lblTituloTopo.setTextFill(Color.WHITE);
         lblNomeUsuario.setTextFill(Color.web("#CBD5E1"));
-        EstiloUi.cartao(boxNotificacoes, Color.web("#FEF3C7"), Color.web("#F59E0B"));
+        EstiloUi.cartao(boxNotificacoes, Color.web("#FEF3C7"), Color.web("#FEF3C7"));
         EstiloUi.cartao(cardLista);
         EstiloUi.cartao(cardDetalhes);
-        EstiloUi.cartao(boxCodigo, Color.web("#EFF6FF"), Color.web("#93C5FD"));
-        lblCodigo.setTextFill(EstiloUi.AZUL);
+        EstiloUi.cartao(boxCodigo, Color.web("#EFF6FF"), Color.web("#EFF6FF"));
+        
         EstiloUi.cartao(cardFormAut);
 
         EstiloUi.botao(btnAtualizar, EstiloUi.CINZA);
@@ -109,7 +109,7 @@ public class TelaUsuarioController {
 
     private void carregarDados() {
         if (cliente == null) return;
-        lblNomeUsuario.setText(cliente.getNome() + " • " + cliente.getEndereco());
+        lblNomeUsuario.setText(cliente.getNome() + "\n" + cliente.getEndereco());
 
         ArrayList<String> avisos = sessao.getControlePedido().gerarNotificacoesCliente(cliente.getId());
         lblNotificacoes.setText(avisos.isEmpty() ? "Nenhuma confirmação pendente." : avisos.get(0));
