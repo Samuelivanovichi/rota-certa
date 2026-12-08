@@ -19,15 +19,9 @@
         <release>${maven.compiler.release}</release>
         <javafx.version>21.0.5</javafx.version>
         <junit.version>5.11.3</junit.version>
-<<<<<<< Updated upstream
         <jdk.javac>${java.home}/bin/javac</jdk.javac>
         <jdk.java>${java.home}/bin/java</jdk.java>
         <jdk.fork>false</jdk.fork>
-=======
-        <jdk21.javac>${java.home}/bin/javac</jdk21.javac>
-        <jdk21.java>${java.home}/bin/java</jdk21.java>
-        <jdk21.fork>false</jdk21.fork>
->>>>>>> Stashed changes
     </properties>
 
     <dependencies>
