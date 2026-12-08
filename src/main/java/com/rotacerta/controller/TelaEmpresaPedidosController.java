@@ -303,7 +303,7 @@ public class TelaEmpresaPedidosController {
         }
         if (pedido.isEntregadorAceitou() && !pedido.isLiberouTroca()) {
             EstiloUi.alerta(Alert.AlertType.WARNING, "Reatribuição Bloqueada",
-                    "O entregador atual já confirmou que fará esta entrega.\nSó é possível reatribuir se ele informar na tela de entregas que não poderá fazer ou liberar a entrega.");
+                    "Impossível reatribuir, pois um entregador já está em rota.");
             return;
         }
 

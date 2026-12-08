@@ -164,8 +164,7 @@ public class ControlePedido {
         if (novoEntregador == null) throw new PedidoInvalidoException("Selecione um entregador.");
 
         if (pedido.isEntregadorAceitou() && !pedido.isLiberouTroca()) {
-            throw new PedidoInvalidoException(
-                    "O entregador atual já confirmou esta entrega. Só é possível reatribuir se ele informar na aba de entregas que não vai fazer ou liberar a troca.");
+            throw new PedidoInvalidoException("Impossível reatribuir, pois um entregador já está em rota.");
         }
         if (!novoEntregador.getId().equals(pedido.getEntregadorId())) {
             validarLimite(novoEntregador);
@@ -191,9 +190,11 @@ public class ControlePedido {
             throws CodigoConfirmacaoInvalidoException {
         Pedido pedido = exigirPedido(pedidoId);
         bloquearSeEntregue(pedido);
-        if (codigoDigitado == null || !pedido.getCodigoConfirmacao().equalsIgnoreCase(codigoDigitado.trim())) {
+        String codigoEsperado = pedido.getCodigoConfirmacao().toUpperCase().replace("RC-", "").trim();
+        String codigoInformado = codigoDigitado == null ? "" : codigoDigitado.trim().toUpperCase().replace("RC-", "");
+        if (codigoInformado.isBlank() || !codigoEsperado.equals(codigoInformado)) {
             throw new CodigoConfirmacaoInvalidoException(
-                    "Código inválido! Peça o código novamente ao destinatário ou pessoa autorizada.");
+                    "Código inválido! Peça os 4 dígitos ao destinatário ou pessoa autorizada.");
         }
         String receptor = (recebidoPor == null || recebidoPor.isBlank()) ? "Destinatário" : recebidoPor;
         pedido.setRecebidoPor(receptor);

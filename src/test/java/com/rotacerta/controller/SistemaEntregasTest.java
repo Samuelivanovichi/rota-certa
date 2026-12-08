@@ -78,9 +78,10 @@ public class SistemaEntregasTest {
         assertEquals(StatusPedido.CONFIRMADO, pedido1.getStatus());
         controlePedido.enviarParaTentativa(pedido1.getId());
         assertThrows(CodigoConfirmacaoInvalidoException.class, () ->
-                controlePedido.validarEntrega(pedido1.getId(), "RC-0000", "Camila", entregador2.getNome()));
+                controlePedido.validarEntrega(pedido1.getId(), "0000", "Camila", entregador2.getNome()));
 
-        controlePedido.validarEntrega(pedido1.getId(), pedido1.getCodigoConfirmacao(), "Camila", entregador2.getNome());
+        String quatroDigitos = pedido1.getCodigoConfirmacao().replace("RC-", "");
+        controlePedido.validarEntrega(pedido1.getId(), quatroDigitos, "Camila", entregador2.getNome());
         assertEquals(StatusPedido.ENTREGUE, pedido1.getStatus());
 
         assertThrows(PedidoInvalidoException.class, () -> controlePedido.enviarParaTentativa(pedido1.getId()));

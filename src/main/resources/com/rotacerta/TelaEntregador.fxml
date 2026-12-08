@@ -69,7 +69,7 @@
                     <Label text="Confirmar Entrega (digite o código passado pelo cliente)"><font><Font name="Segoe UI Semibold" size="13.0" /></font></Label>
                     <HBox spacing="8.0">
                         <ComboBox fx:id="cbRecebidoPor" maxWidth="Infinity" promptText="Quem recebeu" style="-fx-background-radius: 0;" HBox.hgrow="ALWAYS" />
-                        <TextField fx:id="txtCodigo" prefWidth="170.0" promptText="Código do cliente" />
+                        <TextField fx:id="txtCodigo" prefWidth="170.0" promptText="4 dígitos (ex: 7392)" />
                         <Button fx:id="btnConfirmar" onAction="#handleConfirmarEntrega" style="-fx-background-color: #285A8E;" text="Validar e Concluir" textFill="WHITE"><font><Font name="Segoe UI Semibold" size="14.0" /></font></Button>
                     </HBox>
                 </VBox>
