@@ -22,21 +22,21 @@
     <top>
         <HBox fx:id="barraTopo" alignment="CENTER_LEFT" maxHeight="100.0" minHeight="100.0" prefHeight="100.0" spacing="10.0" style="-fx-background-color: #17365D;">
             <padding><Insets bottom="12" left="18" right="18" top="12" /></padding>
-            <VBox prefHeight="100.0" prefWidth="822.0" spacing="2.0" style="-fx-background-color: #17365D;">
+            <VBox spacing="2.0" HBox.hgrow="ALWAYS" style="-fx-background-color: #17365D;">
                 <Label fx:id="lblTituloTopo" style="-fx-background-color: #17365D;" text="Rota Certa " textFill="WHITE"><font><Font name="Yu Gothic UI Bold" size="30.0" /></font></Label>
                 <Label fx:id="lblNomeUsuario" text="Painel do Cliente" textFill="WHITE">
                <font>
                   <Font name="Yu Gothic UI Bold" size="14.0" />
                </font></Label>
             </VBox>
-         <HBox alignment="CENTER" prefHeight="100.0" prefWidth="200.0" spacing="12.0">
+         <HBox alignment="CENTER_RIGHT" spacing="12.0">
             <children>
-                  <Button fx:id="btnAtualizar" alignment="CENTER" contentDisplay="RIGHT" maxHeight="30.0" maxWidth="1.7976931348623157E308" onAction="#handleAtualizar" style="-fx-background-color: #B4530B;" text="Atualizar" textFill="WHITE" HBox.hgrow="ALWAYS">
+                  <Button fx:id="btnAtualizar" alignment="CENTER" maxHeight="30.0" onAction="#handleAtualizar" style="-fx-background-color: #B4530B;" text="Atualizar" textFill="WHITE">
                   <font>
                      <Font name="Segoe UI Semibold" size="14.0" />
                   </font>
                </Button>
-                  <Button fx:id="btnSair" alignment="CENTER" contentDisplay="RIGHT" maxHeight="30.0" maxWidth="1.7976931348623157E308" onAction="#handleSair" style="-fx-background-color: #B4530B;" text="Sair" textAlignment="CENTER" textFill="WHITE" HBox.hgrow="ALWAYS">
+                  <Button fx:id="btnSair" alignment="CENTER" maxHeight="30.0" onAction="#handleSair" style="-fx-background-color: #B4530B;" text="Sair" textAlignment="CENTER" textFill="WHITE">
                   <font>
                      <Font name="Segoe UI Semibold" size="14.0" />
                   </font>
