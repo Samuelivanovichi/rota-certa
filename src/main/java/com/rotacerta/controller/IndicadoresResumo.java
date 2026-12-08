@@ -8,79 +8,79 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-// Calcula os indicadores do dashboard da empresa usando apenas ArrayList
 public class IndicadoresResumo {
     public int totalCadastrados, concluidas, naoRealizadas, emAndamento, reagendados;
     public double percentualSucesso;
     public ArrayList<MotivoContagem> motivos = new ArrayList<>();
     public ArrayList<DesempenhoEntregador> entregadores = new ArrayList<>();
 
-    public static IndicadoresResumo calcular(List<Pedido> pedidosEmpresa, String periodo, List<Entregador> listaEnt) {
-        IndicadoresResumo r = new IndicadoresResumo();
+    public static IndicadoresResumo calcular(List<Pedido> pedidosEmpresa, String periodo, List<Entregador> listaEntregadores) {
+        IndicadoresResumo resumo = new IndicadoresResumo();
         ArrayList<Pedido> filtrados = filtrarPeriodo(pedidosEmpresa, periodo);
-        r.totalCadastrados = filtrados.size();
+        resumo.totalCadastrados = filtrados.size();
 
-        for (Pedido p : filtrados) {
-            if (p.getStatus() == StatusPedido.ENTREGUE) r.concluidas++;
-            else if (p.getStatus() == StatusPedido.NAO_REALIZADO) r.naoRealizadas++;
-            else r.emAndamento++;
+        for (Pedido pedido : filtrados) {
+            if (pedido.getStatus() == StatusPedido.ENTREGUE) resumo.concluidas++;
+            else if (pedido.getStatus() == StatusPedido.NAO_REALIZADO) resumo.naoRealizadas++;
+            else resumo.emAndamento++;
 
-            if (p.isFoiReagendado() || p.getStatus() == StatusPedido.REAGENDADO
-                    || p.getStatus() == StatusPedido.REAGENDAMENTO_SOLICITADO) {
-                r.reagendados++;
+            if (pedido.isFoiReagendado() || pedido.getStatus() == StatusPedido.REAGENDADO
+                    || pedido.getStatus() == StatusPedido.REAGENDAMENTO_SOLICITADO) {
+                resumo.reagendados++;
             }
-            for (String m : p.getMotivosInsucesso()) {
-                somarMotivo(r.motivos, m);
+            for (String motivo : pedido.getMotivosInsucesso()) {
+                somarMotivo(resumo.motivos, motivo);
             }
         }
 
-        // ordena motivos do mais frequente para o menos frequente
-        for (int i = 0; i < r.motivos.size() - 1; i++) {
-            for (int j = i + 1; j < r.motivos.size(); j++) {
-                if (r.motivos.get(j).quantidade > r.motivos.get(i).quantidade) {
-                    MotivoContagem aux = r.motivos.get(i);
-                    r.motivos.set(i, r.motivos.get(j));
-                    r.motivos.set(j, aux);
+        for (int i = 0; i < resumo.motivos.size() - 1; i++) {
+            for (int j = i + 1; j < resumo.motivos.size(); j++) {
+                if (resumo.motivos.get(j).quantidade > resumo.motivos.get(i).quantidade) {
+                    MotivoContagem temp = resumo.motivos.get(i);
+                    resumo.motivos.set(i, resumo.motivos.get(j));
+                    resumo.motivos.set(j, temp);
                 }
             }
         }
 
-        int finalizadas = r.concluidas + r.naoRealizadas;
-        r.percentualSucesso = finalizadas == 0 ? 0.0 : (r.concluidas * 100.0) / finalizadas;
+        int finalizadas = resumo.concluidas + resumo.naoRealizadas;
+        resumo.percentualSucesso = finalizadas == 0 ? 0.0 : (resumo.concluidas * 100.0) / finalizadas;
 
-        for (Entregador e : listaEnt) {
-            int tot = 0, ok = 0, falha = 0, aberto = 0;
-            for (Pedido p : filtrados) {
-                if (e.getId().equals(p.getEntregadorId())) {
-                    tot++;
-                    if (p.getStatus() == StatusPedido.ENTREGUE) ok++;
-                    else if (p.getStatus() == StatusPedido.NAO_REALIZADO) falha++;
-                    else aberto++;
+        for (Entregador entregador : listaEntregadores) {
+            int total = 0, entregasOk = 0, falhas = 0, emAberto = 0;
+            for (Pedido pedido : filtrados) {
+                if (entregador.getId().equals(pedido.getEntregadorId())) {
+                    total++;
+                    if (pedido.getStatus() == StatusPedido.ENTREGUE) entregasOk++;
+                    else if (pedido.getStatus() == StatusPedido.NAO_REALIZADO) falhas++;
+                    else emAberto++;
                 }
             }
-            double taxa = (ok + falha) == 0 ? 0.0 : (ok * 100.0) / (ok + falha);
-            r.entregadores.add(new DesempenhoEntregador(e.getNome(), tot, ok, falha, aberto, taxa));
+            double taxa = (entregasOk + falhas) == 0 ? 0.0 : (entregasOk * 100.0) / (entregasOk + falhas);
+            resumo.entregadores.add(new DesempenhoEntregador(entregador.getNome(), total, entregasOk, falhas, emAberto, taxa));
         }
-        return r;
+        return resumo;
     }
 
     private static ArrayList<Pedido> filtrarPeriodo(List<Pedido> lista, String periodo) {
-        ArrayList<Pedido> res = new ArrayList<>();
+        ArrayList<Pedido> resultado = new ArrayList<>();
         if (periodo == null || periodo.equals("Todos os períodos")) {
-            res.addAll(lista);
-            return res;
+            resultado.addAll(lista);
+            return resultado;
         }
         LocalDate hoje = LocalDate.now();
         LocalDate limite = periodo.equals("Últimos 7 dias") ? hoje.minusDays(7)
                 : (periodo.equals("Últimos 30 dias") ? hoje.minusDays(30) : hoje);
-        for (Pedido p : lista) {
+        for (Pedido pedido : lista) {
             if (periodo.equals("Hoje")) {
-                if (p.getDataPrevista().equals(hoje) || p.getDataCadastro().equals(hoje)) res.add(p);
-            } else if (!p.getDataPrevista().isBefore(limite) || !p.getDataCadastro().isBefore(limite)) {
-                res.add(p);
+                if (pedido.getDataPrevista().equals(hoje) || pedido.getDataCadastro().equals(hoje)) {
+                    resultado.add(pedido);
+                }
+            } else if (!pedido.getDataPrevista().isBefore(limite) || !pedido.getDataCadastro().isBefore(limite)) {
+                resultado.add(pedido);
             }
         }
-        return res;
+        return resultado;
     }
 
     private static void somarMotivo(ArrayList<MotivoContagem> lista, String motivo) {

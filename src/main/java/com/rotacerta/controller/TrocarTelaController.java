@@ -8,12 +8,11 @@ import javafx.scene.Scene;
 import java.io.IOException;
 import java.net.URL;
 
-// Faz a navegacao entre as 5 telas principais do sistema
 public class TrocarTelaController {
     public static <T> T trocarTela(Node elementoAtual, String caminhoFxml) throws IOException {
         URL url = TrocarTelaController.class.getResource(caminhoFxml);
         if (url == null) {
-            throw new IOException("Tela FXML nao encontrada: " + caminhoFxml);
+            throw new IOException("Tela FXML não encontrada: " + caminhoFxml);
         }
         FXMLLoader loader = new FXMLLoader(url);
         Parent novaTela = loader.load();

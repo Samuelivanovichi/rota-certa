@@ -2,7 +2,6 @@ package com.rotacerta.model;
 
 import java.io.Serializable;
 
-// Classe mae dos 3 perfis do sistema
 public abstract class Usuario implements Serializable {
     private static final long serialVersionUID = 1L;
     private String id, nome, documento, telefone, email, senha;
@@ -43,5 +42,7 @@ public abstract class Usuario implements Serializable {
     public int hashCode() { return id.hashCode(); }
 
     @Override
-    public String toString() { return "[" + perfil.getDescricao() + "] " + nome + " (" + email + ")"; }
+    public String toString() {
+        return "[" + perfil.getDescricao() + "] " + nome + " (" + email + ")";
+    }
 }

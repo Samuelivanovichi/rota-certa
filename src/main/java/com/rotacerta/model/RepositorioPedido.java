@@ -8,7 +8,6 @@ import java.io.ObjectOutputStream;
 import java.nio.file.Path;
 import java.util.ArrayList;
 
-// Salva e carrega pedidos em arquivo serializado (.ser)
 public class RepositorioPedido implements IPedido {
     private File arquivo;
 
@@ -17,9 +16,9 @@ public class RepositorioPedido implements IPedido {
     }
 
     public RepositorioPedido(Path pasta) {
-        File dir = pasta.toFile();
-        if (!dir.exists()) dir.mkdirs();
-        this.arquivo = new File(dir, "pedidos.ser");
+        File diretorio = pasta.toFile();
+        if (!diretorio.exists()) diretorio.mkdirs();
+        this.arquivo = new File(diretorio, "pedidos.ser");
     }
 
     @Override
@@ -27,30 +26,31 @@ public class RepositorioPedido implements IPedido {
     public ArrayList<Pedido> listarTodos() {
         ArrayList<Pedido> lista = new ArrayList<>();
         if (!arquivo.exists() || arquivo.length() == 0) return lista;
-        try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(arquivo))) {
-            Object obj = in.readObject();
-            if (obj instanceof ArrayList<?>) {
-                lista = (ArrayList<Pedido>) obj;
+        try (ObjectInputStream entrada = new ObjectInputStream(new FileInputStream(arquivo))) {
+            Object dados = entrada.readObject();
+            if (dados instanceof ArrayList<?>) {
+                lista = (ArrayList<Pedido>) dados;
             }
-        } catch (Exception e) {
-            System.out.println("Erro ao ler pedidos.ser: " + e.getMessage());
+        } catch (Exception erro) {
+            System.out.println("Erro ao ler pedidos.ser: " + erro.getMessage());
         }
         return lista;
     }
 
     @Override
     public void salvarTodos(ArrayList<Pedido> pedidos) {
-        try (ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream(arquivo, false))) {
-            out.writeObject(pedidos);
-        } catch (Exception e) {
-            System.out.println("Erro ao salvar pedidos.ser: " + e.getMessage());
+        try (ObjectOutputStream saida = new ObjectOutputStream(new FileOutputStream(arquivo, false))) {
+            saida.writeObject(pedidos);
+        } catch (Exception erro) {
+            System.out.println("Erro ao salvar pedidos.ser: " + erro.getMessage());
         }
     }
 
     @Override
     public Pedido buscarPorId(String id) {
-        for (Pedido p : listarTodos()) {
-            if (p.getId().equals(id)) return p;
+        if (id == null) return null;
+        for (Pedido pedido : listarTodos()) {
+            if (pedido.getId().equals(id)) return pedido;
         }
         return null;
     }

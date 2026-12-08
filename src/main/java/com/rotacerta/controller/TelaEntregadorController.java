@@ -11,6 +11,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
@@ -21,26 +22,27 @@ import javafx.scene.paint.Color;
 import java.io.IOException;
 import java.util.ArrayList;
 
-// Tela 05 (Entregador): Pedidos atribuidos, disponibilidade, autorizados, validacao de codigo e insucesso
 public class TelaEntregadorController {
     @FXML private BorderPane raizPane;
     @FXML private HBox barraTopo;
     @FXML private VBox cardLista, cardDetalhe, boxDisponibilidade, boxValidacao, boxInsucesso;
-    @FXML private Label lblTituloTopo, lblNomeEntregador, lblResumo, lblTituloPed, lblStatusBadge, lblAvisoDisp, lblDadosDest;
+    @FXML private Label lblTituloTopo, lblNomeEntregador, lblTituloPed, lblStatusBadge, lblAvisoDisp, lblDadosDest;
     @FXML private ComboBox<String> cbFiltro, cbRecebidoPor, cbMotivo;
-    @FXML private Button btnAtualizar, btnSair, btnConfirmar, btnInsucesso;
+    @FXML private Button btnAtualizar, btnSair, btnAceitarEntrega, btnLiberarEntrega, btnConfirmar, btnInsucesso;
     @FXML private ListView<Pedido> listaEntregas;
     @FXML private ListView<String> listaAutorizados;
     @FXML private TextField txtCodigo, txtObs;
 
     private SessaoSistema sessao;
-    private Entregador entregador;
-    private Pedido pedidoAtual;
+    private Entregador entregadorLogado;
+    private Pedido pedidoSelecionado;
 
     @FXML
     public void initialize() {
         sessao = SessaoSistema.getInstance();
-        if (sessao.getUsuarioLogado() instanceof Entregador) entregador = (Entregador) sessao.getUsuarioLogado();
+        if (sessao.getUsuarioLogado() instanceof Entregador) {
+            entregadorLogado = (Entregador) sessao.getUsuarioLogado();
+        }
 
         EstiloUi.fundo(raizPane, EstiloUi.FUNDO, 0);
         EstiloUi.fundo(barraTopo, EstiloUi.TOPO, 0);
@@ -48,39 +50,53 @@ public class TelaEntregadorController {
         lblNomeEntregador.setTextFill(Color.web("#CBD5E1"));
         EstiloUi.cartao(cardLista);
         EstiloUi.cartao(cardDetalhe);
-        EstiloUi.cartao(boxValidacao, Color.web("#EFF6FF"), Color.web("#93C5FD"));
-        EstiloUi.cartao(boxInsucesso, Color.web("#FFF7ED"), Color.web("#FDBA74"));
+        EstiloUi.cartao(boxValidacao, Color.web("#EFF6FF"), Color.web("#EFF6FF"));
+        EstiloUi.cartao(boxInsucesso, Color.web("#FFF7ED"), Color.web("#FFF7ED"));
 
         EstiloUi.botao(btnAtualizar, EstiloUi.CINZA);
         EstiloUi.botao(btnSair, EstiloUi.VERMELHO);
         EstiloUi.botao(btnConfirmar, EstiloUi.VERDE);
         EstiloUi.botao(btnInsucesso, EstiloUi.VERMELHO);
 
-        if (entregador != null) lblNomeEntregador.setText(entregador.getNome() + " • " + entregador.getVeiculo());
+        if (entregadorLogado != null) {
+            lblNomeEntregador.setText(entregadorLogado.getNome() + " - " + entregadorLogado.getVeiculo());
+        }
 
         cbFiltro.getItems().addAll("Em andamento", "Todos", "Concluídos");
         cbFiltro.getSelectionModel().selectFirst();
-        cbFiltro.valueProperty().addListener((o, a, b) -> carregarEntregas());
+        cbFiltro.valueProperty().addListener((obs, antigo, novo) -> carregarEntregas());
 
         cbMotivo.getItems().addAll("Destinatário ausente", "Endereço incorreto", "Recusa no recebimento", "Local fechado");
         cbMotivo.getSelectionModel().selectFirst();
 
-        listaEntregas.getSelectionModel().selectedItemProperty().addListener((o, a, p) -> mostrarPedido(p));
+        listaEntregas.setCellFactory(lista -> new ListCell<Pedido>() {
+            @Override
+            protected void updateItem(Pedido pedido, boolean vazio) {
+                super.updateItem(pedido, vazio);
+                if (vazio || pedido == null) {
+                    setText(null);
+                } else {
+                    String nomeCliente = sessao.getControleUsuario().buscarNomePorId(pedido.getClienteId());
+                    setText(pedido.getDescricao() + " - " + nomeCliente);
+                }
+            }
+        });
+
+        listaEntregas.getSelectionModel().selectedItemProperty().addListener((obs, antigo, pedido) -> mostrarPedido(pedido));
         carregarEntregas();
     }
 
     private void carregarEntregas() {
-        if (entregador == null) return;
-        ArrayList<Pedido> todos = sessao.getControlePedido().listarPorEntregador(entregador.getId());
+        if (entregadorLogado == null) return;
+        ArrayList<Pedido> todos = sessao.getControlePedido().listarPorEntregador(entregadorLogado.getId());
         ArrayList<Pedido> filtrados = new ArrayList<>();
-        String f = cbFiltro.getValue();
-        for (Pedido p : todos) {
-            if ("Em andamento".equals(f) && p.getStatus() == StatusPedido.ENTREGUE) continue;
-            if ("Concluídos".equals(f) && p.getStatus() != StatusPedido.ENTREGUE) continue;
-            filtrados.add(p);
+        String filtro = cbFiltro.getValue();
+        for (Pedido pedido : todos) {
+            if ("Em andamento".equals(filtro) && pedido.getStatus() == StatusPedido.ENTREGUE) continue;
+            if ("Concluídos".equals(filtro) && pedido.getStatus() != StatusPedido.ENTREGUE) continue;
+            filtrados.add(pedido);
         }
         listaEntregas.getItems().setAll(filtrados);
-        lblResumo.setText(filtrados.size() + " de " + todos.size() + " pedido(s)");
         if (!filtrados.isEmpty()) {
             listaEntregas.getSelectionModel().selectFirst();
             mostrarPedido(filtrados.get(0));
@@ -89,95 +105,140 @@ public class TelaEntregadorController {
         }
     }
 
-    private void mostrarPedido(Pedido p) {
-        pedidoAtual = p;
+    private void mostrarPedido(Pedido pedido) {
+        pedidoSelecionado = pedido;
         txtCodigo.clear();
         txtObs.clear();
-        if (p == null) {
+
+        if (pedido == null) {
             lblTituloPed.setText("Nenhum pedido selecionado");
             lblStatusBadge.setText("-");
             lblAvisoDisp.setText("Selecione um pedido à esquerda.");
             lblDadosDest.setText("-");
             listaAutorizados.getItems().clear();
             cbRecebidoPor.getItems().clear();
+            btnAceitarEntrega.setDisable(true);
+            btnLiberarEntrega.setDisable(true);
+            btnConfirmar.setDisable(true);
+            btnInsucesso.setDisable(true);
             return;
         }
 
-        lblTituloPed.setText(p.getId() + " — " + p.getDescricao());
-        EstiloUi.badgeStatus(lblStatusBadge, p.getStatus());
+        lblTituloPed.setText(pedido.getDescricao());
+        EstiloUi.badgeStatus(lblStatusBadge, pedido.getStatus());
 
-        if (p.getStatus() == StatusPedido.CONFIRMADO || p.getStatus() == StatusPedido.EM_ROTA) {
-            EstiloUi.cartao(boxDisponibilidade, Color.web("#DCFCE7"), Color.web("#22C55E"));
-            lblAvisoDisp.setText("PRESENÇA CONFIRMADA pelo cliente para " + p.getDataHorarioResumo());
-        } else if (p.getStatus() == StatusPedido.INDISPONIVEL || p.getStatus() == StatusPedido.REAGENDAMENTO_SOLICITADO) {
-            EstiloUi.cartao(boxDisponibilidade, Color.web("#FEE2E2"), Color.web("#EF4444"));
+        if (pedido.getStatus() == StatusPedido.CONFIRMADO || pedido.getStatus() == StatusPedido.EM_ROTA) {
+            EstiloUi.cartao(boxDisponibilidade, Color.web("#DCFCE7"), Color.web("#DCFCE7"));
+            lblAvisoDisp.setText("PRESENÇA CONFIRMADA pelo cliente para " + pedido.getDataHorarioResumo());
+        } else if (pedido.getStatus() == StatusPedido.INDISPONIVEL || pedido.getStatus() == StatusPedido.REAGENDAMENTO_SOLICITADO) {
+            EstiloUi.cartao(boxDisponibilidade, Color.web("#FEE2E2"), Color.web("#FEE2E2"));
             lblAvisoDisp.setText("ATENÇÃO: Cliente indisponível ou solicitou reagendamento.");
         } else {
-            EstiloUi.cartao(boxDisponibilidade, Color.web("#FEF3C7"), Color.web("#F59E0B"));
-            lblAvisoDisp.setText("Status: " + p.getStatus().getDescricao());
+            EstiloUi.cartao(boxDisponibilidade, Color.web("#FEF3C7"), Color.web("#FEF3C7"));
+            lblAvisoDisp.setText("Status: " + pedido.getStatus().getDescricao());
         }
 
-        Cliente cli = sessao.getControleUsuario().buscarClientePorId(p.getClienteId());
-        String emp = sessao.getControleUsuario().buscarNomePorId(p.getEmpresaId());
-        lblDadosDest.setText("Empresa: " + emp
-                + "\nDestinatário: " + (cli == null ? "-" : cli.getNome() + " (" + cli.getTelefone() + ")")
-                + "\nEndereço: " + p.getEnderecoEntrega()
-                + "\nPrevisão: " + p.getDataHorarioResumo());
+        String situacao = pedido.isEntregadorAceitou()
+                ? "Confirmada por você (empresa não pode reatribuir)"
+                : (pedido.isLiberouTroca() ? "Liberada para reatribuição pela empresa" : "Aguardando sua confirmação");
 
-        ArrayList<String> auts = new ArrayList<>();
+        Cliente cliente = sessao.getControleUsuario().buscarClientePorId(pedido.getClienteId());
+        String nomeEmpresa = sessao.getControleUsuario().buscarNomePorId(pedido.getEmpresaId());
+        lblDadosDest.setText("Empresa: " + nomeEmpresa
+                + "\nDestinatário: " + (cliente == null ? "-" : cliente.getNome() + " (" + cliente.getTelefone() + ")")
+                + "\nEndereço: " + pedido.getEnderecoEntrega()
+                + "\nPrevisão: " + pedido.getDataHorarioResumo()
+                + "\nSituação da entrega: " + situacao);
+
+        ArrayList<String> autorizados = new ArrayList<>();
         ArrayList<String> receptores = new ArrayList<>();
-        if (cli != null) {
-            receptores.add(cli.getNome() + " (Destinatário)");
-            for (PessoaAutorizada pa : cli.getPessoasAutorizadas()) {
-                auts.add(pa.toString());
-                receptores.add(pa.getNome() + " (" + pa.getParentesco() + ")");
+        if (cliente != null) {
+            receptores.add(cliente.getNome() + " (Destinatário)");
+            for (PessoaAutorizada pessoa : cliente.getPessoasAutorizadas()) {
+                autorizados.add(pessoa.toString());
+                receptores.add(pessoa.getNome() + " (" + pessoa.getParentesco() + ")");
             }
         }
-        if (auts.isEmpty()) auts.add("Nenhuma pessoa terceira autorizada.");
-        listaAutorizados.getItems().setAll(auts);
+        if (autorizados.isEmpty()) autorizados.add("Nenhuma pessoa terceira autorizada.");
+        listaAutorizados.getItems().setAll(autorizados);
         cbRecebidoPor.getItems().setAll(receptores);
         if (!receptores.isEmpty()) cbRecebidoPor.getSelectionModel().selectFirst();
 
-        boolean entregue = p.getStatus() == StatusPedido.ENTREGUE;
+        boolean entregue = pedido.getStatus() == StatusPedido.ENTREGUE;
         btnConfirmar.setDisable(entregue);
         btnInsucesso.setDisable(entregue);
+        btnAceitarEntrega.setDisable(entregue || pedido.isEntregadorAceitou());
+        btnLiberarEntrega.setDisable(entregue || pedido.isLiberouTroca());
+    }
+
+    @FXML
+    private void handleAceitarEntrega() {
+        if (pedidoSelecionado == null || entregadorLogado == null) return;
+        try {
+            sessao.getControlePedido().aceitarEntrega(pedidoSelecionado.getId(), entregadorLogado.getNome());
+            carregarEntregas();
+        } catch (Exception erro) {
+            EstiloUi.alerta(Alert.AlertType.WARNING, "Aviso", erro.getMessage());
+        }
+    }
+
+    @FXML
+    private void handleLiberarEntrega() {
+        if (pedidoSelecionado == null || entregadorLogado == null) return;
+        try {
+            sessao.getControlePedido().liberarEntrega(pedidoSelecionado.getId(), entregadorLogado.getNome());
+            EstiloUi.alerta(Alert.AlertType.INFORMATION, "Entrega Liberada",
+                    "A empresa já pode reatribuir este pedido para outro entregador.");
+            carregarEntregas();
+        } catch (Exception erro) {
+            EstiloUi.alerta(Alert.AlertType.WARNING, "Aviso", erro.getMessage());
+        }
     }
 
     @FXML
     private void handleConfirmarEntrega() {
-        if (pedidoAtual == null) return;
+        if (pedidoSelecionado == null || entregadorLogado == null) return;
         try {
-            sessao.getControlePedido().validarEConcluirEntrega(
-                    pedidoAtual.getId(), txtCodigo.getText(), cbRecebidoPor.getValue(), entregador.getNome());
+            sessao.getControlePedido().validarEntrega(
+                    pedidoSelecionado.getId(), txtCodigo.getText(), cbRecebidoPor.getValue(), entregadorLogado.getNome());
             EstiloUi.alerta(Alert.AlertType.INFORMATION, "Entrega Concluída", "Código validado! Entrega registrada.");
             carregarEntregas();
-        } catch (CodigoConfirmacaoInvalidoException e) {
-            EstiloUi.alerta(Alert.AlertType.ERROR, "Código Inválido", e.getMessage());
-        } catch (Exception e) {
-            EstiloUi.alerta(Alert.AlertType.WARNING, "Aviso", e.getMessage());
+        } catch (CodigoConfirmacaoInvalidoException erro) {
+            EstiloUi.alerta(Alert.AlertType.ERROR, "Código Inválido", erro.getMessage());
+        } catch (Exception erro) {
+            EstiloUi.alerta(Alert.AlertType.WARNING, "Aviso", erro.getMessage());
         }
     }
 
     @FXML
     private void handleRegistrarInsucesso() {
-        if (pedidoAtual == null) return;
+        if (pedidoSelecionado == null || entregadorLogado == null) return;
         try {
-            sessao.getControlePedido().registrarTentativaMalsucedida(
-                    pedidoAtual.getId(), cbMotivo.getValue(), txtObs.getText(), entregador.getNome());
+            sessao.getControlePedido().registrarFalha(
+                    pedidoSelecionado.getId(), cbMotivo.getValue(), txtObs.getText(), entregadorLogado.getNome());
             EstiloUi.alerta(Alert.AlertType.INFORMATION, "Tentativa Registrada", "Motivo salvo no histórico.");
             carregarEntregas();
-        } catch (Exception e) {
-            EstiloUi.alerta(Alert.AlertType.WARNING, "Aviso", e.getMessage());
+        } catch (Exception erro) {
+            EstiloUi.alerta(Alert.AlertType.WARNING, "Aviso", erro.getMessage());
         }
     }
 
-    @FXML private void handleVerHistorico() { EstiloUi.mostrarHistorico(pedidoAtual); }
-    @FXML private void handleAtualizar() { carregarEntregas(); }
+    @FXML
+    private void handleVerHistorico() {
+        EstiloUi.mostrarHistorico(pedidoSelecionado, false);
+    }
+
+    @FXML
+    private void handleAtualizar() {
+        carregarEntregas();
+    }
 
     @FXML
     private void handleSair() {
         sessao.encerrarSessao();
-        try { TrocarTelaController.trocarTela(raizPane, "/com/rotacerta/TelaLoginCadastro.fxml"); }
-        catch (IOException ignored) {}
+        try {
+            TrocarTelaController.trocarTela(raizPane, "/com/rotacerta/TelaLoginCadastro.fxml");
+        } catch (IOException ignored) {
+        }
     }
 }

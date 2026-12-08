@@ -2,7 +2,6 @@ package com.rotacerta.model;
 
 import java.io.Serializable;
 
-// Terceiro autorizado pelo cliente para receber encomendas
 public class PessoaAutorizada implements Serializable {
     private static final long serialVersionUID = 1L;
     private String id, nome, parentesco, documento, telefone;

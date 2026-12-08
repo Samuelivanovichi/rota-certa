@@ -8,7 +8,6 @@ import java.io.ObjectOutputStream;
 import java.nio.file.Path;
 import java.util.ArrayList;
 
-// Salva e carrega usuarios em arquivo serializado (.ser), no mesmo modelo do projeto da clinica
 public class RepositorioUsuario implements IUsuario {
     private File arquivo;
 
@@ -17,9 +16,9 @@ public class RepositorioUsuario implements IUsuario {
     }
 
     public RepositorioUsuario(Path pasta) {
-        File dir = pasta.toFile();
-        if (!dir.exists()) dir.mkdirs();
-        this.arquivo = new File(dir, "usuarios.ser");
+        File diretorio = pasta.toFile();
+        if (!diretorio.exists()) diretorio.mkdirs();
+        this.arquivo = new File(diretorio, "usuarios.ser");
     }
 
     public boolean existeBaseSalva() {
@@ -31,38 +30,40 @@ public class RepositorioUsuario implements IUsuario {
     public ArrayList<Usuario> listarTodos() {
         ArrayList<Usuario> lista = new ArrayList<>();
         if (!existeBaseSalva()) return lista;
-        try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(arquivo))) {
-            Object obj = in.readObject();
-            if (obj instanceof ArrayList<?>) {
-                lista = (ArrayList<Usuario>) obj;
+        try (ObjectInputStream entrada = new ObjectInputStream(new FileInputStream(arquivo))) {
+            Object dados = entrada.readObject();
+            if (dados instanceof ArrayList<?>) {
+                lista = (ArrayList<Usuario>) dados;
             }
-        } catch (Exception e) {
-            System.out.println("Erro ao ler usuarios.ser: " + e.getMessage());
+        } catch (Exception erro) {
+            System.out.println("Erro ao ler usuarios.ser: " + erro.getMessage());
         }
         return lista;
     }
 
     @Override
     public void salvarTodos(ArrayList<Usuario> usuarios) {
-        try (ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream(arquivo, false))) {
-            out.writeObject(usuarios);
-        } catch (Exception e) {
-            System.out.println("Erro ao salvar usuarios.ser: " + e.getMessage());
+        try (ObjectOutputStream saida = new ObjectOutputStream(new FileOutputStream(arquivo, false))) {
+            saida.writeObject(usuarios);
+        } catch (Exception erro) {
+            System.out.println("Erro ao salvar usuarios.ser: " + erro.getMessage());
         }
     }
 
     @Override
     public Usuario buscarPorEmail(String email) {
-        for (Usuario u : listarTodos()) {
-            if (u.getEmail().equalsIgnoreCase(email)) return u;
+        if (email == null) return null;
+        for (Usuario usuario : listarTodos()) {
+            if (usuario.getEmail().equalsIgnoreCase(email.trim())) return usuario;
         }
         return null;
     }
 
     @Override
     public Usuario buscarPorId(String id) {
-        for (Usuario u : listarTodos()) {
-            if (u.getId().equals(id)) return u;
+        if (id == null) return null;
+        for (Usuario usuario : listarTodos()) {
+            if (usuario.getId().equals(id)) return usuario;
         }
         return null;
     }

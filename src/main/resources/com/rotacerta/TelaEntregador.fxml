@@ -12,21 +12,22 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<BorderPane fx:id="raizPane" prefHeight="700.0" prefWidth="1100.0" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.rotacerta.controller.TelaEntregadorController">
+<BorderPane fx:id="raizPane" prefHeight="700.0" prefWidth="1100.0" style="-fx-font-family: 'Segoe UI'; -fx-font-size: 13px;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.rotacerta.controller.TelaEntregadorController">
     <top>
-        <HBox fx:id="barraTopo" alignment="CENTER_LEFT" spacing="10.0" style="-fx-background-color: #17365D;">
+        <HBox fx:id="barraTopo" alignment="CENTER_LEFT" maxHeight="100.0" minHeight="100.0" prefHeight="100.0" spacing="10.0" style="-fx-background-color: #17365D;">
             <padding><Insets bottom="12" left="18" right="18" top="12" /></padding>
-            <VBox spacing="2.0" style="-fx-background-color: #17365D;">
-                <Label fx:id="lblTituloTopo" text="Rota Certa " textFill="WHITE"><font><Font name="System Bold" size="30.0" /></font></Label>
+            <VBox alignment="CENTER_LEFT" spacing="2.0" style="-fx-background-color: #17365D;">
+                <Label fx:id="lblTituloTopo" text="Rota Certa" textFill="WHITE"><font><Font name="Yu Gothic UI Bold" size="30.0" /></font></Label>
                 <Label fx:id="lblNomeEntregador" text="Painel do Entregador" textFill="WHITE">
-               <font>
-                  <Font size="14.0" />
-               </font></Label>
+                    <font>
+                        <Font name="Yu Gothic UI Bold" size="14.0" />
+                    </font>
+                </Label>
             </VBox>
             <Region HBox.hgrow="ALWAYS" />
             <ComboBox fx:id="cbFiltro" prefWidth="190.0" style="-fx-background-radius: 0;" />
-            <Button fx:id="btnAtualizar" onAction="#handleAtualizar" style="-fx-background-color: #B4530B;" text="Atualizar" textFill="WHITE" />
-            <Button fx:id="btnSair" onAction="#handleSair" style="-fx-background-color: #B4530B;" text="Sair" textFill="WHITE" />
+            <Button fx:id="btnAtualizar" minHeight="30.0" onAction="#handleAtualizar" style="-fx-background-color: #B4530B;" text="Atualizar" textFill="WHITE"><font><Font name="Segoe UI Semibold" size="14.0" /></font></Button>
+            <Button fx:id="btnSair" minHeight="30.0" onAction="#handleSair" style="-fx-background-color: #B4530B;" text="Sair" textFill="WHITE"><font><Font name="Segoe UI Semibold" size="14.0" /></font></Button>
         </HBox>
     </top>
 
@@ -36,49 +37,53 @@
 
             <VBox fx:id="cardLista" prefWidth="360.0" spacing="6.0">
                 <padding><Insets bottom="12" left="12" right="12" top="12" /></padding>
-                <Label text="Pedidos atribuídos a mim"><font><Font name="System Bold" size="14.0" /></font></Label>
-                <Label fx:id="lblResumo" text="0 pedidos" />
+                <Label text="Pedidos atribuídos a mim"><font><Font name="Segoe UI Semibold" size="13.0" /></font></Label>
                 <ListView fx:id="listaEntregas" VBox.vgrow="ALWAYS" />
             </VBox>
 
             <VBox fx:id="cardDetalhe" spacing="10.0" HBox.hgrow="ALWAYS">
                 <padding><Insets bottom="14" left="16" right="16" top="14" /></padding>
                 <HBox alignment="CENTER_LEFT" spacing="10.0">
-                    <Label fx:id="lblTituloPed" text="Selecione um pedido"><font><Font name="System Bold" size="16.0" /></font></Label>
+                    <Label fx:id="lblTituloPed" text="Selecione um pedido"><font><Font name="Segoe UI Semibold" size="16.0" /></font></Label>
                     <Region HBox.hgrow="ALWAYS" />
                     <Label fx:id="lblStatusBadge" text="-" />
                 </HBox>
                 <VBox fx:id="boxDisponibilidade">
                     <padding><Insets bottom="8" left="10" right="10" top="8" /></padding>
                     <Label fx:id="lblAvisoDisp" text="Selecione um pedido à esquerda." wrapText="true">
-                        <font><Font name="System Bold" size="12.0" /></font>
+                        <font><Font name="Segoe UI Semibold" size="12.0" /></font>
                     </Label>
                 </VBox>
                 <Label fx:id="lblDadosDest" text="-" wrapText="true" />
 
-                <Label text="Pessoas autorizadas a receber:"><font><Font name="System Bold" size="13.0" /></font></Label>
-                <ListView fx:id="listaAutorizados" prefHeight="95.0" />
+                <HBox spacing="8.0">
+                    <Button fx:id="btnAceitarEntrega" minHeight="30.0" onAction="#handleAceitarEntrega" style="-fx-background-color: #285A8E;" text="Confirmar que farei a entrega" textFill="WHITE"><font><Font name="Segoe UI Semibold" size="13.0" /></font></Button>
+                    <Button fx:id="btnLiberarEntrega" minHeight="30.0" onAction="#handleLiberarEntrega" style="-fx-background-color: #B4530B;" text="Não posso fazer / Liberar entrega" textFill="WHITE"><font><Font name="Segoe UI Semibold" size="13.0" /></font></Button>
+                </HBox>
+
+                <Label text="Pessoas autorizadas a receber:"><font><Font name="Segoe UI Semibold" size="13.0" /></font></Label>
+                <ListView fx:id="listaAutorizados" prefHeight="85.0" />
 
                 <VBox fx:id="boxValidacao" spacing="8.0">
                     <padding><Insets bottom="10" left="12" right="12" top="10" /></padding>
-                    <Label text="Confirmar Entrega (validação por código)"><font><Font name="System Bold" size="13.0" /></font></Label>
+                    <Label text="Confirmar Entrega (digite o código passado pelo cliente)"><font><Font name="Segoe UI Semibold" size="13.0" /></font></Label>
                     <HBox spacing="8.0">
                         <ComboBox fx:id="cbRecebidoPor" maxWidth="Infinity" promptText="Quem recebeu" style="-fx-background-radius: 0;" HBox.hgrow="ALWAYS" />
-                        <TextField fx:id="txtCodigo" prefWidth="170.0" promptText="Código (ex: RC-7392)" />
-                        <Button fx:id="btnConfirmar" onAction="#handleConfirmarEntrega" style="-fx-background-color: #285A8E;" text="Validar e Concluir" textFill="WHITE" />
+                        <TextField fx:id="txtCodigo" prefWidth="170.0" promptText="Código do cliente" />
+                        <Button fx:id="btnConfirmar" onAction="#handleConfirmarEntrega" style="-fx-background-color: #285A8E;" text="Validar e Concluir" textFill="WHITE"><font><Font name="Segoe UI Semibold" size="14.0" /></font></Button>
                     </HBox>
                 </VBox>
 
                 <VBox fx:id="boxInsucesso" spacing="8.0">
                     <padding><Insets bottom="10" left="12" right="12" top="10" /></padding>
-                    <Label text="Registrar Tentativa Malsucedida"><font><Font name="System Bold" size="13.0" /></font></Label>
+                    <Label text="Registrar Tentativa Malsucedida"><font><Font name="Segoe UI Semibold" size="13.0" /></font></Label>
                     <HBox spacing="8.0">
                         <ComboBox fx:id="cbMotivo" prefWidth="210.0" style="-fx-background-radius: 0;" />
                         <TextField fx:id="txtObs" promptText="Observação (opcional)" HBox.hgrow="ALWAYS" />
                     </HBox>
                     <HBox spacing="8.0">
-                        <Button fx:id="btnInsucesso" onAction="#handleRegistrarInsucesso" style="-fx-background-color: #285A8E;" text="Registrar Não Realizada" textFill="WHITE" />
-                        <Button onAction="#handleVerHistorico" style="-fx-background-color: #285A8E;" text="Ver Histórico" textFill="WHITE" />
+                        <Button fx:id="btnInsucesso" onAction="#handleRegistrarInsucesso" style="-fx-background-color: #285A8E;" text="Registrar Não Realizada" textFill="WHITE"><font><Font name="Segoe UI Semibold" size="14.0" /></font></Button>
+                        <Button onAction="#handleVerHistorico" style="-fx-background-color: #285A8E;" text="Ver Histórico" textFill="WHITE"><font><Font name="Segoe UI Semibold" size="14.0" /></font></Button>
                     </HBox>
                 </VBox>
             </VBox>

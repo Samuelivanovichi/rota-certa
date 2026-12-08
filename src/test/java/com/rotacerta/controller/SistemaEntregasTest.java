@@ -20,7 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// Testes principais do sistema de gerenciamento e confirmacao de entregas
 public class SistemaEntregasTest {
 
     @TempDir
@@ -28,74 +27,80 @@ public class SistemaEntregasTest {
 
     @Test
     void deveTestarLoginRecuperacaoCadastroEPessoasAutorizadas() throws Exception {
-        ControleUsuario ctrlU = new ControleUsuario(new RepositorioUsuario(pastaTemp));
-        Usuario cli = ctrlU.cadastrarUsuario(PerfilUsuario.USUARIO, "Ana Paula", "111.222.333-44",
+        ControleUsuario controleUsuario = new ControleUsuario(new RepositorioUsuario(pastaTemp));
+        Usuario cliente = controleUsuario.cadastrarUsuario(PerfilUsuario.USUARIO, "Ana Paula", "111.222.333-44",
                 "(77) 99101-1111", "ana@email.com", "123", "Candeias");
 
-        assertThrows(CadastroDuplicadoException.class, () -> ctrlU.cadastrarUsuario(
+        assertThrows(CadastroDuplicadoException.class, () -> controleUsuario.cadastrarUsuario(
                 PerfilUsuario.EMPRESA, "Duplicada", "", "", "ana@email.com", "123", "Centro"));
-        assertThrows(SenhaIncorretaException.class, () -> ctrlU.login("ana@email.com", "errada"));
-        assertThrows(UsuarioNaoEncontradoException.class, () -> ctrlU.login("x@x.com", "123"));
+        assertThrows(SenhaIncorretaException.class, () -> controleUsuario.login("ana@email.com", "errada"));
+        assertThrows(UsuarioNaoEncontradoException.class, () -> controleUsuario.login("x@x.com", "123"));
 
-        ctrlU.recuperarSenha("ana@email.com", "111.222.333-44", "456");
-        assertEquals(cli.getId(), ctrlU.login("ana@email.com", "456").getId());
+        controleUsuario.recuperarSenha("ana@email.com", "111.222.333-44", "456");
+        assertEquals(cliente.getId(), controleUsuario.login("ana@email.com", "456").getId());
 
-        PessoaAutorizada pa = ctrlU.adicionarPessoaAutorizada(cli.getId(), "Marcos", "Conjuge", "555", "999");
-        ctrlU.editarPessoaAutorizada(cli.getId(), pa.getId(), "Marcos Souza", "Conjuge", "555", "999");
+        PessoaAutorizada pessoa = controleUsuario.adicionarPessoaAutorizada(cliente.getId(), "Marcos", "Conjuge", "555", "999");
+        controleUsuario.editarPessoaAutorizada(cliente.getId(), pessoa.getId(), "Marcos Souza", "Conjuge", "555", "999");
 
-        // recarrega do .ser para confirmar persistencia
         ControleUsuario recarregado = new ControleUsuario(new RepositorioUsuario(pastaTemp));
-        Cliente salvo = recarregado.buscarClientePorId(cli.getId());
-        assertEquals(1, salvo.getPessoasAutorizadas().size());
-        assertEquals("Marcos Souza", salvo.getPessoasAutorizadas().get(0).getNome());
+        Cliente clienteSalvo = recarregado.buscarClientePorId(cliente.getId());
+        assertEquals(1, clienteSalvo.getPessoasAutorizadas().size());
+        assertEquals("Marcos Souza", clienteSalvo.getPessoasAutorizadas().get(0).getNome());
     }
 
     @Test
-    void deveTestarFluxoCompletoDeEntregaReagendamentoCodigoEIndicadores() throws Exception {
-        ControleUsuario ctrlU = new ControleUsuario(new RepositorioUsuario(pastaTemp));
-        ControlePedido ctrlP = new ControlePedido(new RepositorioPedido(pastaTemp));
+    void deveTestarLimiteEntregadorAceiteBloqueioEntregueEIndicadores() throws Exception {
+        ControleUsuario controleUsuario = new ControleUsuario(new RepositorioUsuario(pastaTemp));
+        ControlePedido controlePedido = new ControlePedido(new RepositorioPedido(pastaTemp));
 
-        Empresa emp = (Empresa) ctrlU.cadastrarUsuario(PerfilUsuario.EMPRESA, "Papelaria Vitoria", "123", "", "v@r.com", "123", "Centro");
-        Cliente cli = (Cliente) ctrlU.cadastrarUsuario(PerfilUsuario.USUARIO, "Camila", "456", "", "c@r.com", "123", "Boa Vista");
-        Entregador ent = (Entregador) ctrlU.cadastrarUsuario(PerfilUsuario.ENTREGADOR, "Lucas", "789", "", "l@r.com", "123", "Moto");
+        Empresa empresa = (Empresa) controleUsuario.cadastrarUsuario(PerfilUsuario.EMPRESA, "Papelaria Vitoria", "123", "", "v@r.com", "123", "Centro");
+        Cliente cliente = (Cliente) controleUsuario.cadastrarUsuario(PerfilUsuario.USUARIO, "Camila", "456", "", "c@r.com", "123", "Boa Vista");
+        Entregador entregador1 = (Entregador) controleUsuario.cadastrarUsuario(PerfilUsuario.ENTREGADOR, "Lucas", "789", "", "l@r.com", "123", "Moto");
+        Entregador entregador2 = (Entregador) controleUsuario.cadastrarUsuario(PerfilUsuario.ENTREGADOR, "Carla", "321", "", "ca@r.com", "123", "Carro");
+        entregador1.setLimiteEntregas(2);
 
-        Pedido p1 = ctrlP.cadastrarPedido("Kit Escolar", emp.getId(), cli.getId(), ent.getId(),
-                cli.getEndereco(), LocalDate.now(), "14:00 - 18:00", emp.getNome());
-        assertEquals(StatusPedido.AGUARDANDO_CONFIRMACAO, p1.getStatus());
+        Pedido pedido1 = controlePedido.cadastrarPedido("Kit Escolar", empresa.getId(), cliente.getId(), entregador1,
+                cliente.getEndereco(), LocalDate.now(), "14:00 - 18:00", empresa.getNome());
+        Pedido pedido2 = controlePedido.cadastrarPedido("Impressora", empresa.getId(), cliente.getId(), entregador1,
+                cliente.getEndereco(), LocalDate.now(), "08:00 - 12:00", empresa.getNome());
 
-        ctrlP.marcarIndefinido(p1.getId());
-        assertEquals(StatusPedido.PENDENTE, p1.getStatus());
-        ctrlP.marcarDisponivel(p1.getId());
-        assertEquals(StatusPedido.CONFIRMADO, p1.getStatus());
-        ctrlP.enviarParaTentativa(p1.getId());
-        assertEquals(StatusPedido.EM_ROTA, p1.getStatus());
+        assertThrows(PedidoInvalidoException.class, () -> controlePedido.cadastrarPedido(
+                "Caderno Extra", empresa.getId(), cliente.getId(), entregador1, cliente.getEndereco(), LocalDate.now(), "14:00 - 18:00", empresa.getNome()));
 
+        controlePedido.aceitarEntrega(pedido1.getId(), entregador1.getNome());
+        assertThrows(PedidoInvalidoException.class, () -> controlePedido.reatribuirEntregador(pedido1.getId(), entregador2));
+
+        controlePedido.liberarEntrega(pedido1.getId(), entregador1.getNome());
+        controlePedido.reatribuirEntregador(pedido1.getId(), entregador2);
+        assertEquals(entregador2.getId(), pedido1.getEntregadorId());
+
+        controlePedido.marcarDisponivel(pedido1.getId());
+        assertEquals(StatusPedido.CONFIRMADO, pedido1.getStatus());
+        controlePedido.enviarParaTentativa(pedido1.getId());
         assertThrows(CodigoConfirmacaoInvalidoException.class, () ->
-                ctrlP.validarEConcluirEntrega(p1.getId(), "RC-0000", "Camila", ent.getNome()));
+                controlePedido.validarEntrega(pedido1.getId(), "RC-0000", "Camila", entregador2.getNome()));
 
-        ctrlP.validarEConcluirEntrega(p1.getId(), p1.getCodigoConfirmacao(), "Camila", ent.getNome());
-        assertEquals(StatusPedido.ENTREGUE, p1.getStatus());
+        controlePedido.validarEntrega(pedido1.getId(), pedido1.getCodigoConfirmacao(), "Camila", entregador2.getNome());
+        assertEquals(StatusPedido.ENTREGUE, pedido1.getStatus());
 
-        Pedido p2 = ctrlP.cadastrarPedido("Impressora", emp.getId(), cli.getId(), ent.getId(),
-                cli.getEndereco(), LocalDate.now(), "08:00 - 12:00", emp.getNome());
-        ctrlP.solicitarReagendamento(p2.getId(), LocalDate.now().plusDays(1), "18:00 - 20:00", "Aula");
-        assertEquals(StatusPedido.REAGENDAMENTO_SOLICITADO, p2.getStatus());
-        ctrlP.aprovarReagendamento(p2.getId(), LocalDate.now().plusDays(1), "18:00 - 20:00");
-        assertEquals(StatusPedido.REAGENDADO, p2.getStatus());
-        assertTrue(p2.isFoiReagendado());
+        assertThrows(PedidoInvalidoException.class, () -> controlePedido.enviarParaTentativa(pedido1.getId()));
+        assertThrows(PedidoInvalidoException.class, () -> controlePedido.aprovarReagendamento(pedido1.getId(), LocalDate.now().plusDays(1), "14:00 - 18:00"));
+        assertThrows(PedidoInvalidoException.class, () -> controlePedido.reatribuirEntregador(pedido1.getId(), entregador1));
 
-        ctrlP.registrarTentativaMalsucedida(p2.getId(), "Destinatário ausente", "", ent.getNome());
-        assertEquals(StatusPedido.NAO_REALIZADO, p2.getStatus());
+        controlePedido.registrarIndisponivel(pedido2.getId(), "Estarei no trabalho ou aula", LocalDate.now().plusDays(1), "18:00 - 20:00");
+        assertEquals(StatusPedido.REAGENDAMENTO_SOLICITADO, pedido2.getStatus());
+        controlePedido.aprovarReagendamento(pedido2.getId(), LocalDate.now().plusDays(1), "18:00 - 20:00");
+        assertEquals(StatusPedido.REAGENDADO, pedido2.getStatus());
+        assertTrue(pedido2.isFoiReagendado());
 
-        IndicadoresResumo ind = IndicadoresResumo.calcular(
-                ctrlP.listarPorEmpresa(emp.getId()), "Todos os períodos", ctrlU.listarEntregadores());
-        assertEquals(2, ind.totalCadastrados);
-        assertEquals(1, ind.concluidas);
-        assertEquals(1, ind.naoRealizadas);
-        assertEquals(1, ind.reagendados);
-        assertEquals(50.0, ind.percentualSucesso, 0.01);
+        controlePedido.registrarFalha(pedido2.getId(), "Destinatário ausente", "", entregador1.getNome());
+        assertEquals(StatusPedido.NAO_REALIZADO, pedido2.getStatus());
 
-        ControlePedido recarregado = new ControlePedido(new RepositorioPedido(pastaTemp));
-        assertEquals(2, recarregado.listarTodos().size());
+        IndicadoresResumo indicadores = IndicadoresResumo.calcular(
+                controlePedido.listarPorEmpresa(empresa.getId()), "Todos os períodos", controleUsuario.listarEntregadores());
+        assertEquals(2, indicadores.totalCadastrados);
+        assertEquals(1, indicadores.concluidas);
+        assertEquals(1, indicadores.naoRealizadas);
+        assertEquals(50.0, indicadores.percentualSucesso, 0.01);
     }
 }

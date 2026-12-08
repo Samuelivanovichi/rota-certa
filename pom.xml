@@ -14,14 +14,14 @@
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
-        <maven.compiler.release>21</maven.compiler.release>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+        <maven.compiler.release>17</maven.compiler.release>
         <javafx.version>21.0.5</javafx.version>
         <junit.version>5.11.3</junit.version>
-        <jdk21.javac>javac</jdk21.javac>
-        <jdk21.java>java</jdk21.java>
-        <jdk21.fork>false</jdk21.fork>
+        <jdk.javac>javac</jdk.javac>
+        <jdk.java>java</jdk.java>
+        <jdk.fork>false</jdk.fork>
     </properties>
 
     <dependencies>
@@ -50,7 +50,6 @@
     </dependencies>
 
     <profiles>
-        <!-- Garante uso automático do JDK 21 caso o terminal padrão esteja em outra versão -->
         <profile>
             <id>sdkman-jdk21</id>
             <activation>
@@ -59,9 +58,9 @@
                 </file>
             </activation>
             <properties>
-                <jdk21.javac>${user.home}/.sdkman/candidates/java/21.0.13.1+2-tem/bin/javac</jdk21.javac>
-                <jdk21.java>${user.home}/.sdkman/candidates/java/21.0.13.1+2-tem/bin/java</jdk21.java>
-                <jdk21.fork>true</jdk21.fork>
+                <jdk.javac>${user.home}/.sdkman/candidates/java/21.0.13.1+2-tem/bin/javac</jdk.javac>
+                <jdk.java>${user.home}/.sdkman/candidates/java/21.0.13.1+2-tem/bin/java</jdk.java>
+                <jdk.fork>true</jdk.fork>
             </properties>
         </profile>
     </profiles>
@@ -73,10 +72,10 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.13.0</version>
                 <configuration>
-                    <release>21</release>
+                    <release>17</release>
                     <encoding>UTF-8</encoding>
-                    <fork>${jdk21.fork}</fork>
-                    <executable>${jdk21.javac}</executable>
+                    <fork>${jdk.fork}</fork>
+                    <executable>${jdk.javac}</executable>
                 </configuration>
             </plugin>
 
@@ -85,7 +84,7 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.2</version>
                 <configuration>
-                    <jvm>${jdk21.java}</jvm>
+                    <jvm>${jdk.java}</jvm>
                 </configuration>
             </plugin>
 
@@ -94,6 +93,7 @@
                 <artifactId>javafx-maven-plugin</artifactId>
                 <version>0.0.8</version>
                 <configuration>
+                    <executable>${jdk.java}</executable>
                     <mainClass>com.rotacerta.RotaCertaApplication</mainClass>
                     <options>
                         <option>-Dfile.encoding=UTF-8</option>

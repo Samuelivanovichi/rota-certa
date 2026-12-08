@@ -7,16 +7,21 @@ import com.rotacerta.model.StatusPedido;
 import com.rotacerta.util.EstiloUi;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.Separator;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
-import javafx.scene.control.TextInputDialog;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
@@ -27,104 +32,97 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Optional;
 
-// Tela 02 (Cliente): Pedidos ativos, disponibilidade, reagendamento, autorizados e historico
 public class TelaUsuarioController {
     @FXML private BorderPane raizPane;
-    @FXML private HBox barraTopo, boxNotificacoes;
+    @FXML private HBox barraTopo;
     @FXML private VBox cardLista, cardDetalhes, boxCodigo, cardFormAut;
-    @FXML private Label lblTituloTopo, lblNomeUsuario, lblNotificacoes, lblDetTitulo, lblDetStatus, lblCodigo, lblDetInfo;
-    @FXML private Button btnAtualizar, btnSair, btnDisponivel, btnIndisponivel, btnPendente, btnReagendar, btnSalvarAut, btnExcluirAut;
+    @FXML private Label lblTituloTopo, lblNomeUsuario, lblDetTitulo, lblDetStatus, lblCodigo, lblDetInfo;
+    @FXML private Button btnAtualizar, btnSair, btnDisponivel, btnIndisponivel, btnSalvarAut, btnExcluirAut;
     @FXML private ListView<Pedido> listaPedidos;
-    @FXML private DatePicker dpNovaData;
-    @FXML private ComboBox<String> cbNovoHorario;
-    @FXML private TextField txtMotivoReag, txtAutNome, txtAutRel, txtAutDoc, txtAutTel;
+    @FXML private TextField txtAutNome, txtAutRel, txtAutDoc, txtAutTel;
     @FXML private TableView<PessoaAutorizada> tabelaAutorizados;
     @FXML private TableColumn<PessoaAutorizada, String> colAutNome, colAutRel, colAutDoc, colAutTel;
     @FXML private TableView<Pedido> tabelaHistorico;
     @FXML private TableColumn<Pedido, String> colHistCod, colHistDesc, colHistData, colHistStatus, colHistObs;
 
     private SessaoSistema sessao;
-    private Cliente cliente;
-    private Pedido pedidoAtual;
-    private PessoaAutorizada pessoaEdicao;
+    private Cliente clienteLogado;
+    private Pedido pedidoSelecionado;
+    private PessoaAutorizada pessoaEmEdicao;
 
     @FXML
     public void initialize() {
         sessao = SessaoSistema.getInstance();
-        if (sessao.getUsuarioLogado() instanceof Cliente) cliente = (Cliente) sessao.getUsuarioLogado();
+        if (sessao.getUsuarioLogado() instanceof Cliente) {
+            clienteLogado = (Cliente) sessao.getUsuarioLogado();
+        }
 
         EstiloUi.fundo(raizPane, EstiloUi.FUNDO, 0);
         EstiloUi.fundo(barraTopo, EstiloUi.TOPO, 0);
         lblTituloTopo.setTextFill(Color.WHITE);
         lblNomeUsuario.setTextFill(Color.web("#CBD5E1"));
-        EstiloUi.cartao(boxNotificacoes, Color.web("#FEF3C7"), Color.web("#F59E0B"));
         EstiloUi.cartao(cardLista);
         EstiloUi.cartao(cardDetalhes);
-        EstiloUi.cartao(boxCodigo, Color.web("#EFF6FF"), Color.web("#93C5FD"));
-        lblCodigo.setTextFill(EstiloUi.AZUL);
+        EstiloUi.cartao(boxCodigo, Color.web("#EFF6FF"), Color.web("#EFF6FF"));
         EstiloUi.cartao(cardFormAut);
 
         EstiloUi.botao(btnAtualizar, EstiloUi.CINZA);
         EstiloUi.botao(btnSair, EstiloUi.VERMELHO);
         EstiloUi.botao(btnDisponivel, EstiloUi.VERDE);
         EstiloUi.botao(btnIndisponivel, EstiloUi.LARANJA);
-        EstiloUi.botao(btnPendente, EstiloUi.CINZA);
-        EstiloUi.botao(btnReagendar, EstiloUi.AZUL);
         EstiloUi.botao(btnSalvarAut, EstiloUi.VERDE);
         EstiloUi.botao(btnExcluirAut, EstiloUi.VERMELHO);
 
-        cbNovoHorario.getItems().addAll("08:00 - 12:00", "14:00 - 18:00", "18:00 - 20:00");
-        cbNovoHorario.getSelectionModel().select("14:00 - 18:00");
-        dpNovaData.setValue(LocalDate.now().plusDays(1));
+        listaPedidos.getSelectionModel().selectedItemProperty().addListener((obs, antigo, pedido) -> mostrarPedido(pedido));
 
-        listaPedidos.getSelectionModel().selectedItemProperty().addListener((o, a, p) -> mostrarPedido(p));
+        colAutNome.setCellValueFactory(celula -> new SimpleStringProperty(celula.getValue().getNome()));
+        colAutRel.setCellValueFactory(celula -> new SimpleStringProperty(celula.getValue().getParentesco()));
+        colAutDoc.setCellValueFactory(celula -> new SimpleStringProperty(celula.getValue().getDocumento()));
+        colAutTel.setCellValueFactory(celula -> new SimpleStringProperty(celula.getValue().getTelefone()));
 
-        colAutNome.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getNome()));
-        colAutRel.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getParentesco()));
-        colAutDoc.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getDocumento()));
-        colAutTel.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getTelefone()));
-        tabelaAutorizados.getSelectionModel().selectedItemProperty().addListener((o, a, pa) -> {
-            if (pa != null) {
-                pessoaEdicao = pa;
-                txtAutNome.setText(pa.getNome());
-                txtAutRel.setText(pa.getParentesco());
-                txtAutDoc.setText(pa.getDocumento());
-                txtAutTel.setText(pa.getTelefone());
+        tabelaAutorizados.getSelectionModel().selectedItemProperty().addListener((obs, antiga, pessoa) -> {
+            if (pessoa != null) {
+                pessoaEmEdicao = pessoa;
+                txtAutNome.setText(pessoa.getNome());
+                txtAutRel.setText(pessoa.getParentesco());
+                txtAutDoc.setText(pessoa.getDocumento());
+                txtAutTel.setText(pessoa.getTelefone());
             }
         });
 
-        colHistCod.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getCodigoConfirmacao()));
-        colHistDesc.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getDescricao()));
-        colHistData.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getDataHorarioResumo()));
-        colHistStatus.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getStatus().getDescricao()));
-        colHistObs.setCellValueFactory(c -> {
-            Pedido p = c.getValue();
-            if (!p.getRecebidoPor().isBlank()) return new SimpleStringProperty("Recebido por: " + p.getRecebidoPor());
-            if (!p.getMotivosInsucesso().isEmpty()) return new SimpleStringProperty("Falha: " + p.getMotivosInsucesso().get(p.getMotivosInsucesso().size() - 1));
-            return new SimpleStringProperty(p.isFoiReagendado() ? "Reagendado" : "-");
+        colHistCod.setCellValueFactory(celula -> new SimpleStringProperty(celula.getValue().getCodigoConfirmacao()));
+        colHistDesc.setCellValueFactory(celula -> new SimpleStringProperty(celula.getValue().getDescricao()));
+        colHistData.setCellValueFactory(celula -> new SimpleStringProperty(celula.getValue().getDataHorarioResumo()));
+        colHistStatus.setCellValueFactory(celula -> new SimpleStringProperty(celula.getValue().getStatus().getDescricao()));
+        colHistObs.setCellValueFactory(celula -> {
+            Pedido pedido = celula.getValue();
+            if (!pedido.getRecebidoPor().isBlank()) return new SimpleStringProperty("Recebido por: " + pedido.getRecebidoPor());
+            if (!pedido.getMotivosInsucesso().isEmpty()) {
+                return new SimpleStringProperty("Falha: " + pedido.getMotivosInsucesso().get(pedido.getMotivosInsucesso().size() - 1));
+            }
+            return new SimpleStringProperty(pedido.isFoiReagendado() ? "Reagendado" : "-");
         });
 
         carregarDados();
     }
 
     private void carregarDados() {
-        if (cliente == null) return;
-        lblNomeUsuario.setText(cliente.getNome() + " • " + cliente.getEndereco());
-
-        ArrayList<String> avisos = sessao.getControlePedido().gerarNotificacoesCliente(cliente.getId());
-        lblNotificacoes.setText(avisos.isEmpty() ? "Nenhuma confirmação pendente." : avisos.get(0));
+        if (clienteLogado == null) return;
+        lblNomeUsuario.setText(clienteLogado.getNome() + " - " + clienteLogado.getEndereco());
 
         ArrayList<Pedido> ativos = new ArrayList<>();
         ArrayList<Pedido> historico = new ArrayList<>();
-        for (Pedido p : sessao.getControlePedido().listarPorCliente(cliente.getId())) {
-            if (p.getStatus() != StatusPedido.ENTREGUE) ativos.add(p);
-            if (p.getStatus() == StatusPedido.ENTREGUE || p.getStatus() == StatusPedido.NAO_REALIZADO || p.isFoiReagendado()) {
-                historico.add(p);
+        for (Pedido pedido : sessao.getControlePedido().listarPorCliente(clienteLogado.getId())) {
+            if (pedido.getStatus() != StatusPedido.ENTREGUE) {
+                ativos.add(pedido);
+            }
+            if (pedido.getStatus() == StatusPedido.ENTREGUE || pedido.getStatus() == StatusPedido.NAO_REALIZADO || pedido.isFoiReagendado()) {
+                historico.add(pedido);
             }
         }
         listaPedidos.getItems().setAll(ativos);
         tabelaHistorico.getItems().setAll(historico);
-        tabelaAutorizados.getItems().setAll(cliente.getPessoasAutorizadas());
+        tabelaAutorizados.getItems().setAll(clienteLogado.getPessoasAutorizadas());
 
         if (!ativos.isEmpty()) {
             listaPedidos.getSelectionModel().selectFirst();
@@ -134,113 +132,171 @@ public class TelaUsuarioController {
         }
     }
 
-    private void mostrarPedido(Pedido p) {
-        pedidoAtual = p;
-        if (p == null) {
+    private void mostrarPedido(Pedido pedido) {
+        pedidoSelecionado = pedido;
+        boolean semPedido = (pedido == null);
+        btnDisponivel.setDisable(semPedido);
+        btnIndisponivel.setDisable(semPedido);
+
+        if (semPedido) {
             lblDetTitulo.setText("Nenhum pedido ativo");
             lblDetStatus.setText("-");
             lblCodigo.setText("---");
             lblDetInfo.setText("-");
             return;
         }
-        lblDetTitulo.setText(p.getId() + " — " + p.getDescricao());
-        EstiloUi.badgeStatus(lblDetStatus, p.getStatus());
-        lblCodigo.setText(p.getCodigoConfirmacao());
-        String emp = sessao.getControleUsuario().buscarNomePorId(p.getEmpresaId());
-        String ent = sessao.getControleUsuario().buscarNomePorId(p.getEntregadorId());
-        String extra = p.getSugestaoReagendamentoResumo().isBlank() ? "" : "\nReagendamento pedido: " + p.getSugestaoReagendamentoResumo();
-        lblDetInfo.setText("Empresa: " + emp + "\nPrevisão: " + p.getDataHorarioResumo()
-                + "\nEndereço: " + p.getEnderecoEntrega() + "\nEntregador: " + ent + extra);
-    }
+        lblDetTitulo.setText(pedido.getId() + " - " + pedido.getDescricao());
+        EstiloUi.badgeStatus(lblDetStatus, pedido.getStatus());
+        lblCodigo.setText(pedido.getCodigoConfirmacao());
 
-    @FXML
-    private void handleVerNotificacoes() {
-        ArrayList<String> avisos = sessao.getControlePedido().gerarNotificacoesCliente(cliente.getId());
-        EstiloUi.alerta(Alert.AlertType.INFORMATION, "Lembretes",
-                avisos.isEmpty() ? "Sem notificações." : String.join("\n\n", avisos));
+        String nomeEmpresa = sessao.getControleUsuario().buscarNomePorId(pedido.getEmpresaId());
+        String nomeEntregador = sessao.getControleUsuario().buscarNomePorId(pedido.getEntregadorId());
+        String reagendamento = pedido.getSugestaoReagendamentoResumo().isBlank()
+                ? "" : "\nReagendamento solicitado: " + pedido.getSugestaoReagendamentoResumo();
+        lblDetInfo.setText("Empresa: " + nomeEmpresa + "\nPrevisão: " + pedido.getDataHorarioResumo()
+                + "\nEndereço: " + pedido.getEnderecoEntrega() + "\nEntregador: " + nomeEntregador + reagendamento);
     }
 
     @FXML
     private void handleDisponivel() {
-        if (pedidoAtual == null) return;
-        sessao.getControlePedido().marcarDisponivel(pedidoAtual.getId());
-        carregarDados();
-    }
-
-    @FXML
-    private void handleIndisponivel() {
-        if (pedidoAtual == null) return;
-        TextInputDialog d = new TextInputDialog();
-        d.setTitle("Indisponível");
-        d.setHeaderText("Motivo da indisponibilidade (opcional):");
-        Optional<String> r = d.showAndWait();
-        if (r.isPresent()) {
-            sessao.getControlePedido().marcarIndisponivel(pedidoAtual.getId(), r.get());
+        if (pedidoSelecionado == null) return;
+        try {
+            sessao.getControlePedido().marcarDisponivel(pedidoSelecionado.getId());
             carregarDados();
+        } catch (Exception erro) {
+            EstiloUi.alerta(Alert.AlertType.WARNING, "Aviso", erro.getMessage());
         }
     }
 
     @FXML
-    private void handlePendente() {
-        if (pedidoAtual == null) return;
-        sessao.getControlePedido().marcarIndefinido(pedidoAtual.getId());
-        carregarDados();
-    }
+    private void handleIndisponivel() {
+        if (pedidoSelecionado == null) return;
 
-    @FXML
-    private void handleReagendar() {
-        if (pedidoAtual == null) return;
-        try {
-            sessao.getControlePedido().solicitarReagendamento(
-                    pedidoAtual.getId(), dpNovaData.getValue(), cbNovoHorario.getValue(), txtMotivoReag.getText());
-            txtMotivoReag.clear();
-            carregarDados();
-            EstiloUi.alerta(Alert.AlertType.INFORMATION, "Reagendamento", "Solicitação enviada para a empresa.");
-        } catch (Exception e) {
-            EstiloUi.alerta(Alert.AlertType.WARNING, "Reagendamento", e.getMessage());
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Informar Indisponibilidade");
+        dialog.setHeaderText("Informe o motivo e escolha uma nova data para reagendar");
+        ButtonType btnConfirmar = new ButtonType("Confirmar", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(btnConfirmar, ButtonType.CANCEL);
+
+        ComboBox<String> comboMotivo = new ComboBox<>();
+        comboMotivo.getItems().addAll(
+                "Não estarei em casa no horário",
+                "Estarei no trabalho ou aula",
+                "Viagem ou compromisso fora",
+                "Ninguém disponível para receber",
+                "Imprevisto pessoal",
+                "Outro motivo"
+        );
+        comboMotivo.getSelectionModel().selectFirst();
+        comboMotivo.setMaxWidth(Double.MAX_VALUE);
+
+        TextField campoOutro = new TextField();
+        campoOutro.setPromptText("Digite o outro motivo...");
+        campoOutro.setDisable(true);
+        comboMotivo.valueProperty().addListener((obs, antigo, selecionado) -> {
+            boolean outro = "Outro motivo".equals(selecionado);
+            campoOutro.setDisable(!outro);
+            if (!outro) campoOutro.clear();
+        });
+
+        CheckBox checkReagendar = new CheckBox("Solicitar reagendamento para nova data");
+        checkReagendar.setSelected(true);
+
+        DatePicker campoNovaData = new DatePicker(LocalDate.now().plusDays(1));
+        ComboBox<String> comboHorario = new ComboBox<>();
+        comboHorario.getItems().addAll("08:00 - 12:00", "14:00 - 18:00", "18:00 - 20:00");
+        comboHorario.getSelectionModel().select("14:00 - 18:00");
+
+        checkReagendar.selectedProperty().addListener((obs, antigo, marcado) -> {
+            campoNovaData.setDisable(!marcado);
+            comboHorario.setDisable(!marcado);
+        });
+
+        VBox conteudo = new VBox(8,
+                new Label("Motivo da indisponibilidade:"),
+                comboMotivo,
+                campoOutro,
+                new Separator(),
+                checkReagendar,
+                new Label("Nova data e horário:"),
+                new HBox(8, campoNovaData, comboHorario)
+        );
+        conteudo.setPadding(new Insets(12));
+        conteudo.setPrefWidth(420);
+        dialog.getDialogPane().setContent(conteudo);
+
+        Optional<ButtonType> resposta = dialog.showAndWait();
+        if (resposta.isPresent() && resposta.get() == btnConfirmar) {
+            String motivo = "Outro motivo".equals(comboMotivo.getValue()) ? campoOutro.getText() : comboMotivo.getValue();
+            LocalDate novaData = checkReagendar.isSelected() ? campoNovaData.getValue() : null;
+            String novoHorario = checkReagendar.isSelected() ? comboHorario.getValue() : null;
+            try {
+                sessao.getControlePedido().registrarIndisponivel(pedidoSelecionado.getId(), motivo, novaData, novoHorario);
+                carregarDados();
+            } catch (Exception erro) {
+                EstiloUi.alerta(Alert.AlertType.WARNING, "Indisponível", erro.getMessage());
+            }
         }
     }
 
     @FXML
     private void handleSalvarAutorizado() {
+        if (clienteLogado == null) return;
         try {
-            if (pessoaEdicao == null) {
+            if (pessoaEmEdicao == null) {
                 sessao.getControleUsuario().adicionarPessoaAutorizada(
-                        cliente.getId(), txtAutNome.getText(), txtAutRel.getText(), txtAutDoc.getText(), txtAutTel.getText());
+                        clienteLogado.getId(), txtAutNome.getText(), txtAutRel.getText(), txtAutDoc.getText(), txtAutTel.getText());
             } else {
                 sessao.getControleUsuario().editarPessoaAutorizada(
-                        cliente.getId(), pessoaEdicao.getId(), txtAutNome.getText(), txtAutRel.getText(), txtAutDoc.getText(), txtAutTel.getText());
+                        clienteLogado.getId(), pessoaEmEdicao.getId(), txtAutNome.getText(), txtAutRel.getText(), txtAutDoc.getText(), txtAutTel.getText());
             }
             handleLimparAutorizado();
             carregarDados();
-        } catch (Exception e) {
-            EstiloUi.alerta(Alert.AlertType.WARNING, "Pessoa Autorizada", e.getMessage());
+        } catch (Exception erro) {
+            EstiloUi.alerta(Alert.AlertType.WARNING, "Pessoa Autorizada", erro.getMessage());
         }
     }
 
     @FXML
     private void handleLimparAutorizado() {
-        pessoaEdicao = null;
-        txtAutNome.clear(); txtAutRel.clear(); txtAutDoc.clear(); txtAutTel.clear();
+        pessoaEmEdicao = null;
+        txtAutNome.clear();
+        txtAutRel.clear();
+        txtAutDoc.clear();
+        txtAutTel.clear();
     }
 
     @FXML
     private void handleExcluirAutorizado() {
-        PessoaAutorizada pa = tabelaAutorizados.getSelectionModel().getSelectedItem();
-        if (pa == null) return;
-        sessao.getControleUsuario().removerPessoaAutorizada(cliente.getId(), pa.getId());
+        if (clienteLogado == null) return;
+        PessoaAutorizada pessoa = tabelaAutorizados.getSelectionModel().getSelectedItem();
+        if (pessoa == null) return;
+        sessao.getControleUsuario().removerPessoaAutorizada(clienteLogado.getId(), pessoa.getId());
         handleLimparAutorizado();
         carregarDados();
     }
 
-    @FXML private void handleVerHistorico() { EstiloUi.mostrarHistorico(pedidoAtual); }
-    @FXML private void handleDetalhesHistorico() { EstiloUi.mostrarHistorico(tabelaHistorico.getSelectionModel().getSelectedItem()); }
-    @FXML private void handleAtualizar() { carregarDados(); }
+    @FXML
+    private void handleVerHistorico() {
+        EstiloUi.mostrarHistorico(pedidoSelecionado, true);
+    }
+
+    @FXML
+    private void handleDetalhesHistorico() {
+        EstiloUi.mostrarHistorico(tabelaHistorico.getSelectionModel().getSelectedItem(), true);
+    }
+
+    @FXML
+    private void handleAtualizar() {
+        carregarDados();
+    }
 
     @FXML
     private void handleSair() {
         sessao.encerrarSessao();
-        try { TrocarTelaController.trocarTela(raizPane, "/com/rotacerta/TelaLoginCadastro.fxml"); }
-        catch (IOException ignored) {}
+        try {
+            TrocarTelaController.trocarTela(raizPane, "/com/rotacerta/TelaLoginCadastro.fxml");
+        } catch (IOException ignored) {
+        }
     }
 }

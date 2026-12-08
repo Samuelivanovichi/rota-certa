@@ -10,26 +10,29 @@ import com.rotacerta.model.Usuario;
 
 import java.util.ArrayList;
 
-// Controla login, cadastro, recuperacao de senha e pessoas autorizadas
 public class ControleUsuario {
-    private RepositorioUsuario repo;
+    private RepositorioUsuario repositorio;
     private ArrayList<Usuario> listaUsuarios;
 
     public ControleUsuario() {
         this(new RepositorioUsuario());
     }
 
-    public ControleUsuario(RepositorioUsuario repo) {
-        this.repo = repo;
-        this.listaUsuarios = repo.listarTodos();
+    public ControleUsuario(RepositorioUsuario repositorio) {
+        this.repositorio = repositorio;
+        this.listaUsuarios = repositorio.listarTodos();
     }
 
-    public boolean existeBaseSalva() { return repo.existeBaseSalva(); }
+    public boolean existeBaseSalva() {
+        return repositorio.existeBaseSalva();
+    }
 
-    public void salvar() { repo.salvarTodos(listaUsuarios); }
+    public void salvar() {
+        repositorio.salvarTodos(listaUsuarios);
+    }
 
-    public void substituirTodos(ArrayList<Usuario> novos) {
-        listaUsuarios = new ArrayList<>(novos);
+    public void substituirTodos(ArrayList<Usuario> novosUsuarios) {
+        listaUsuarios = new ArrayList<>(novosUsuarios);
         salvar();
     }
 
@@ -38,9 +41,11 @@ public class ControleUsuario {
         if (email == null || email.isBlank()) {
             throw new UsuarioNaoEncontradoException("Informe o e-mail.");
         }
-        for (Usuario u : listaUsuarios) {
-            if (u.getEmail().equalsIgnoreCase(email.trim())) {
-                if (u.getSenha().equals(senha)) return u;
+        for (Usuario usuario : listaUsuarios) {
+            if (usuario.getEmail().equalsIgnoreCase(email.trim())) {
+                if (usuario.getSenha().equals(senha)) {
+                    return usuario;
+                }
                 throw new SenhaIncorretaException("Senha incorreta.");
             }
         }
@@ -49,17 +54,20 @@ public class ControleUsuario {
 
     public void recuperarSenha(String email, String documento, String novaSenha)
             throws UsuarioNaoEncontradoException {
+        if (email == null || email.isBlank()) {
+            throw new UsuarioNaoEncontradoException("Informe o e-mail.");
+        }
         if (novaSenha == null || novaSenha.isBlank()) {
             throw new IllegalArgumentException("Informe a nova senha.");
         }
         String docInformado = documento == null ? "" : documento.replaceAll("[^0-9]", "");
-        for (Usuario u : listaUsuarios) {
-            if (u.getEmail().equalsIgnoreCase(email.trim())) {
-                String docSalvo = u.getDocumento().replaceAll("[^0-9]", "");
+        for (Usuario usuario : listaUsuarios) {
+            if (usuario.getEmail().equalsIgnoreCase(email.trim())) {
+                String docSalvo = usuario.getDocumento().replaceAll("[^0-9]", "");
                 if (!docSalvo.isBlank() && !docSalvo.equals(docInformado)) {
                     throw new IllegalArgumentException("CPF/CNPJ não confere com o cadastro.");
                 }
-                u.setSenha(novaSenha.trim());
+                usuario.setSenha(novaSenha.trim());
                 salvar();
                 return;
             }
@@ -67,51 +75,60 @@ public class ControleUsuario {
         throw new UsuarioNaoEncontradoException("E-mail não encontrado.");
     }
 
-    public Usuario cadastrarUsuario(PerfilUsuario perfil, String nome, String doc,
-                                    String tel, String email, String senha, String extra)
+    public Usuario cadastrarUsuario(PerfilUsuario perfil, String nome, String documento,
+                                    String telefone, String email, String senha, String enderecoOuVeiculo)
             throws CadastroDuplicadoException {
-        if (perfil == null) throw new IllegalArgumentException("Selecione o tipo de conta.");
-        if (email == null || !email.contains("@")) throw new IllegalArgumentException("E-mail inválido.");
-        for (Usuario u : listaUsuarios) {
-            if (u.getEmail().equalsIgnoreCase(email.trim())) {
+        if (perfil == null) {
+            throw new IllegalArgumentException("Selecione o tipo de conta.");
+        }
+        if (email == null || !email.contains("@")) {
+            throw new IllegalArgumentException("E-mail inválido.");
+        }
+        for (Usuario usuario : listaUsuarios) {
+            if (usuario.getEmail().equalsIgnoreCase(email.trim())) {
                 throw new CadastroDuplicadoException("E-mail já cadastrado: " + email.trim());
             }
         }
+
         String id = perfil.name().substring(0, 3) + "-" + (listaUsuarios.size() + 1);
-        Usuario novo;
+        Usuario novoUsuario;
         if (perfil == PerfilUsuario.USUARIO) {
-            novo = new Cliente(id, nome, doc, tel, email, senha, extra);
+            novoUsuario = new Cliente(id, nome, documento, telefone, email, senha, enderecoOuVeiculo);
         } else if (perfil == PerfilUsuario.EMPRESA) {
-            novo = new Empresa(id, nome, doc, tel, email, senha, extra);
+            novoUsuario = new Empresa(id, nome, documento, telefone, email, senha, enderecoOuVeiculo);
         } else {
-            novo = new Entregador(id, nome, doc, tel, email, senha, extra, true);
+            novoUsuario = new Entregador(id, nome, documento, telefone, email, senha, enderecoOuVeiculo, true);
         }
-        listaUsuarios.add(novo);
+        listaUsuarios.add(novoUsuario);
         salvar();
-        return novo;
+        return novoUsuario;
     }
 
     public PessoaAutorizada adicionarPessoaAutorizada(String clienteId, String nome,
-                                                      String parentesco, String doc, String tel) {
-        Cliente c = buscarClientePorId(clienteId);
-        if (c == null) throw new IllegalArgumentException("Cliente não encontrado.");
-        String id = "AUT-" + (c.getPessoasAutorizadas().size() + 1) + "-" + System.currentTimeMillis() % 1000;
-        PessoaAutorizada pa = new PessoaAutorizada(id, nome, parentesco, doc, tel);
-        c.getPessoasAutorizadas().add(pa);
+                                                      String parentesco, String documento, String telefone) {
+        Cliente cliente = buscarClientePorId(clienteId);
+        if (cliente == null) {
+            throw new IllegalArgumentException("Cliente não encontrado.");
+        }
+        String id = "AUT-" + (cliente.getPessoasAutorizadas().size() + 1) + "-" + (System.currentTimeMillis() % 1000);
+        PessoaAutorizada pessoa = new PessoaAutorizada(id, nome, parentesco, documento, telefone);
+        cliente.getPessoasAutorizadas().add(pessoa);
         salvar();
-        return pa;
+        return pessoa;
     }
 
     public void editarPessoaAutorizada(String clienteId, String pessoaId, String nome,
-                                       String parentesco, String doc, String tel) {
-        Cliente c = buscarClientePorId(clienteId);
-        if (c == null) throw new IllegalArgumentException("Cliente não encontrado.");
-        for (PessoaAutorizada pa : c.getPessoasAutorizadas()) {
-            if (pa.getId().equals(pessoaId)) {
-                pa.setNome(nome);
-                pa.setParentesco(parentesco);
-                pa.setDocumento(doc);
-                pa.setTelefone(tel);
+                                       String parentesco, String documento, String telefone) {
+        Cliente cliente = buscarClientePorId(clienteId);
+        if (cliente == null) {
+            throw new IllegalArgumentException("Cliente não encontrado.");
+        }
+        for (PessoaAutorizada pessoa : cliente.getPessoasAutorizadas()) {
+            if (pessoa.getId().equals(pessoaId)) {
+                pessoa.setNome(nome);
+                pessoa.setParentesco(parentesco);
+                pessoa.setDocumento(documento);
+                pessoa.setTelefone(telefone);
                 salvar();
                 return;
             }
@@ -119,56 +136,65 @@ public class ControleUsuario {
     }
 
     public void removerPessoaAutorizada(String clienteId, String pessoaId) {
-        Cliente c = buscarClientePorId(clienteId);
-        if (c == null) return;
-        for (int i = 0; i < c.getPessoasAutorizadas().size(); i++) {
-            if (c.getPessoasAutorizadas().get(i).getId().equals(pessoaId)) {
-                c.getPessoasAutorizadas().remove(i);
+        Cliente cliente = buscarClientePorId(clienteId);
+        if (cliente == null) return;
+        for (int i = 0; i < cliente.getPessoasAutorizadas().size(); i++) {
+            if (cliente.getPessoasAutorizadas().get(i).getId().equals(pessoaId)) {
+                cliente.getPessoasAutorizadas().remove(i);
                 salvar();
                 return;
             }
         }
     }
 
-    public void alternarDisponibilidadeEntregador(String id) {
-        Entregador e = buscarEntregadorPorId(id);
-        if (e != null) {
-            e.setDisponivel(!e.isDisponivel());
+    public void alternarDisponibilidadeEntregador(String entregadorId) {
+        Entregador entregador = buscarEntregadorPorId(entregadorId);
+        if (entregador != null) {
+            entregador.setDisponivel(!entregador.isDisponivel());
             salvar();
         }
     }
 
-    public ArrayList<Usuario> listarTodos() { return new ArrayList<>(listaUsuarios); }
+    public ArrayList<Usuario> listarTodos() {
+        return new ArrayList<>(listaUsuarios);
+    }
 
     public ArrayList<Cliente> listarClientes() {
-        ArrayList<Cliente> lista = new ArrayList<>();
-        for (Usuario u : listaUsuarios) if (u instanceof Cliente) lista.add((Cliente) u);
-        return lista;
+        ArrayList<Cliente> clientes = new ArrayList<>();
+        for (Usuario usuario : listaUsuarios) {
+            if (usuario instanceof Cliente) clientes.add((Cliente) usuario);
+        }
+        return clientes;
     }
 
     public ArrayList<Entregador> listarEntregadores() {
-        ArrayList<Entregador> lista = new ArrayList<>();
-        for (Usuario u : listaUsuarios) if (u instanceof Entregador) lista.add((Entregador) u);
-        return lista;
+        ArrayList<Entregador> entregadores = new ArrayList<>();
+        for (Usuario usuario : listaUsuarios) {
+            if (usuario instanceof Entregador) entregadores.add((Entregador) usuario);
+        }
+        return entregadores;
     }
 
     public Usuario buscarPorId(String id) {
-        for (Usuario u : listaUsuarios) if (u.getId().equals(id)) return u;
+        if (id == null) return null;
+        for (Usuario usuario : listaUsuarios) {
+            if (usuario.getId().equals(id)) return usuario;
+        }
         return null;
     }
 
     public Cliente buscarClientePorId(String id) {
-        Usuario u = buscarPorId(id);
-        return u instanceof Cliente ? (Cliente) u : null;
+        Usuario usuario = buscarPorId(id);
+        return usuario instanceof Cliente ? (Cliente) usuario : null;
     }
 
     public Entregador buscarEntregadorPorId(String id) {
-        Usuario u = buscarPorId(id);
-        return u instanceof Entregador ? (Entregador) u : null;
+        Usuario usuario = buscarPorId(id);
+        return usuario instanceof Entregador ? (Entregador) usuario : null;
     }
 
     public String buscarNomePorId(String id) {
-        Usuario u = buscarPorId(id);
-        return u == null ? "Não atribuído" : u.getNome();
+        Usuario usuario = buscarPorId(id);
+        return usuario == null ? "Não atribuído" : usuario.getNome();
     }
 }

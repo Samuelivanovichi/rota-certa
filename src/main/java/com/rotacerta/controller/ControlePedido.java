@@ -1,5 +1,6 @@
 package com.rotacerta.controller;
 
+import com.rotacerta.model.Entregador;
 import com.rotacerta.model.Pedido;
 import com.rotacerta.model.RepositorioPedido;
 import com.rotacerta.model.StatusPedido;
@@ -7,188 +8,241 @@ import com.rotacerta.model.StatusPedido;
 import java.time.LocalDate;
 import java.util.ArrayList;
 
-// Controla cadastro, disponibilidade, reagendamento, validacao por codigo e tentativas
 public class ControlePedido {
-    private RepositorioPedido repo;
+    private RepositorioPedido repositorio;
     private ArrayList<Pedido> listaPedidos;
 
     public ControlePedido() {
         this(new RepositorioPedido());
     }
 
-    public ControlePedido(RepositorioPedido repo) {
-        this.repo = repo;
-        this.listaPedidos = repo.listarTodos();
+    public ControlePedido(RepositorioPedido repositorio) {
+        this.repositorio = repositorio;
+        this.listaPedidos = repositorio.listarTodos();
     }
 
-    public void salvar() { repo.salvarTodos(listaPedidos); }
+    public void salvar() {
+        repositorio.salvarTodos(listaPedidos);
+    }
 
-    public void substituirTodos(ArrayList<Pedido> novos) {
-        listaPedidos = new ArrayList<>(novos);
+    public void substituirTodos(ArrayList<Pedido> novosPedidos) {
+        listaPedidos = new ArrayList<>(novosPedidos);
         salvar();
     }
 
-    public ArrayList<Pedido> listarTodos() { return new ArrayList<>(listaPedidos); }
+    public ArrayList<Pedido> listarTodos() {
+        return new ArrayList<>(listaPedidos);
+    }
 
     public Pedido buscarPorId(String id) {
-        for (Pedido p : listaPedidos) if (p.getId().equals(id)) return p;
+        if (id == null) return null;
+        for (Pedido pedido : listaPedidos) {
+            if (pedido.getId().equals(id)) return pedido;
+        }
         return null;
     }
 
-    private Pedido exigir(String id) {
-        Pedido p = buscarPorId(id);
-        if (p == null) throw new PedidoInvalidoException("Pedido não encontrado.");
-        return p;
+    private Pedido exigirPedido(String id) {
+        Pedido pedido = buscarPorId(id);
+        if (pedido == null) throw new PedidoInvalidoException("Pedido não encontrado.");
+        return pedido;
     }
 
-    public Pedido cadastrarPedido(String desc, String empId, String cliId, String entId,
-                                  String endereco, LocalDate data, String horario, String nomeEmp) {
-        if (desc == null || desc.isBlank()) throw new PedidoInvalidoException("Informe a descrição.");
-        if (cliId == null || cliId.isBlank()) throw new PedidoInvalidoException("Selecione o cliente.");
-        if (endereco == null || endereco.isBlank()) throw new PedidoInvalidoException("Informe o endereço.");
-        if (data == null) throw new PedidoInvalidoException("Informe a data prevista.");
+    private void bloquearSeEntregue(Pedido pedido) {
+        if (pedido.getStatus() == StatusPedido.ENTREGUE) {
+            throw new PedidoInvalidoException("Este pedido já foi entregue e não pode mais ser alterado.");
+        }
+    }
+
+    public int contarAtivas(String entregadorId) {
+        if (entregadorId == null) return 0;
+        int total = 0;
+        for (Pedido pedido : listaPedidos) {
+            if (entregadorId.equals(pedido.getEntregadorId()) && pedido.getStatus() != StatusPedido.ENTREGUE) {
+                total++;
+            }
+        }
+        return total;
+    }
+
+    public void validarLimite(Entregador entregador) {
+        if (entregador == null) return;
+        int ativas = contarAtivas(entregador.getId());
+        if (ativas >= entregador.getLimiteEntregas()) {
+            throw new PedidoInvalidoException(
+                    "O entregador " + entregador.getNome() + " não consegue fazer mais entregas (limite de "
+                            + entregador.getLimiteEntregas() + " atingido).");
+        }
+    }
+
+    public Pedido cadastrarPedido(String descricao, String empresaId, String clienteId, Entregador entregador,
+                                  String endereco, LocalDate dataPrevista, String horario, String nomeEmpresa) {
+        if (descricao == null || descricao.isBlank()) throw new PedidoInvalidoException("Informe o nome/descrição do pedido.");
+        if (clienteId == null || clienteId.isBlank()) throw new PedidoInvalidoException("Selecione o cliente.");
+        if (endereco == null || endereco.isBlank()) throw new PedidoInvalidoException("Informe o local de entrega.");
+        if (dataPrevista == null) throw new PedidoInvalidoException("Informe a data prevista.");
+
+        validarLimite(entregador);
 
         String id = "PED-" + (listaPedidos.size() + 1);
-        Pedido p = new Pedido(id, desc, Pedido.gerarCodigoConfirmacao(), empId, cliId, entId,
-                endereco, LocalDate.now(), data, horario, StatusPedido.AGUARDANDO_CONFIRMACAO);
-        p.registrarHistorico("Cadastrado por " + nomeEmp + " (código " + p.getCodigoConfirmacao() + ").");
-        listaPedidos.add(p);
+        String entregadorId = entregador == null ? null : entregador.getId();
+        Pedido pedido = new Pedido(id, descricao, Pedido.gerarCodigo(), empresaId, clienteId, entregadorId,
+                endereco, LocalDate.now(), dataPrevista, horario, StatusPedido.AGUARDANDO_CONFIRMACAO);
+        pedido.registrarHistorico("Pedido cadastrado por " + nomeEmpresa + ".");
+        listaPedidos.add(pedido);
         salvar();
-        return p;
+        return pedido;
     }
 
-    public void marcarDisponivel(String id) {
-        Pedido p = exigir(id);
-        if (p.getStatus() == StatusPedido.ENTREGUE) throw new PedidoInvalidoException("Pedido já entregue.");
-        p.setStatus(StatusPedido.CONFIRMADO);
-        p.registrarHistorico("Cliente confirmou disponibilidade para " + p.getDataHorarioResumo() + ".");
-        salvar();
-    }
-
-    public void marcarIndisponivel(String id, String motivo) {
-        Pedido p = exigir(id);
-        if (p.getStatus() == StatusPedido.ENTREGUE) throw new PedidoInvalidoException("Pedido já entregue.");
-        p.setStatus(StatusPedido.INDISPONIVEL);
-        p.setMotivoReagendamento(motivo);
-        p.registrarHistorico("Cliente marcou indisponibilidade. " + (motivo == null ? "" : motivo));
+    public void marcarDisponivel(String pedidoId) {
+        Pedido pedido = exigirPedido(pedidoId);
+        bloquearSeEntregue(pedido);
+        pedido.setStatus(StatusPedido.CONFIRMADO);
+        pedido.registrarHistorico("Cliente confirmou disponibilidade para " + pedido.getDataHorarioResumo() + ".");
         salvar();
     }
 
-    public void marcarIndefinido(String id) {
-        Pedido p = exigir(id);
-        if (p.getStatus() == StatusPedido.ENTREGUE) throw new PedidoInvalidoException("Pedido já entregue.");
-        p.setStatus(StatusPedido.PENDENTE);
-        p.registrarHistorico("Cliente marcou que ainda não consegue confirmar (Pendente).");
-        salvar();
-    }
-
-    public void solicitarReagendamento(String id, LocalDate novaData, String novoHorario, String motivo) {
-        Pedido p = exigir(id);
-        if (p.getStatus() == StatusPedido.ENTREGUE) throw new PedidoInvalidoException("Pedido já entregue.");
-        if (novaData == null || novoHorario == null || novoHorario.isBlank()) {
-            throw new PedidoInvalidoException("Informe a nova data e o novo horário.");
+    public void registrarIndisponivel(String pedidoId, String motivo, LocalDate novaData, String novoHorario) {
+        Pedido pedido = exigirPedido(pedidoId);
+        bloquearSeEntregue(pedido);
+        if (motivo == null || motivo.isBlank()) {
+            throw new PedidoInvalidoException("Informe o motivo da indisponibilidade.");
         }
-        p.setDataSugerida(novaData);
-        p.setHorarioSugerido(novoHorario);
-        p.setMotivoReagendamento(motivo);
-        p.setStatus(StatusPedido.REAGENDAMENTO_SOLICITADO);
-        p.registrarHistorico("Cliente pediu reagendamento para " + p.getSugestaoReagendamentoResumo() + ".");
+        pedido.setMotivoReagendamento(motivo.trim());
+
+        if (novaData != null && novoHorario != null && !novoHorario.isBlank()) {
+            pedido.setDataSugerida(novaData);
+            pedido.setHorarioSugerido(novoHorario);
+            pedido.setStatus(StatusPedido.REAGENDAMENTO_SOLICITADO);
+            pedido.registrarHistorico("Cliente indisponível (" + motivo.trim()
+                    + "). Solicitou reagendamento para " + pedido.getSugestaoReagendamentoResumo() + ".");
+        } else {
+            pedido.setStatus(StatusPedido.INDISPONIVEL);
+            pedido.registrarHistorico("Cliente marcou indisponibilidade. Motivo: " + motivo.trim() + ".");
+        }
         salvar();
     }
 
-    public void aprovarReagendamento(String id, LocalDate data, String horario) {
-        Pedido p = exigir(id);
-        LocalDate finalData = data != null ? data : p.getDataSugerida();
-        if (finalData == null) throw new PedidoInvalidoException("Informe a nova data.");
-        String finalHora = (horario == null || horario.isBlank()) ? p.getHorarioPrevisto() : horario;
-        p.setDataPrevista(finalData);
-        p.setHorarioPrevisto(finalHora);
-        p.setDataSugerida(null);
-        p.setHorarioSugerido("");
-        p.setFoiReagendado(true);
-        p.setStatus(StatusPedido.REAGENDADO);
-        p.registrarHistorico("Empresa aprovou reagendamento para " + p.getDataHorarioResumo() + ".");
+    public void aprovarReagendamento(String pedidoId, LocalDate novaData, String novoHorario) {
+        Pedido pedido = exigirPedido(pedidoId);
+        bloquearSeEntregue(pedido);
+        LocalDate dataFinal = novaData != null ? novaData : pedido.getDataSugerida();
+        if (dataFinal == null) throw new PedidoInvalidoException("Informe a nova data.");
+        String horaFinal = (novoHorario == null || novoHorario.isBlank()) ? pedido.getHorarioPrevisto() : novoHorario;
+
+        pedido.setDataPrevista(dataFinal);
+        pedido.setHorarioPrevisto(horaFinal);
+        pedido.setDataSugerida(null);
+        pedido.setHorarioSugerido("");
+        pedido.setFoiReagendado(true);
+        pedido.setStatus(StatusPedido.REAGENDADO);
+        pedido.registrarHistorico("Empresa aprovou reagendamento para " + pedido.getDataHorarioResumo() + ".");
         salvar();
     }
 
-    public void reatribuirEntregador(String id, String novoEntId, String nomeEnt) {
-        Pedido p = exigir(id);
-        p.setEntregadorId(novoEntId);
-        p.registrarHistorico("Entregador atribuído: " + nomeEnt + ".");
+    public void aceitarEntrega(String pedidoId, String nomeEntregador) {
+        Pedido pedido = exigirPedido(pedidoId);
+        bloquearSeEntregue(pedido);
+        pedido.setEntregadorAceitou(true);
+        pedido.setLiberouTroca(false);
+        pedido.registrarHistorico("Entregador " + nomeEntregador + " confirmou que fará a entrega.");
         salvar();
     }
 
-    public void enviarParaTentativa(String id) {
-        Pedido p = exigir(id);
-        if (p.getEntregadorId() == null) throw new PedidoInvalidoException("Atribua um entregador primeiro.");
-        p.setStatus(StatusPedido.EM_ROTA);
-        p.registrarHistorico("Pedido liberado para tentativa de entrega.");
+    public void liberarEntrega(String pedidoId, String nomeEntregador) {
+        Pedido pedido = exigirPedido(pedidoId);
+        bloquearSeEntregue(pedido);
+        pedido.setEntregadorAceitou(false);
+        pedido.setLiberouTroca(true);
+        pedido.registrarHistorico("Entregador " + nomeEntregador + " informou que não poderá fazer e liberou para reatribuição.");
         salvar();
     }
 
-    public void validarEConcluirEntrega(String id, String codigo, String recebidoPor, String entregador)
+    public void reatribuirEntregador(String pedidoId, Entregador novoEntregador) {
+        Pedido pedido = exigirPedido(pedidoId);
+        bloquearSeEntregue(pedido);
+        if (novoEntregador == null) throw new PedidoInvalidoException("Selecione um entregador.");
+
+        if (pedido.isEntregadorAceitou() && !pedido.isLiberouTroca()) {
+            throw new PedidoInvalidoException(
+                    "O entregador atual já confirmou esta entrega. Só é possível reatribuir se ele informar na aba de entregas que não vai fazer ou liberar a troca.");
+        }
+        if (!novoEntregador.getId().equals(pedido.getEntregadorId())) {
+            validarLimite(novoEntregador);
+        }
+
+        pedido.setEntregadorId(novoEntregador.getId());
+        pedido.setEntregadorAceitou(false);
+        pedido.setLiberouTroca(false);
+        pedido.registrarHistorico("Pedido reatribuído para o entregador: " + novoEntregador.getNome() + ".");
+        salvar();
+    }
+
+    public void enviarParaTentativa(String pedidoId) {
+        Pedido pedido = exigirPedido(pedidoId);
+        bloquearSeEntregue(pedido);
+        if (pedido.getEntregadorId() == null) throw new PedidoInvalidoException("Atribua um entregador primeiro.");
+        pedido.setStatus(StatusPedido.EM_ROTA);
+        pedido.registrarHistorico("Pedido liberado para tentativa de entrega.");
+        salvar();
+    }
+
+    public void validarEntrega(String pedidoId, String codigoDigitado, String recebidoPor, String nomeEntregador)
             throws CodigoConfirmacaoInvalidoException {
-        Pedido p = exigir(id);
-        if (codigo == null || !p.getCodigoConfirmacao().equalsIgnoreCase(codigo.trim())) {
+        Pedido pedido = exigirPedido(pedidoId);
+        bloquearSeEntregue(pedido);
+        if (codigoDigitado == null || !pedido.getCodigoConfirmacao().equalsIgnoreCase(codigoDigitado.trim())) {
             throw new CodigoConfirmacaoInvalidoException(
-                    "Código inválido! Confira o código com o destinatário ou pessoa autorizada.");
+                    "Código inválido! Peça o código novamente ao destinatário ou pessoa autorizada.");
         }
         String receptor = (recebidoPor == null || recebidoPor.isBlank()) ? "Destinatário" : recebidoPor;
-        p.setRecebidoPor(receptor);
-        p.setStatus(StatusPedido.ENTREGUE);
-        p.registrarHistorico("Entregue por " + entregador + " (código validado). Recebido por: " + receptor + ".");
+        pedido.setRecebidoPor(receptor);
+        pedido.setStatus(StatusPedido.ENTREGUE);
+        pedido.registrarHistorico("Entregue por " + nomeEntregador + " com código validado. Recebido por: " + receptor + ".");
         salvar();
     }
 
-    public void registrarTentativaMalsucedida(String id, String motivo, String obs, String entregador) {
-        Pedido p = exigir(id);
+    public void registrarFalha(String pedidoId, String motivo, String observacao, String nomeEntregador) {
+        Pedido pedido = exigirPedido(pedidoId);
+        bloquearSeEntregue(pedido);
         if (motivo == null || motivo.isBlank()) throw new PedidoInvalidoException("Selecione o motivo.");
-        p.getMotivosInsucesso().add(motivo.trim());
-        p.setStatus(StatusPedido.NAO_REALIZADO);
-        String detalhe = (obs == null || obs.isBlank()) ? "" : " (" + obs.trim() + ")";
-        p.registrarHistorico("Tentativa malsucedida por " + entregador + ". Motivo: " + motivo + detalhe + ".");
+        pedido.getMotivosInsucesso().add(motivo.trim());
+        pedido.setStatus(StatusPedido.NAO_REALIZADO);
+        String detalhe = (observacao == null || observacao.isBlank()) ? "" : " (" + observacao.trim() + ")";
+        pedido.registrarHistorico("Tentativa malsucedida por " + nomeEntregador + ". Motivo: " + motivo + detalhe + ".");
         salvar();
     }
 
-    public ArrayList<Pedido> listarPorEmpresa(String empId) {
-        ArrayList<Pedido> res = new ArrayList<>();
-        for (Pedido p : listaPedidos) if (p.getEmpresaId().equals(empId)) res.add(p);
-        return res;
+    public ArrayList<Pedido> listarPorEmpresa(String empresaId) {
+        ArrayList<Pedido> resultado = new ArrayList<>();
+        for (Pedido pedido : listaPedidos) {
+            if (pedido.getEmpresaId().equals(empresaId)) resultado.add(pedido);
+        }
+        return resultado;
     }
 
-    public ArrayList<Pedido> listarPorCliente(String cliId) {
-        ArrayList<Pedido> res = new ArrayList<>();
-        for (Pedido p : listaPedidos) if (p.getClienteId().equals(cliId)) res.add(p);
-        return res;
+    public ArrayList<Pedido> listarPorCliente(String clienteId) {
+        ArrayList<Pedido> resultado = new ArrayList<>();
+        for (Pedido pedido : listaPedidos) {
+            if (pedido.getClienteId().equals(clienteId)) resultado.add(pedido);
+        }
+        return resultado;
     }
 
-    public ArrayList<Pedido> listarPorEntregador(String entId) {
-        ArrayList<Pedido> res = new ArrayList<>();
-        for (Pedido p : listaPedidos) if (entId != null && entId.equals(p.getEntregadorId())) res.add(p);
-        // ordena por data prevista
-        for (int i = 0; i < res.size() - 1; i++) {
-            for (int j = i + 1; j < res.size(); j++) {
-                if (res.get(j).getDataPrevista().isBefore(res.get(i).getDataPrevista())) {
-                    Pedido aux = res.get(i);
-                    res.set(i, res.get(j));
-                    res.set(j, aux);
+    public ArrayList<Pedido> listarPorEntregador(String entregadorId) {
+        ArrayList<Pedido> resultado = new ArrayList<>();
+        for (Pedido pedido : listaPedidos) {
+            if (entregadorId != null && entregadorId.equals(pedido.getEntregadorId())) resultado.add(pedido);
+        }
+        for (int i = 0; i < resultado.size() - 1; i++) {
+            for (int j = i + 1; j < resultado.size(); j++) {
+                if (resultado.get(j).getDataPrevista().isBefore(resultado.get(i).getDataPrevista())) {
+                    Pedido temp = resultado.get(i);
+                    resultado.set(i, resultado.get(j));
+                    resultado.set(j, temp);
                 }
             }
         }
-        return res;
-    }
-
-    public ArrayList<String> gerarNotificacoesCliente(String cliId) {
-        ArrayList<String> avisos = new ArrayList<>();
-        for (Pedido p : listarPorCliente(cliId)) {
-            if (p.getStatus() == StatusPedido.AGUARDANDO_CONFIRMACAO || p.getStatus() == StatusPedido.PENDENTE) {
-                avisos.add("Confirme sua disponibilidade para \"" + p.getDescricao() + "\" (" + p.getDataHorarioResumo() + ").");
-            } else if (p.getStatus() == StatusPedido.EM_ROTA) {
-                avisos.add("Entrega em andamento: tenha em mãos o código " + p.getCodigoConfirmacao() + ".");
-            } else if (p.getStatus() == StatusPedido.REAGENDADO) {
-                avisos.add("Reagendamento aprovado: \"" + p.getDescricao() + "\" para " + p.getDataHorarioResumo() + ".");
-            }
-        }
-        return avisos;
+        return resultado;
     }
 }

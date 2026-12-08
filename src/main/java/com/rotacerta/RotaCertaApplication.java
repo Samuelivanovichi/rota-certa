@@ -11,12 +11,11 @@ import java.io.IOException;
 public class RotaCertaApplication extends Application {
     @Override
     public void start(Stage stage) throws IOException {
-        // Garante que os dados iniciais existam ao abrir o sistema
         SessaoSistema.getInstance();
 
-        FXMLLoader fxmlLoader = new FXMLLoader(RotaCertaApplication.class.getResource("/com/rotacerta/TelaLoginCadastro.fxml"));
-        Scene scene = new Scene(fxmlLoader.load(), 1180, 740);
-        stage.setTitle("Rota Certa - Sistema de Gerenciamento e Confirmação de Entregas");
+        FXMLLoader loader = new FXMLLoader(RotaCertaApplication.class.getResource("/com/rotacerta/TelaLoginCadastro.fxml"));
+        Scene scene = new Scene(loader.load(), 1180, 740);
+        stage.setTitle("Rota Certa");
         stage.setMinWidth(1020);
         stage.setMinHeight(680);
         stage.setScene(scene);

@@ -7,18 +7,19 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Random;
 
-// Pedido de entrega com codigo de confirmacao, reagendamento, tentativas e historico
 public class Pedido implements Serializable {
     private static final long serialVersionUID = 1L;
     private static final Random RANDOM = new Random();
-    private static final DateTimeFormatter DATA_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final DateTimeFormatter HORA_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final DateTimeFormatter FORMATO_DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter FORMATO_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private String id, descricao, codigoConfirmacao, empresaId, clienteId, entregadorId;
     private String enderecoEntrega, horarioPrevisto, horarioSugerido = "", motivoReagendamento = "", recebidoPor = "";
     private LocalDate dataCadastro, dataPrevista, dataSugerida;
     private StatusPedido status;
     private boolean foiReagendado;
+    private boolean entregadorAceitou;
+    private boolean liberouTroca;
     private ArrayList<String> motivosInsucesso = new ArrayList<>();
     private ArrayList<String> historico = new ArrayList<>();
 
@@ -26,35 +27,35 @@ public class Pedido implements Serializable {
                   String clienteId, String entregadorId, String enderecoEntrega,
                   LocalDate dataCadastro, LocalDate dataPrevista, String horarioPrevisto, StatusPedido status) {
         this.id = id;
-        this.descricao = descricao.trim();
+        this.descricao = descricao == null ? "" : descricao.trim();
         this.codigoConfirmacao = (codigoConfirmacao == null || codigoConfirmacao.isBlank())
-                ? gerarCodigoConfirmacao() : codigoConfirmacao.trim().toUpperCase();
+                ? gerarCodigo() : codigoConfirmacao.trim().toUpperCase();
         this.empresaId = empresaId;
         this.clienteId = clienteId;
         this.entregadorId = entregadorId;
-        this.enderecoEntrega = enderecoEntrega.trim();
+        this.enderecoEntrega = enderecoEntrega == null ? "" : enderecoEntrega.trim();
         this.dataCadastro = dataCadastro != null ? dataCadastro : LocalDate.now();
         this.dataPrevista = dataPrevista != null ? dataPrevista : LocalDate.now();
         this.horarioPrevisto = (horarioPrevisto == null || horarioPrevisto.isBlank()) ? "14:00 - 18:00" : horarioPrevisto;
         this.status = status != null ? status : StatusPedido.AGUARDANDO_CONFIRMACAO;
     }
 
-    public static String gerarCodigoConfirmacao() {
+    public static String gerarCodigo() {
         return "RC-" + (1000 + RANDOM.nextInt(9000));
     }
 
     public void registrarHistorico(String evento) {
-        historico.add(LocalDateTime.now().format(HORA_FMT) + " - " + evento);
+        historico.add(LocalDateTime.now().format(FORMATO_HORA) + " - " + evento);
     }
 
     public String getDataHorarioResumo() {
-        return dataPrevista.format(DATA_FMT) + " (" + horarioPrevisto + ")";
+        return dataPrevista.format(FORMATO_DATA) + " (" + horarioPrevisto + ")";
     }
 
     public String getSugestaoReagendamentoResumo() {
         if (dataSugerida == null) return "";
         String hora = horarioSugerido.isBlank() ? horarioPrevisto : horarioSugerido;
-        return dataSugerida.format(DATA_FMT) + " (" + hora + ")";
+        return dataSugerida.format(FORMATO_DATA) + " (" + hora + ")";
     }
 
     public String getId() { return id; }
@@ -75,13 +76,17 @@ public class Pedido implements Serializable {
     public String getHorarioSugerido() { return horarioSugerido; }
     public void setHorarioSugerido(String horarioSugerido) { this.horarioSugerido = horarioSugerido == null ? "" : horarioSugerido; }
     public String getMotivoReagendamento() { return motivoReagendamento; }
-    public void setMotivoReagendamento(String motivo) { this.motivoReagendamento = motivo == null ? "" : motivo.trim(); }
+    public void setMotivoReagendamento(String motivoReagendamento) { this.motivoReagendamento = motivoReagendamento == null ? "" : motivoReagendamento.trim(); }
     public String getRecebidoPor() { return recebidoPor; }
     public void setRecebidoPor(String recebidoPor) { this.recebidoPor = recebidoPor == null ? "" : recebidoPor.trim(); }
     public StatusPedido getStatus() { return status; }
     public void setStatus(StatusPedido status) { this.status = status; }
     public boolean isFoiReagendado() { return foiReagendado; }
     public void setFoiReagendado(boolean foiReagendado) { this.foiReagendado = foiReagendado; }
+    public boolean isEntregadorAceitou() { return entregadorAceitou; }
+    public void setEntregadorAceitou(boolean entregadorAceitou) { this.entregadorAceitou = entregadorAceitou; }
+    public boolean isLiberouTroca() { return liberouTroca; }
+    public void setLiberouTroca(boolean liberouTroca) { this.liberouTroca = liberouTroca; }
     public ArrayList<String> getMotivosInsucesso() { return motivosInsucesso; }
     public ArrayList<String> getHistorico() { return historico; }
 
@@ -95,6 +100,6 @@ public class Pedido implements Serializable {
 
     @Override
     public String toString() {
-        return "[" + codigoConfirmacao + "] " + descricao + " - " + status.getDescricao();
+        return descricao + " - " + status.getDescricao();
     }
 }
