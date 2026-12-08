@@ -3,8 +3,9 @@ package com.rotacerta.model;
 import java.util.ArrayList;
 
 public interface IUsuario {
-    public ArrayList<Usuario> listarTodos();
-    public void salvarTodos(ArrayList<Usuario> usuarios);
-    public Usuario buscarPorEmail(String email);
-    public Usuario buscarPorId(String id);
+    ArrayList<Usuario> listarTodos();
+    void salvarTodos(ArrayList<Usuario> usuarios);
+    Usuario buscarPorEmail(String email);
+    Usuario buscarPorId(String id);
+    boolean existeBaseSalva();
 }

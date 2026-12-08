@@ -1,11 +1,12 @@
-package com.rotacerta.controller;
+package com.rotacerta.view;
 
+import com.rotacerta.exception.CodigoConfirmacaoInvalidoException;
 import com.rotacerta.model.Cliente;
 import com.rotacerta.model.Entregador;
 import com.rotacerta.model.Pedido;
 import com.rotacerta.model.PessoaAutorizada;
 import com.rotacerta.model.StatusPedido;
-import com.rotacerta.util.EstiloUi;
+import com.rotacerta.service.SessaoSistema;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -175,9 +176,10 @@ public class TelaEntregadorController {
     private void handleAceitarEntrega() {
         if (pedidoSelecionado == null || entregadorLogado == null) return;
         try {
-            sessao.getControlePedido().aceitarEntrega(pedidoSelecionado.getId(), entregadorLogado.getNome());
+            sessao.getControlePedido().aceitarEntrega(
+                    pedidoSelecionado.getId(), entregadorLogado.getId(), entregadorLogado.getNome());
             carregarEntregas();
-        } catch (Exception erro) {
+        } catch (IllegalArgumentException | IllegalStateException erro) {
             EstiloUi.alerta(Alert.AlertType.WARNING, "Aviso", erro.getMessage());
         }
     }
@@ -186,11 +188,12 @@ public class TelaEntregadorController {
     private void handleLiberarEntrega() {
         if (pedidoSelecionado == null || entregadorLogado == null) return;
         try {
-            sessao.getControlePedido().liberarEntrega(pedidoSelecionado.getId(), entregadorLogado.getNome());
+            sessao.getControlePedido().liberarEntrega(
+                    pedidoSelecionado.getId(), entregadorLogado.getId(), entregadorLogado.getNome());
             EstiloUi.alerta(Alert.AlertType.INFORMATION, "Entrega Liberada",
                     "A empresa já pode reatribuir este pedido para outro entregador.");
             carregarEntregas();
-        } catch (Exception erro) {
+        } catch (IllegalArgumentException | IllegalStateException erro) {
             EstiloUi.alerta(Alert.AlertType.WARNING, "Aviso", erro.getMessage());
         }
     }
@@ -200,12 +203,13 @@ public class TelaEntregadorController {
         if (pedidoSelecionado == null || entregadorLogado == null) return;
         try {
             sessao.getControlePedido().validarEntrega(
-                    pedidoSelecionado.getId(), txtCodigo.getText(), cbRecebidoPor.getValue(), entregadorLogado.getNome());
+                    pedidoSelecionado.getId(), txtCodigo.getText(), cbRecebidoPor.getValue(),
+                    entregadorLogado.getId(), entregadorLogado.getNome());
             EstiloUi.alerta(Alert.AlertType.INFORMATION, "Entrega Concluída", "Código validado! Entrega registrada.");
             carregarEntregas();
         } catch (CodigoConfirmacaoInvalidoException erro) {
             EstiloUi.alerta(Alert.AlertType.ERROR, "Código Inválido", erro.getMessage());
-        } catch (Exception erro) {
+        } catch (IllegalArgumentException | IllegalStateException erro) {
             EstiloUi.alerta(Alert.AlertType.WARNING, "Aviso", erro.getMessage());
         }
     }
@@ -215,10 +219,11 @@ public class TelaEntregadorController {
         if (pedidoSelecionado == null || entregadorLogado == null) return;
         try {
             sessao.getControlePedido().registrarFalha(
-                    pedidoSelecionado.getId(), cbMotivo.getValue(), txtObs.getText(), entregadorLogado.getNome());
+                    pedidoSelecionado.getId(), cbMotivo.getValue(), txtObs.getText(),
+                    entregadorLogado.getId(), entregadorLogado.getNome());
             EstiloUi.alerta(Alert.AlertType.INFORMATION, "Tentativa Registrada", "Motivo salvo no histórico.");
             carregarEntregas();
-        } catch (Exception erro) {
+        } catch (IllegalArgumentException | IllegalStateException erro) {
             EstiloUi.alerta(Alert.AlertType.WARNING, "Aviso", erro.getMessage());
         }
     }
@@ -238,7 +243,8 @@ public class TelaEntregadorController {
         sessao.encerrarSessao();
         try {
             TrocarTelaController.trocarTela(raizPane, "/com/rotacerta/TelaLoginCadastro.fxml");
-        } catch (IOException ignored) {
+        } catch (IOException erro) {
+            EstiloUi.alerta(Alert.AlertType.ERROR, "Erro de Navegação", "Não foi possível carregar a tela de login: " + erro.getMessage());
         }
     }
 }

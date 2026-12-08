@@ -1,4 +1,4 @@
-package com.rotacerta.controller;
+package com.rotacerta.view;
 
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;

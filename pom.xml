@@ -16,11 +16,11 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
-        <maven.compiler.release>17</maven.compiler.release>
+        <release>${maven.compiler.release}</release>
         <javafx.version>21.0.5</javafx.version>
         <junit.version>5.11.3</junit.version>
-        <jdk.javac>javac</jdk.javac>
-        <jdk.java>java</jdk.java>
+        <jdk.javac>${java.home}/bin/javac</jdk.javac>
+        <jdk.java>${java.home}/bin/java</jdk.java>
         <jdk.fork>false</jdk.fork>
     </properties>
 
@@ -54,12 +54,12 @@
             <id>sdkman-jdk21</id>
             <activation>
                 <file>
-                    <exists>${user.home}/.sdkman/candidates/java/21.0.13.1+2-tem/bin/javac</exists>
+                    <exists>${user.home}/.sdkman/candidates/java/current/bin/javac</exists>
                 </file>
             </activation>
             <properties>
-                <jdk.javac>${user.home}/.sdkman/candidates/java/21.0.13.1+2-tem/bin/javac</jdk.javac>
-                <jdk.java>${user.home}/.sdkman/candidates/java/21.0.13.1+2-tem/bin/java</jdk.java>
+                <jdk.javac>${user.home}/.sdkman/candidates/java/current/bin/javac</jdk.javac>
+                <jdk.java>${user.home}/.sdkman/candidates/java/current/bin/java</jdk.java>
                 <jdk.fork>true</jdk.fork>
             </properties>
         </profile>
@@ -72,7 +72,7 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.13.0</version>
                 <configuration>
-                    <release>17</release>
+                    <release>${maven.compiler.release}</release>
                     <encoding>UTF-8</encoding>
                     <fork>${jdk.fork}</fork>
                     <executable>${jdk.javac}</executable>

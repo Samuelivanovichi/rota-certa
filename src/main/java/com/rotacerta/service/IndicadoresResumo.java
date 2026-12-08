@@ -1,12 +1,15 @@
-package com.rotacerta.controller;
+package com.rotacerta.service;
 
 import com.rotacerta.model.Entregador;
 import com.rotacerta.model.Pedido;
 import com.rotacerta.model.StatusPedido;
 
+import java.text.Normalizer;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 public class IndicadoresResumo {
     public int totalCadastrados, concluidas, naoRealizadas, emAndamento, reagendados;
@@ -33,15 +36,7 @@ public class IndicadoresResumo {
             }
         }
 
-        for (int i = 0; i < resumo.motivos.size() - 1; i++) {
-            for (int j = i + 1; j < resumo.motivos.size(); j++) {
-                if (resumo.motivos.get(j).quantidade > resumo.motivos.get(i).quantidade) {
-                    MotivoContagem temp = resumo.motivos.get(i);
-                    resumo.motivos.set(i, resumo.motivos.get(j));
-                    resumo.motivos.set(j, temp);
-                }
-            }
-        }
+        resumo.motivos.sort(Comparator.comparingInt((MotivoContagem m) -> m.quantidade).reversed());
 
         int finalizadas = resumo.concluidas + resumo.naoRealizadas;
         resumo.percentualSucesso = finalizadas == 0 ? 0.0 : (resumo.concluidas * 100.0) / finalizadas;
@@ -69,8 +64,21 @@ public class IndicadoresResumo {
             return resultado;
         }
         LocalDate hoje = LocalDate.now();
-        LocalDate limite = periodo.equals("Últimos 7 dias") ? hoje.minusDays(7)
-                : (periodo.equals("Últimos 30 dias") ? hoje.minusDays(30) : hoje);
+        LocalDate limite;
+        switch (periodo) {
+            case "Hoje":
+                limite = hoje;
+                break;
+            case "Últimos 7 dias":
+                limite = hoje.minusDays(7);
+                break;
+            case "Últimos 30 dias":
+                limite = hoje.minusDays(30);
+                break;
+            default:
+                throw new IllegalArgumentException("Período inválido: " + periodo);
+        }
+
         for (Pedido pedido : lista) {
             if (periodo.equals("Hoje")) {
                 if (pedido.getDataPrevista().equals(hoje) || pedido.getDataCadastro().equals(hoje)) {
@@ -83,14 +91,21 @@ public class IndicadoresResumo {
         return resultado;
     }
 
+    private static String normalizarTexto(String texto) {
+        String semAcentos = Normalizer.normalize(texto.trim(), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "");
+        return semAcentos.toLowerCase(Locale.ROOT);
+    }
+
     private static void somarMotivo(ArrayList<MotivoContagem> lista, String motivo) {
+        String chaveNova = normalizarTexto(motivo);
         for (MotivoContagem item : lista) {
-            if (item.motivo.equalsIgnoreCase(motivo)) {
+            if (normalizarTexto(item.motivo).equals(chaveNova)) {
                 item.quantidade++;
                 return;
             }
         }
-        lista.add(new MotivoContagem(motivo, 1));
+        lista.add(new MotivoContagem(motivo.trim(), 1));
     }
 
     public static class MotivoContagem {

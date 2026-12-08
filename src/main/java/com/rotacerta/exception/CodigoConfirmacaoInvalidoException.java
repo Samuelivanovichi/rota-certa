@@ -1,4 +1,4 @@
-package com.rotacerta.controller;
+package com.rotacerta.exception;
 
 public class CodigoConfirmacaoInvalidoException extends Exception {
     public CodigoConfirmacaoInvalidoException(String message) {

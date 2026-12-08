@@ -13,7 +13,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<BorderPane fx:id="raizPane" prefHeight="700.0" prefWidth="1120.0" style="-fx-font-family: 'Segoe UI'; -fx-font-size: 13px;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.rotacerta.controller.TelaEmpresaPedidosController">
+<BorderPane fx:id="raizPane" prefHeight="700.0" prefWidth="1120.0" style="-fx-font-family: 'Segoe UI'; -fx-font-size: 13px;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.rotacerta.view.TelaEmpresaPedidosController">
     <top>
         <HBox fx:id="barraTopo" alignment="CENTER_LEFT" maxHeight="100.0" minHeight="100.0" prefHeight="100.0" spacing="10.0" style="-fx-background-color: #17365D;">
             <padding><Insets bottom="12" left="18" right="18" top="12" /></padding>

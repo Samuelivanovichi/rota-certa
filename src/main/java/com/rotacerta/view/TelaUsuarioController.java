@@ -1,10 +1,10 @@
-package com.rotacerta.controller;
+package com.rotacerta.view;
 
 import com.rotacerta.model.Cliente;
 import com.rotacerta.model.Pedido;
 import com.rotacerta.model.PessoaAutorizada;
 import com.rotacerta.model.StatusPedido;
-import com.rotacerta.util.EstiloUi;
+import com.rotacerta.service.SessaoSistema;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
@@ -163,7 +163,7 @@ public class TelaUsuarioController {
         try {
             sessao.getControlePedido().marcarDisponivel(pedidoSelecionado.getId());
             carregarDados();
-        } catch (Exception erro) {
+        } catch (IllegalArgumentException | IllegalStateException erro) {
             EstiloUi.alerta(Alert.AlertType.WARNING, "Aviso", erro.getMessage());
         }
     }
@@ -233,7 +233,7 @@ public class TelaUsuarioController {
             try {
                 sessao.getControlePedido().registrarIndisponivel(pedidoSelecionado.getId(), motivo, novaData, novoHorario);
                 carregarDados();
-            } catch (Exception erro) {
+            } catch (IllegalArgumentException | IllegalStateException erro) {
                 EstiloUi.alerta(Alert.AlertType.WARNING, "Indisponível", erro.getMessage());
             }
         }
@@ -252,7 +252,7 @@ public class TelaUsuarioController {
             }
             handleLimparAutorizado();
             carregarDados();
-        } catch (Exception erro) {
+        } catch (IllegalArgumentException | IllegalStateException erro) {
             EstiloUi.alerta(Alert.AlertType.WARNING, "Pessoa Autorizada", erro.getMessage());
         }
     }
@@ -296,7 +296,8 @@ public class TelaUsuarioController {
         sessao.encerrarSessao();
         try {
             TrocarTelaController.trocarTela(raizPane, "/com/rotacerta/TelaLoginCadastro.fxml");
-        } catch (IOException ignored) {
+        } catch (IOException erro) {
+            EstiloUi.alerta(Alert.AlertType.ERROR, "Erro de Navegação", "Não foi possível carregar a tela de login: " + erro.getMessage());
         }
     }
 }

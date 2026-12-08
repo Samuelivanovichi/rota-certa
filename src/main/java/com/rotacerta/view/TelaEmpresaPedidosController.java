@@ -1,12 +1,11 @@
-package com.rotacerta.controller;
+package com.rotacerta.view;
 
 import com.rotacerta.model.Cliente;
 import com.rotacerta.model.Empresa;
 import com.rotacerta.model.Entregador;
 import com.rotacerta.model.Pedido;
-import com.rotacerta.model.PerfilUsuario;
 import com.rotacerta.model.StatusPedido;
-import com.rotacerta.util.EstiloUi;
+import com.rotacerta.service.SessaoSistema;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
@@ -18,9 +17,6 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
-import javafx.scene.control.Tab;
-import javafx.scene.control.TabPane;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -234,7 +230,7 @@ public class TelaEmpresaPedidosController {
                 atualizarTabela();
                 EstiloUi.alerta(Alert.AlertType.INFORMATION, "Pedido Cadastrado",
                         "Código gerado: " + novoPedido.getCodigoConfirmacao() + "\nStatus: " + novoPedido.getStatus().getDescricao());
-            } catch (Exception erro) {
+            } catch (IllegalArgumentException | IllegalStateException erro) {
                 EstiloUi.alerta(Alert.AlertType.WARNING, "Limite / Cadastro", erro.getMessage());
             }
         }
@@ -275,7 +271,7 @@ public class TelaEmpresaPedidosController {
             try {
                 sessao.getControlePedido().aprovarReagendamento(pedido.getId(), campoData.getValue(), comboHorario.getValue());
                 atualizarTabela();
-            } catch (Exception erro) {
+            } catch (IllegalArgumentException | IllegalStateException erro) {
                 EstiloUi.alerta(Alert.AlertType.WARNING, "Reagendamento", erro.getMessage());
             }
         }
@@ -288,7 +284,7 @@ public class TelaEmpresaPedidosController {
         try {
             sessao.getControlePedido().enviarParaTentativa(pedido.getId());
             atualizarTabela();
-        } catch (Exception erro) {
+        } catch (IllegalArgumentException | IllegalStateException erro) {
             EstiloUi.alerta(Alert.AlertType.WARNING, "Envio", erro.getMessage());
         }
     }
@@ -323,7 +319,7 @@ public class TelaEmpresaPedidosController {
             try {
                 sessao.getControlePedido().reatribuirEntregador(pedido.getId(), comboEntregador.getValue());
                 atualizarTabela();
-            } catch (Exception erro) {
+            } catch (IllegalArgumentException | IllegalStateException erro) {
                 EstiloUi.alerta(Alert.AlertType.WARNING, "Reatribuir Entregador", erro.getMessage());
             }
         }
@@ -331,77 +327,7 @@ public class TelaEmpresaPedidosController {
 
     @FXML
     private void handleGerenciarCadastros() {
-        abrirModalCadastros(sessao, () -> atualizarTabela());
-    }
-
-    public static void abrirModalCadastros(SessaoSistema sessao, Runnable aoAtualizar) {
-        Dialog<ButtonType> dialog = new Dialog<>();
-        dialog.setTitle("Clientes e Entregadores");
-        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
-
-        TabPane abas = new TabPane();
-        abas.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
-        abas.setPrefSize(520, 340);
-
-        ListView<Cliente> listaClientes = new ListView<>();
-        listaClientes.getItems().setAll(sessao.getControleUsuario().listarClientes());
-        TextField nomeCliente = new TextField();
-        TextField emailCliente = new TextField();
-        TextField enderecoCliente = new TextField();
-        nomeCliente.setPromptText("Nome");
-        emailCliente.setPromptText("E-mail (senha: 123)");
-        enderecoCliente.setPromptText("Endereço");
-        Button btnAddCliente = new Button("Adicionar Cliente");
-        btnAddCliente.setOnAction(evento -> {
-            try {
-                sessao.getControleUsuario().cadastrarUsuario(
-                        PerfilUsuario.USUARIO, nomeCliente.getText(), "", "", emailCliente.getText(), "123", enderecoCliente.getText());
-                nomeCliente.clear();
-                emailCliente.clear();
-                enderecoCliente.clear();
-                listaClientes.getItems().setAll(sessao.getControleUsuario().listarClientes());
-                if (aoAtualizar != null) aoAtualizar.run();
-            } catch (Exception erro) {
-                EstiloUi.alerta(Alert.AlertType.WARNING, "Cliente", erro.getMessage());
-            }
-        });
-        abas.getTabs().add(new Tab("Clientes", new VBox(6, listaClientes, nomeCliente, emailCliente, enderecoCliente, btnAddCliente)));
-
-        ListView<Entregador> listaEntregadores = new ListView<>();
-        listaEntregadores.getItems().setAll(sessao.getControleUsuario().listarEntregadores());
-        TextField nomeEntregador = new TextField();
-        TextField emailEntregador = new TextField();
-        TextField veiculoEntregador = new TextField();
-        TextField limiteEntregador = new TextField("3");
-        nomeEntregador.setPromptText("Nome");
-        emailEntregador.setPromptText("E-mail (senha: 123)");
-        veiculoEntregador.setPromptText("Veículo");
-        limiteEntregador.setPromptText("Limite máximo de entregas");
-        Button btnAddEntregador = new Button("Adicionar Entregador");
-        btnAddEntregador.setOnAction(evento -> {
-            try {
-                Entregador novo = (Entregador) sessao.getControleUsuario().cadastrarUsuario(
-                        PerfilUsuario.ENTREGADOR, nomeEntregador.getText(), "", "", emailEntregador.getText(), "123", veiculoEntregador.getText());
-                try {
-                    novo.setLimiteEntregas(Integer.parseInt(limiteEntregador.getText().trim()));
-                    sessao.getControleUsuario().salvar();
-                } catch (NumberFormatException ignored) {
-                }
-                nomeEntregador.clear();
-                emailEntregador.clear();
-                veiculoEntregador.clear();
-                limiteEntregador.setText("3");
-                listaEntregadores.getItems().setAll(sessao.getControleUsuario().listarEntregadores());
-                if (aoAtualizar != null) aoAtualizar.run();
-            } catch (Exception erro) {
-                EstiloUi.alerta(Alert.AlertType.WARNING, "Entregador", erro.getMessage());
-            }
-        });
-        abas.getTabs().add(new Tab("Entregadores", new VBox(6, listaEntregadores, nomeEntregador, emailEntregador,
-                new HBox(6, veiculoEntregador, limiteEntregador), btnAddEntregador)));
-
-        dialog.getDialogPane().setContent(abas);
-        dialog.showAndWait();
+        ModalCadastrosView.abrir(sessao, () -> atualizarTabela());
     }
 
     @FXML
@@ -413,7 +339,8 @@ public class TelaEmpresaPedidosController {
     private void handleAbrirIndicadores() {
         try {
             TrocarTelaController.trocarTela(raizPane, "/com/rotacerta/TelaEmpresaIndicadores.fxml");
-        } catch (IOException ignored) {
+        } catch (IOException erro) {
+            EstiloUi.alerta(Alert.AlertType.ERROR, "Erro de Navegação", "Não foi possível abrir os indicadores: " + erro.getMessage());
         }
     }
 
@@ -422,7 +349,8 @@ public class TelaEmpresaPedidosController {
         sessao.encerrarSessao();
         try {
             TrocarTelaController.trocarTela(raizPane, "/com/rotacerta/TelaLoginCadastro.fxml");
-        } catch (IOException ignored) {
+        } catch (IOException erro) {
+            EstiloUi.alerta(Alert.AlertType.ERROR, "Erro de Navegação", "Não foi possível carregar a tela de login: " + erro.getMessage());
         }
     }
 }

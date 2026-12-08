@@ -1,6 +1,6 @@
 package com.rotacerta;
 
-import com.rotacerta.controller.SessaoSistema;
+import com.rotacerta.service.SessaoSistema;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;

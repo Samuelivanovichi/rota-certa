@@ -1,8 +1,12 @@
-package com.rotacerta.controller;
+package com.rotacerta.service;
 
+import com.rotacerta.exception.CadastroDuplicadoException;
+import com.rotacerta.exception.SenhaIncorretaException;
+import com.rotacerta.exception.UsuarioNaoEncontradoException;
 import com.rotacerta.model.Cliente;
 import com.rotacerta.model.Empresa;
 import com.rotacerta.model.Entregador;
+import com.rotacerta.model.IUsuario;
 import com.rotacerta.model.PerfilUsuario;
 import com.rotacerta.model.PessoaAutorizada;
 import com.rotacerta.model.RepositorioUsuario;
@@ -11,16 +15,17 @@ import com.rotacerta.model.Usuario;
 import java.util.ArrayList;
 
 public class ControleUsuario {
-    private RepositorioUsuario repositorio;
+    private IUsuario repositorio;
     private ArrayList<Usuario> listaUsuarios;
 
     public ControleUsuario() {
         this(new RepositorioUsuario());
     }
 
-    public ControleUsuario(RepositorioUsuario repositorio) {
+    public ControleUsuario(IUsuario repositorio) {
         this.repositorio = repositorio;
-        this.listaUsuarios = repositorio.listarTodos();
+        ArrayList<Usuario> carregados = repositorio.listarTodos();
+        this.listaUsuarios = carregados == null ? new ArrayList<>() : new ArrayList<>(carregados);
     }
 
     public boolean existeBaseSalva() {
@@ -40,6 +45,9 @@ public class ControleUsuario {
             throws UsuarioNaoEncontradoException, SenhaIncorretaException {
         if (email == null || email.isBlank()) {
             throw new UsuarioNaoEncontradoException("Informe o e-mail.");
+        }
+        if (senha == null || senha.isBlank()) {
+            throw new SenhaIncorretaException("Informe a senha.");
         }
         for (Usuario usuario : listaUsuarios) {
             if (usuario.getEmail().equalsIgnoreCase(email.trim())) {
@@ -64,7 +72,11 @@ public class ControleUsuario {
         for (Usuario usuario : listaUsuarios) {
             if (usuario.getEmail().equalsIgnoreCase(email.trim())) {
                 String docSalvo = usuario.getDocumento().replaceAll("[^0-9]", "");
-                if (!docSalvo.isBlank() && !docSalvo.equals(docInformado)) {
+                if (docSalvo.isBlank()) {
+                    throw new IllegalArgumentException(
+                            "Esta conta não possui CPF/CNPJ cadastrado para recuperação automática.");
+                }
+                if (docInformado.isBlank() || !docSalvo.equals(docInformado)) {
                     throw new IllegalArgumentException("CPF/CNPJ não confere com o cadastro.");
                 }
                 usuario.setSenha(novaSenha.trim());
@@ -75,13 +87,29 @@ public class ControleUsuario {
         throw new UsuarioNaoEncontradoException("E-mail não encontrado.");
     }
 
+    private String gerarProximoId(PerfilUsuario perfil) {
+        String prefixo = perfil == PerfilUsuario.USUARIO ? "CLI-"
+                : (perfil == PerfilUsuario.EMPRESA ? "EMP-" : "ENT-");
+        int maior = 0;
+        for (Usuario u : listaUsuarios) {
+            if (u.getId().startsWith(prefixo)) {
+                try {
+                    int num = Integer.parseInt(u.getId().substring(prefixo.length()));
+                    if (num > maior) maior = num;
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        }
+        return prefixo + (maior + 1);
+    }
+
     public Usuario cadastrarUsuario(PerfilUsuario perfil, String nome, String documento,
                                     String telefone, String email, String senha, String enderecoOuVeiculo)
             throws CadastroDuplicadoException {
         if (perfil == null) {
             throw new IllegalArgumentException("Selecione o tipo de conta.");
         }
-        if (email == null || !email.contains("@")) {
+        if (email == null || !email.trim().contains("@")) {
             throw new IllegalArgumentException("E-mail inválido.");
         }
         for (Usuario usuario : listaUsuarios) {
@@ -90,7 +118,7 @@ public class ControleUsuario {
             }
         }
 
-        String id = perfil.name().substring(0, 3) + "-" + (listaUsuarios.size() + 1);
+        String id = gerarProximoId(perfil);
         Usuario novoUsuario;
         if (perfil == PerfilUsuario.USUARIO) {
             novoUsuario = new Cliente(id, nome, documento, telefone, email, senha, enderecoOuVeiculo);
@@ -112,7 +140,7 @@ public class ControleUsuario {
         }
         String id = "AUT-" + (cliente.getPessoasAutorizadas().size() + 1) + "-" + (System.currentTimeMillis() % 1000);
         PessoaAutorizada pessoa = new PessoaAutorizada(id, nome, parentesco, documento, telefone);
-        cliente.getPessoasAutorizadas().add(pessoa);
+        cliente.adicionarPessoaAutorizada(pessoa);
         salvar();
         return pessoa;
     }
@@ -133,17 +161,14 @@ public class ControleUsuario {
                 return;
             }
         }
+        throw new IllegalArgumentException("Pessoa autorizada não encontrada.");
     }
 
     public void removerPessoaAutorizada(String clienteId, String pessoaId) {
         Cliente cliente = buscarClientePorId(clienteId);
         if (cliente == null) return;
-        for (int i = 0; i < cliente.getPessoasAutorizadas().size(); i++) {
-            if (cliente.getPessoasAutorizadas().get(i).getId().equals(pessoaId)) {
-                cliente.getPessoasAutorizadas().remove(i);
-                salvar();
-                return;
-            }
+        if (cliente.removerPessoaAutorizadaPorId(pessoaId)) {
+            salvar();
         }
     }
 

@@ -1,4 +1,4 @@
-package com.rotacerta.controller;
+package com.rotacerta.service;
 
 import com.rotacerta.model.Cliente;
 import com.rotacerta.model.Empresa;
@@ -55,8 +55,8 @@ public class SessaoSistema {
 
         Cliente ana = new Cliente("CLI-1", "Ana Paula Souza", "444.555.666-77",
                 "(77) 99101-1111", "ana@email.com", "123", "Av. Olívia Flores, 1240 - Candeias");
-        ana.getPessoasAutorizadas().add(new PessoaAutorizada("AUT-1", "Marcos Souza", "Cônjuge", "555.111.222-33", "(77) 99101-9999"));
-        ana.getPessoasAutorizadas().add(new PessoaAutorizada("AUT-2", "José Carlos", "Porteiro", "RG 09452118", "(77) 3421-4400"));
+        ana.adicionarPessoaAutorizada(new PessoaAutorizada("AUT-1", "Marcos Souza", "Cônjuge", "555.111.222-33", "(77) 99101-9999"));
+        ana.adicionarPessoaAutorizada(new PessoaAutorizada("AUT-2", "José Carlos", "Porteiro", "RG 09452118", "(77) 3421-4400"));
 
         Cliente bruno = new Cliente("CLI-2", "Bruno Ferreira", "555.666.777-88",
                 "(77) 99102-2222", "bruno@email.com", "123", "Rua Siqueira Campos, 410 - Recreio");
@@ -112,7 +112,7 @@ public class SessaoSistema {
 
         Pedido pedido7 = new Pedido("PED-7", "Toner Laser Preto", "RC-8820", vitoria.getId(), diego.getId(),
                 pedro.getId(), diego.getEndereco(), hoje.minusDays(3), hoje.minusDays(2), "08:00 - 12:00", StatusPedido.NAO_REALIZADO);
-        pedido7.getMotivosInsucesso().add("Destinatário ausente");
+        pedido7.adicionarMotivoInsucesso("Destinatário ausente");
         pedido7.registrarHistorico("Tentativa malsucedida: Destinatário ausente.");
 
         Pedido pedido8 = new Pedido("PED-8", "Kit Escritório Kalunga", "RC-1579", kalunga.getId(), diego.getId(),

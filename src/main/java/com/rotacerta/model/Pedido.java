@@ -5,6 +5,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
 import java.util.Random;
 
 public class Pedido implements Serializable {
@@ -48,6 +51,12 @@ public class Pedido implements Serializable {
         historico.add(LocalDateTime.now().format(FORMATO_HORA) + " - " + evento);
     }
 
+    public void adicionarMotivoInsucesso(String motivo) {
+        if (motivo != null && !motivo.isBlank()) {
+            motivosInsucesso.add(motivo.trim());
+        }
+    }
+
     public String getDataHorarioResumo() {
         return dataPrevista.format(FORMATO_DATA) + " (" + horarioPrevisto + ")";
     }
@@ -87,16 +96,17 @@ public class Pedido implements Serializable {
     public void setEntregadorAceitou(boolean entregadorAceitou) { this.entregadorAceitou = entregadorAceitou; }
     public boolean isLiberouTroca() { return liberouTroca; }
     public void setLiberouTroca(boolean liberouTroca) { this.liberouTroca = liberouTroca; }
-    public ArrayList<String> getMotivosInsucesso() { return motivosInsucesso; }
-    public ArrayList<String> getHistorico() { return historico; }
+
+    public List<String> getMotivosInsucesso() { return Collections.unmodifiableList(motivosInsucesso); }
+    public List<String> getHistorico() { return Collections.unmodifiableList(historico); }
 
     @Override
     public boolean equals(Object obj) {
-        return obj instanceof Pedido && id.equals(((Pedido) obj).id);
+        return obj instanceof Pedido && Objects.equals(id, ((Pedido) obj).id);
     }
 
     @Override
-    public int hashCode() { return id.hashCode(); }
+    public int hashCode() { return Objects.hashCode(id); }
 
     @Override
     public String toString() {

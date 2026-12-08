@@ -1,4 +1,4 @@
-package com.rotacerta.controller;
+package com.rotacerta.exception;
 
 public class CadastroDuplicadoException extends Exception {
     public CadastroDuplicadoException(String message) {

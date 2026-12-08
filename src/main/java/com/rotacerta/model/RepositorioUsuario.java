@@ -9,7 +9,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 
 public class RepositorioUsuario implements IUsuario {
-    private File arquivo;
+    private final File arquivo;
 
     public RepositorioUsuario() {
         this(Path.of("dados_rotacerta"));
@@ -21,6 +21,7 @@ public class RepositorioUsuario implements IUsuario {
         this.arquivo = new File(diretorio, "usuarios.ser");
     }
 
+    @Override
     public boolean existeBaseSalva() {
         return arquivo.exists() && arquivo.length() > 0;
     }
@@ -36,7 +37,7 @@ public class RepositorioUsuario implements IUsuario {
                 lista = (ArrayList<Usuario>) dados;
             }
         } catch (Exception erro) {
-            System.out.println("Erro ao ler usuarios.ser: " + erro.getMessage());
+            throw new PersistenciaException("Erro ao ler usuarios.ser: " + erro.getMessage(), erro);
         }
         return lista;
     }
@@ -46,7 +47,7 @@ public class RepositorioUsuario implements IUsuario {
         try (ObjectOutputStream saida = new ObjectOutputStream(new FileOutputStream(arquivo, false))) {
             saida.writeObject(usuarios);
         } catch (Exception erro) {
-            System.out.println("Erro ao salvar usuarios.ser: " + erro.getMessage());
+            throw new PersistenciaException("Erro ao salvar usuarios.ser: " + erro.getMessage(), erro);
         }
     }
 

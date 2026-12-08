@@ -1,9 +1,11 @@
-package com.rotacerta.controller;
+package com.rotacerta.view;
 
 import com.rotacerta.model.Empresa;
-import com.rotacerta.util.EstiloUi;
+import com.rotacerta.service.IndicadoresResumo;
+import com.rotacerta.service.SessaoSistema;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -95,7 +97,7 @@ public class TelaEmpresaIndicadoresController {
 
     @FXML
     private void handleGerenciarCadastros() {
-        TelaEmpresaPedidosController.abrirModalCadastros(sessao, () -> atualizar());
+        ModalCadastrosView.abrir(sessao, () -> atualizar());
     }
 
     @FXML
@@ -107,7 +109,8 @@ public class TelaEmpresaIndicadoresController {
     private void handleVoltarPedidos() {
         try {
             TrocarTelaController.trocarTela(raizPane, "/com/rotacerta/TelaEmpresaPedidos.fxml");
-        } catch (IOException ignored) {
+        } catch (IOException erro) {
+            EstiloUi.alerta(Alert.AlertType.ERROR, "Erro de Navegação", "Não foi possível voltar para pedidos: " + erro.getMessage());
         }
     }
 
@@ -116,7 +119,8 @@ public class TelaEmpresaIndicadoresController {
         sessao.encerrarSessao();
         try {
             TrocarTelaController.trocarTela(raizPane, "/com/rotacerta/TelaLoginCadastro.fxml");
-        } catch (IOException ignored) {
+        } catch (IOException erro) {
+            EstiloUi.alerta(Alert.AlertType.ERROR, "Erro de Navegação", "Não foi possível carregar a tela de login: " + erro.getMessage());
         }
     }
 }

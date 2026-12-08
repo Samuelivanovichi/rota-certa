@@ -7,17 +7,21 @@ public class PessoaAutorizada implements Serializable {
     private String id, nome, parentesco, documento, telefone;
 
     public PessoaAutorizada(String id, String nome, String parentesco, String documento, String telefone) {
-        if (nome == null || nome.isBlank()) throw new IllegalArgumentException("Nome é obrigatório.");
         this.id = id;
-        this.nome = nome.trim();
-        this.parentesco = parentesco == null ? "" : parentesco.trim();
-        this.documento = documento == null ? "" : documento.trim();
-        this.telefone = telefone == null ? "" : telefone.trim();
+        setNome(nome);
+        setParentesco(parentesco);
+        setDocumento(documento);
+        setTelefone(telefone);
     }
 
     public String getId() { return id; }
     public String getNome() { return nome; }
-    public void setNome(String nome) { this.nome = nome.trim(); }
+
+    public void setNome(String nome) {
+        if (nome == null || nome.isBlank()) throw new IllegalArgumentException("Nome é obrigatório.");
+        this.nome = nome.trim();
+    }
+
     public String getParentesco() { return parentesco; }
     public void setParentesco(String parentesco) { this.parentesco = parentesco == null ? "" : parentesco.trim(); }
     public String getDocumento() { return documento; }

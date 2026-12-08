@@ -1,8 +1,11 @@
-package com.rotacerta.controller;
+package com.rotacerta.view;
 
+import com.rotacerta.exception.CadastroDuplicadoException;
+import com.rotacerta.exception.SenhaIncorretaException;
+import com.rotacerta.exception.UsuarioNaoEncontradoException;
 import com.rotacerta.model.PerfilUsuario;
 import com.rotacerta.model.Usuario;
-import com.rotacerta.util.EstiloUi;
+import com.rotacerta.service.SessaoSistema;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.scene.control.Alert;
@@ -55,8 +58,10 @@ public class TelaLoginCadastroController {
         try {
             Usuario usuario = sessao.getControleUsuario().login(txtEmailLogin.getText(), txtSenhaLogin.getText());
             abrirTelaPerfil(usuario);
-        } catch (Exception erro) {
+        } catch (UsuarioNaoEncontradoException | SenhaIncorretaException | IllegalArgumentException erro) {
             EstiloUi.alerta(Alert.AlertType.ERROR, "Erro ao entrar", erro.getMessage());
+        } catch (IOException erro) {
+            EstiloUi.alerta(Alert.AlertType.ERROR, "Erro de Navegação", "Não foi possível abrir a tela: " + erro.getMessage());
         }
     }
 
@@ -90,7 +95,7 @@ public class TelaLoginCadastroController {
             try {
                 sessao.getControleUsuario().recuperarSenha(campoEmail.getText(), campoDocumento.getText(), campoNovaSenha.getText());
                 EstiloUi.alerta(Alert.AlertType.INFORMATION, "Recuperar Senha", "Senha atualizada! Agora você já pode entrar.");
-            } catch (Exception erro) {
+            } catch (UsuarioNaoEncontradoException | IllegalArgumentException erro) {
                 EstiloUi.alerta(Alert.AlertType.WARNING, "Recuperar Senha", erro.getMessage());
             }
         }
@@ -103,8 +108,10 @@ public class TelaLoginCadastroController {
                     cbPerfilCadastro.getValue(), txtNomeCad.getText(), txtDocCad.getText(),
                     txtTelCad.getText(), txtEmailCad.getText(), txtSenhaCad.getText(), txtExtraCad.getText());
             abrirTelaPerfil(usuario);
-        } catch (Exception erro) {
+        } catch (CadastroDuplicadoException | IllegalArgumentException erro) {
             EstiloUi.alerta(Alert.AlertType.ERROR, "Erro no cadastro", erro.getMessage());
+        } catch (IOException erro) {
+            EstiloUi.alerta(Alert.AlertType.ERROR, "Erro de Navegação", "Não foi possível abrir a tela: " + erro.getMessage());
         }
     }
 
@@ -132,11 +139,11 @@ public class TelaLoginCadastroController {
     private void entrarDemo(String email) {
         try {
             abrirTelaPerfil(sessao.getControleUsuario().login(email, "123"));
-        } catch (Exception erro) {
+        } catch (UsuarioNaoEncontradoException | SenhaIncorretaException | IllegalArgumentException | IOException erro) {
             sessao.restaurarDemonstracao();
             try {
                 abrirTelaPerfil(sessao.getControleUsuario().login(email, "123"));
-            } catch (Exception segundoErro) {
+            } catch (UsuarioNaoEncontradoException | SenhaIncorretaException | IllegalArgumentException | IOException segundoErro) {
                 EstiloUi.alerta(Alert.AlertType.ERROR, "Erro no acesso demo", segundoErro.getMessage());
             }
         }

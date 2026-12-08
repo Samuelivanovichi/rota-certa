@@ -9,7 +9,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 
 public class RepositorioPedido implements IPedido {
-    private File arquivo;
+    private final File arquivo;
 
     public RepositorioPedido() {
         this(Path.of("dados_rotacerta"));
@@ -32,7 +32,7 @@ public class RepositorioPedido implements IPedido {
                 lista = (ArrayList<Pedido>) dados;
             }
         } catch (Exception erro) {
-            System.out.println("Erro ao ler pedidos.ser: " + erro.getMessage());
+            throw new PersistenciaException("Erro ao ler pedidos.ser: " + erro.getMessage(), erro);
         }
         return lista;
     }
@@ -42,7 +42,7 @@ public class RepositorioPedido implements IPedido {
         try (ObjectOutputStream saida = new ObjectOutputStream(new FileOutputStream(arquivo, false))) {
             saida.writeObject(pedidos);
         } catch (Exception erro) {
-            System.out.println("Erro ao salvar pedidos.ser: " + erro.getMessage());
+            throw new PersistenciaException("Erro ao salvar pedidos.ser: " + erro.getMessage(), erro);
         }
     }
 

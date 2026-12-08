@@ -1,6 +1,8 @@
 package com.rotacerta.model;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public class Cliente extends Usuario {
     private static final long serialVersionUID = 1L;
@@ -15,5 +17,18 @@ public class Cliente extends Usuario {
 
     public String getEndereco() { return endereco; }
     public void setEndereco(String endereco) { this.endereco = endereco == null ? "" : endereco.trim(); }
-    public ArrayList<PessoaAutorizada> getPessoasAutorizadas() { return pessoasAutorizadas; }
+
+    public List<PessoaAutorizada> getPessoasAutorizadas() {
+        return Collections.unmodifiableList(pessoasAutorizadas);
+    }
+
+    public void adicionarPessoaAutorizada(PessoaAutorizada pessoa) {
+        if (pessoa == null) throw new IllegalArgumentException("Pessoa autorizada inválida.");
+        pessoasAutorizadas.add(pessoa);
+    }
+
+    public boolean removerPessoaAutorizadaPorId(String pessoaId) {
+        if (pessoaId == null) return false;
+        return pessoasAutorizadas.removeIf(p -> pessoaId.equals(p.getId()));
+    }
 }
