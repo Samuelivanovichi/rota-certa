@@ -37,7 +37,7 @@ public class TelaUsuarioController {
     @FXML private HBox barraTopo;
     @FXML private VBox cardLista, cardDetalhes, boxCodigo, cardFormAut;
     @FXML private Label lblTituloTopo, lblNomeUsuario, lblDetTitulo, lblDetStatus, lblCodigo, lblDetInfo;
-    @FXML private Button btnAtualizar, btnSair, btnDisponivel, btnIndisponivel, btnSalvarAut, btnExcluirAut;
+    @FXML private Button btnSair, btnDisponivel, btnIndisponivel, btnSalvarAut, btnExcluirAut;
     @FXML private ListView<Pedido> listaPedidos;
     @FXML private TextField txtAutNome, txtAutRel, txtAutDoc, txtAutTel;
     @FXML private TableView<PessoaAutorizada> tabelaAutorizados;
@@ -66,7 +66,6 @@ public class TelaUsuarioController {
         EstiloUi.cartao(boxCodigo, Color.web("#EFF6FF"), Color.web("#EFF6FF"));
         EstiloUi.cartao(cardFormAut);
 
-        EstiloUi.botao(btnAtualizar, EstiloUi.CINZA);
         EstiloUi.botao(btnSair, EstiloUi.VERMELHO);
         EstiloUi.botao(btnDisponivel, EstiloUi.VERDE);
         EstiloUi.botao(btnIndisponivel, EstiloUi.LARANJA);
@@ -284,11 +283,6 @@ public class TelaUsuarioController {
     @FXML
     private void handleDetalhesHistorico() {
         EstiloUi.mostrarHistorico(tabelaHistorico.getSelectionModel().getSelectedItem(), true);
-    }
-
-    @FXML
-    private void handleAtualizar() {
-        carregarDados();
     }
 
     @FXML

@@ -29,7 +29,7 @@ public class TelaEntregadorController {
     @FXML private VBox cardLista, cardDetalhe, boxDisponibilidade, boxValidacao, boxInsucesso;
     @FXML private Label lblTituloTopo, lblNomeEntregador, lblTituloPed, lblStatusBadge, lblAvisoDisp, lblDadosDest;
     @FXML private ComboBox<String> cbFiltro, cbRecebidoPor, cbMotivo;
-    @FXML private Button btnAtualizar, btnSair, btnAceitarEntrega, btnLiberarEntrega, btnConfirmar, btnInsucesso;
+    @FXML private Button btnSair, btnAceitarEntrega, btnLiberarEntrega, btnConfirmar, btnInsucesso;
     @FXML private ListView<Pedido> listaEntregas;
     @FXML private ListView<String> listaAutorizados;
     @FXML private TextField txtCodigo, txtObs;
@@ -54,7 +54,6 @@ public class TelaEntregadorController {
         EstiloUi.cartao(boxValidacao, Color.web("#EFF6FF"), Color.web("#EFF6FF"));
         EstiloUi.cartao(boxInsucesso, Color.web("#FFF7ED"), Color.web("#FFF7ED"));
 
-        EstiloUi.botao(btnAtualizar, EstiloUi.CINZA);
         EstiloUi.botao(btnSair, EstiloUi.VERMELHO);
         EstiloUi.botao(btnConfirmar, EstiloUi.VERDE);
         EstiloUi.botao(btnInsucesso, EstiloUi.VERMELHO);
@@ -231,11 +230,6 @@ public class TelaEntregadorController {
     @FXML
     private void handleVerHistorico() {
         EstiloUi.mostrarHistorico(pedidoSelecionado, false);
-    }
-
-    @FXML
-    private void handleAtualizar() {
-        carregarEntregas();
     }
 
     @FXML

@@ -23,7 +23,7 @@ public class TelaEmpresaIndicadoresController {
     @FXML private HBox barraTopo;
     @FXML private VBox cardTotal, cardConcluidas, cardReagendados, cardTaxa, cardMotivos, cardDesempenho;
     @FXML private Label lblTituloTopo, lblNomeEmpresa, lblTotal, lblAndamento, lblConcluidas, lblReagendados, lblTaxa;
-    @FXML private Button btnNavPedidos, btnNavIndicadores, btnCadastros, btnSair, btnAtualizar;
+    @FXML private Button btnNavPedidos, btnNavIndicadores, btnCadastros, btnSair;
     @FXML private ComboBox<String> cbPeriodo;
     @FXML private TableView<IndicadoresResumo.MotivoContagem> tabelaMotivos;
     @FXML private TableColumn<IndicadoresResumo.MotivoContagem, String> colMotivo, colQtd;
@@ -55,7 +55,6 @@ public class TelaEmpresaIndicadoresController {
         EstiloUi.botao(btnNavIndicadores, EstiloUi.AZUL);
         EstiloUi.botao(btnCadastros, EstiloUi.CINZA);
         EstiloUi.botao(btnSair, EstiloUi.VERMELHO);
-        EstiloUi.botao(btnAtualizar, EstiloUi.AZUL);
 
         lblTotal.setTextFill(EstiloUi.AZUL);
         lblTaxa.setTextFill(EstiloUi.VERDE);
@@ -98,11 +97,6 @@ public class TelaEmpresaIndicadoresController {
     @FXML
     private void handleGerenciarCadastros() {
         ModalCadastrosView.abrir(sessao, () -> atualizar());
-    }
-
-    @FXML
-    private void handleAtualizar() {
-        atualizar();
     }
 
     @FXML

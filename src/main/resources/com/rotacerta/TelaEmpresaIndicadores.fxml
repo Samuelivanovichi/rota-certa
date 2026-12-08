@@ -47,9 +47,6 @@
             <HBox alignment="CENTER_LEFT" spacing="10.0">
                 <Label text="Período:"><font><Font name="Segoe UI Semibold" size="13.0" /></font></Label>
                 <ComboBox fx:id="cbPeriodo" prefWidth="200.0" style="-fx-background-radius: 0;" />
-                <Button fx:id="btnAtualizar" onAction="#handleAtualizar" style="-fx-background-radius: 0; -fx-background-color: #285A8E;" text="Atualizar" textFill="WHITE">
-                    <font><Font name="Segoe UI Semibold" size="14.0" /></font>
-                </Button>
             </HBox>
 
             <HBox spacing="12.0">

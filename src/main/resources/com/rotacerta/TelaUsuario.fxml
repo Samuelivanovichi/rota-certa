@@ -29,11 +29,6 @@
                 </Label>
             </VBox>
             <Region HBox.hgrow="ALWAYS" />
-            <Button fx:id="btnAtualizar" minHeight="30.0" onAction="#handleAtualizar" prefHeight="30.0" prefWidth="105.0" style="-fx-background-color: #B4530B;" text="Atualizar" textFill="WHITE">
-                <font>
-                    <Font name="Segoe UI Semibold" size="14.0" />
-                </font>
-            </Button>
             <Button fx:id="btnSair" minHeight="30.0" onAction="#handleSair" prefHeight="30.0" prefWidth="80.0" style="-fx-background-color: #B4530B;" text="Sair" textFill="WHITE">
                 <font>
                     <Font name="Segoe UI Semibold" size="14.0" />
