@@ -93,7 +93,7 @@
                      </VBox>
                  </Tab>
              </TabPane>
-         <VBox alignment="CENTER_LEFT" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="100.0" prefWidth="451.0">
+         <VBox alignment="CENTER_LEFT" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="48.0" prefWidth="451.0">
             <children>
                <HBox alignment="CENTER_LEFT" prefHeight="40.0" prefWidth="200.0" spacing="12.0">
                   <children>
@@ -120,22 +120,6 @@
                      <Insets top="5.0" />
                   </padding>
                </HBox>
-                      <Label fx:id="lblInfo" text="Acesso rápido demo (senha: 123)">
-                  <font>
-                     <Font name="Segoe UI" size="12.0" />
-                  </font>
-               </Label>
-                      <Button fx:id="btnRestaurar" alignment="CENTER" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" onAction="#handleRestaurarDemo" style="-fx-background-color: #B4530B;" text="Restaurar cenário inicial" textFill="WHITE">
-                  <padding>
-                     <Insets bottom="8.0" left="8.0" right="8.0" top="8.0" />
-                  </padding>
-                  <VBox.margin>
-                     <Insets top="8.0" />
-                  </VBox.margin>
-                  <font>
-                     <Font name="Segoe UI Semibold" size="12.0" />
-                  </font>
-               </Button>
             </children>
             <VBox.margin>
                <Insets />

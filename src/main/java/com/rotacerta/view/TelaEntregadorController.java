@@ -59,7 +59,7 @@ public class TelaEntregadorController {
         EstiloUi.botao(btnInsucesso, EstiloUi.VERMELHO);
 
         if (entregadorLogado != null) {
-            lblNomeEntregador.setText(entregadorLogado.getNome() + " - " + entregadorLogado.getVeiculo());
+            lblNomeEntregador.setText(entregadorLogado.getNome() + " (" + entregadorLogado.getId() + ") - " + entregadorLogado.getVeiculo());
         }
 
         cbFiltro.getItems().addAll("Em andamento", "Todos", "Concluídos");

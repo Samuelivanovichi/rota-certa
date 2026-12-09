@@ -65,6 +65,17 @@ public class SessaoSistema {
         Cliente diego = new Cliente("CLI-4", "Diego Almeida", "777.888.999-00",
                 "(77) 99104-4444", "diego@email.com", "123", "Av. Brumado, 1520 - Brasil");
 
+        vitoria.vincularCliente(ana.getId());
+        vitoria.vincularCliente(bruno.getId());
+        vitoria.vincularCliente(camila.getId());
+        vitoria.vincularCliente(diego.getId());
+        vitoria.vincularEntregador(lucas.getId());
+        vitoria.vincularEntregador(carla.getId());
+        vitoria.vincularEntregador(pedro.getId());
+
+        kalunga.vincularCliente(diego.getId());
+        kalunga.vincularEntregador(pedro.getId());
+
         usuarios.add(vitoria);
         usuarios.add(kalunga);
         usuarios.add(lucas);

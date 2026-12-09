@@ -91,16 +91,25 @@ public class ControleUsuario {
         String prefixo = perfil == PerfilUsuario.USUARIO ? "CLI-"
                 : (perfil == PerfilUsuario.EMPRESA ? "EMP-" : "ENT-");
         int maior = 0;
-        for (Usuario u : listaUsuarios) {
-            if (u.getId().startsWith(prefixo)) {
+        for (Usuario usuario : listaUsuarios) {
+            if (usuario.getId().startsWith(prefixo)) {
                 try {
-                    int num = Integer.parseInt(u.getId().substring(prefixo.length()));
-                    if (num > maior) maior = num;
+                    int numero = Integer.parseInt(usuario.getId().substring(prefixo.length()));
+                    if (numero > maior) maior = numero;
                 } catch (NumberFormatException ignored) {
                 }
             }
         }
         return prefixo + (maior + 1);
+    }
+
+    private String normalizarCodigo(String codigo, String prefixo) {
+        if (codigo == null) return "";
+        String limpo = codigo.trim().toUpperCase();
+        if (limpo.matches("[0-9]+")) {
+            return prefixo + limpo;
+        }
+        return limpo;
     }
 
     public Usuario cadastrarUsuario(PerfilUsuario perfil, String nome, String documento,
@@ -130,6 +139,102 @@ public class ControleUsuario {
         listaUsuarios.add(novoUsuario);
         salvar();
         return novoUsuario;
+    }
+
+    public Cliente vincularClientePorCodigo(String empresaId, String codigoCliente) {
+        Empresa empresa = buscarEmpresaPorId(empresaId);
+        if (empresa == null) {
+            throw new IllegalArgumentException("Empresa não encontrada.");
+        }
+        String codigo = normalizarCodigo(codigoCliente, "CLI-");
+        if (codigo.isBlank()) {
+            throw new IllegalArgumentException("Informe o código do cliente.");
+        }
+        Cliente cliente = buscarClientePorId(codigo);
+        if (cliente == null) {
+            throw new IllegalArgumentException("Nenhum cliente encontrado com o código: " + codigo);
+        }
+        if (empresa.possuiCliente(cliente.getId())) {
+            throw new IllegalArgumentException("Este cliente já está cadastrado nesta empresa.");
+        }
+        empresa.vincularCliente(cliente.getId());
+        salvar();
+        return cliente;
+    }
+
+    public Entregador vincularEntregadorPorCodigo(String empresaId, String codigoEntregador) {
+        Empresa empresa = buscarEmpresaPorId(empresaId);
+        if (empresa == null) {
+            throw new IllegalArgumentException("Empresa não encontrada.");
+        }
+        String codigo = normalizarCodigo(codigoEntregador, "ENT-");
+        if (codigo.isBlank()) {
+            throw new IllegalArgumentException("Informe o código do entregador.");
+        }
+        Entregador entregador = buscarEntregadorPorId(codigo);
+        if (entregador == null) {
+            throw new IllegalArgumentException("Nenhum entregador encontrado com o código: " + codigo);
+        }
+        if (empresa.possuiEntregador(entregador.getId())) {
+            throw new IllegalArgumentException("Este entregador já está cadastrado nesta empresa.");
+        }
+        empresa.vincularEntregador(entregador.getId());
+        salvar();
+        return entregador;
+    }
+
+    public Empresa vincularClienteNaEmpresaPorCodigo(String clienteId, String codigoEmpresa) {
+        Cliente cliente = buscarClientePorId(clienteId);
+        if (cliente == null) {
+            throw new IllegalArgumentException("Cliente não encontrado.");
+        }
+        String codigo = normalizarCodigo(codigoEmpresa, "EMP-");
+        if (codigo.isBlank()) {
+            throw new IllegalArgumentException("Informe o código da empresa.");
+        }
+        Empresa empresa = buscarEmpresaPorId(codigo);
+        if (empresa == null) {
+            throw new IllegalArgumentException("Nenhuma empresa encontrada com o código: " + codigo);
+        }
+        if (empresa.possuiCliente(cliente.getId())) {
+            throw new IllegalArgumentException("Você já está vinculado a esta empresa.");
+        }
+        empresa.vincularCliente(cliente.getId());
+        salvar();
+        return empresa;
+    }
+
+    public ArrayList<Cliente> listarClientesDaEmpresa(String empresaId) {
+        ArrayList<Cliente> resultado = new ArrayList<>();
+        Empresa empresa = buscarEmpresaPorId(empresaId);
+        if (empresa == null) return resultado;
+        for (String clienteId : empresa.getClientesIds()) {
+            Cliente cliente = buscarClientePorId(clienteId);
+            if (cliente != null) resultado.add(cliente);
+        }
+        return resultado;
+    }
+
+    public ArrayList<Entregador> listarEntregadoresDaEmpresa(String empresaId) {
+        ArrayList<Entregador> resultado = new ArrayList<>();
+        Empresa empresa = buscarEmpresaPorId(empresaId);
+        if (empresa == null) return resultado;
+        for (String entregadorId : empresa.getEntregadoresIds()) {
+            Entregador entregador = buscarEntregadorPorId(entregadorId);
+            if (entregador != null) resultado.add(entregador);
+        }
+        return resultado;
+    }
+
+    public ArrayList<Empresa> listarEmpresasDoCliente(String clienteId) {
+        ArrayList<Empresa> resultado = new ArrayList<>();
+        if (clienteId == null) return resultado;
+        for (Usuario usuario : listaUsuarios) {
+            if (usuario instanceof Empresa && ((Empresa) usuario).possuiCliente(clienteId)) {
+                resultado.add((Empresa) usuario);
+            }
+        }
+        return resultado;
     }
 
     public PessoaAutorizada adicionarPessoaAutorizada(String clienteId, String nome,
@@ -203,7 +308,7 @@ public class ControleUsuario {
     public Usuario buscarPorId(String id) {
         if (id == null) return null;
         for (Usuario usuario : listaUsuarios) {
-            if (usuario.getId().equals(id)) return usuario;
+            if (usuario.getId().equalsIgnoreCase(id.trim())) return usuario;
         }
         return null;
     }
@@ -211,6 +316,11 @@ public class ControleUsuario {
     public Cliente buscarClientePorId(String id) {
         Usuario usuario = buscarPorId(id);
         return usuario instanceof Cliente ? (Cliente) usuario : null;
+    }
+
+    public Empresa buscarEmpresaPorId(String id) {
+        Usuario usuario = buscarPorId(id);
+        return usuario instanceof Empresa ? (Empresa) usuario : null;
     }
 
     public Entregador buscarEntregadorPorId(String id) {

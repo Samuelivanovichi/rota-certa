@@ -130,12 +130,6 @@ public class TelaLoginCadastroController {
         entrarDemo("lucas@rotacerta.com");
     }
 
-    @FXML
-    private void handleRestaurarDemo() {
-        sessao.restaurarDemonstracao();
-        EstiloUi.alerta(Alert.AlertType.INFORMATION, "Demonstração", "Cenário inicial restaurado.");
-    }
-
     private void entrarDemo(String email) {
         try {
             abrirTelaPerfil(sessao.getControleUsuario().login(email, "123"));

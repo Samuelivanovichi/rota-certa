@@ -70,7 +70,7 @@ public class TelaEmpresaPedidosController {
         EstiloUi.botao(btnReatribuir, EstiloUi.LARANJA);
 
         if (empresaLogada != null) {
-            lblNomeEmpresa.setText(empresaLogada.getNome() + " - " + empresaLogada.getEndereco());
+            lblNomeEmpresa.setText(empresaLogada.getNome() + " (" + empresaLogada.getId() + ") - " + empresaLogada.getEndereco());
         }
 
         cbFiltroStatus.getItems().add("Todos os status");
@@ -183,7 +183,8 @@ public class TelaEmpresaPedidosController {
         campoDescricao.setPrefWidth(280);
 
         ComboBox<Cliente> comboCliente = new ComboBox<>();
-        comboCliente.getItems().setAll(sessao.getControleUsuario().listarClientes());
+        comboCliente.setPromptText("Nenhum cliente vinculado");
+        comboCliente.getItems().setAll(sessao.getControleUsuario().listarClientesDaEmpresa(empresaLogada.getId()));
         comboCliente.setMaxWidth(Double.MAX_VALUE);
 
         TextField campoLocal = new TextField();
@@ -194,8 +195,9 @@ public class TelaEmpresaPedidosController {
         if (!comboCliente.getItems().isEmpty()) comboCliente.getSelectionModel().selectFirst();
 
         ComboBox<Entregador> comboEntregador = new ComboBox<>();
+        comboEntregador.setPromptText("Nenhum entregador vinculado");
         comboEntregador.setConverter(formatadorEntregador());
-        comboEntregador.getItems().setAll(sessao.getControleUsuario().listarEntregadores());
+        comboEntregador.getItems().setAll(sessao.getControleUsuario().listarEntregadoresDaEmpresa(empresaLogada.getId()));
         comboEntregador.setMaxWidth(Double.MAX_VALUE);
         if (!comboEntregador.getItems().isEmpty()) comboEntregador.getSelectionModel().selectFirst();
 
@@ -309,8 +311,9 @@ public class TelaEmpresaPedidosController {
         dialog.getDialogPane().getButtonTypes().addAll(btnSalvar, ButtonType.CANCEL);
 
         ComboBox<Entregador> comboEntregador = new ComboBox<>();
+        comboEntregador.setPromptText("Nenhum entregador vinculado");
         comboEntregador.setConverter(formatadorEntregador());
-        comboEntregador.getItems().setAll(sessao.getControleUsuario().listarEntregadores());
+        comboEntregador.getItems().setAll(sessao.getControleUsuario().listarEntregadoresDaEmpresa(empresaLogada.getId()));
         if (!comboEntregador.getItems().isEmpty()) comboEntregador.getSelectionModel().selectFirst();
         dialog.getDialogPane().setContent(new VBox(8, new Label("Escolha o novo entregador:"), comboEntregador));
 
@@ -327,7 +330,7 @@ public class TelaEmpresaPedidosController {
 
     @FXML
     private void handleGerenciarCadastros() {
-        ModalCadastrosView.abrir(sessao, () -> atualizarTabela());
+        ModalCadastrosView.abrir(sessao, empresaLogada, () -> atualizarTabela());
     }
 
     @FXML

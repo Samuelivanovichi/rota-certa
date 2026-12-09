@@ -1,6 +1,7 @@
 package com.rotacerta.view;
 
 import com.rotacerta.model.Cliente;
+import com.rotacerta.model.Empresa;
 import com.rotacerta.model.Pedido;
 import com.rotacerta.model.PessoaAutorizada;
 import com.rotacerta.model.StatusPedido;
@@ -24,6 +25,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
@@ -37,7 +39,7 @@ public class TelaUsuarioController {
     @FXML private HBox barraTopo;
     @FXML private VBox cardLista, cardDetalhes, boxCodigo, cardFormAut;
     @FXML private Label lblTituloTopo, lblNomeUsuario, lblDetTitulo, lblDetStatus, lblCodigo, lblDetInfo;
-    @FXML private Button btnSair, btnDisponivel, btnIndisponivel, btnSalvarAut, btnExcluirAut;
+    @FXML private Button btnEmpresas, btnSair, btnDisponivel, btnIndisponivel, btnSalvarAut, btnExcluirAut;
     @FXML private ListView<Pedido> listaPedidos;
     @FXML private TextField txtAutNome, txtAutRel, txtAutDoc, txtAutTel;
     @FXML private TableView<PessoaAutorizada> tabelaAutorizados;
@@ -66,6 +68,7 @@ public class TelaUsuarioController {
         EstiloUi.cartao(boxCodigo, Color.web("#EFF6FF"), Color.web("#EFF6FF"));
         EstiloUi.cartao(cardFormAut);
 
+        EstiloUi.botao(btnEmpresas, EstiloUi.AZUL);
         EstiloUi.botao(btnSair, EstiloUi.VERMELHO);
         EstiloUi.botao(btnDisponivel, EstiloUi.VERDE);
         EstiloUi.botao(btnIndisponivel, EstiloUi.LARANJA);
@@ -107,7 +110,7 @@ public class TelaUsuarioController {
 
     private void carregarDados() {
         if (clienteLogado == null) return;
-        lblNomeUsuario.setText(clienteLogado.getNome() + " - " + clienteLogado.getEndereco());
+        lblNomeUsuario.setText(clienteLogado.getNome() + " (" + clienteLogado.getId() + ") - " + clienteLogado.getEndereco());
 
         ArrayList<Pedido> ativos = new ArrayList<>();
         ArrayList<Pedido> historico = new ArrayList<>();
@@ -283,6 +286,50 @@ public class TelaUsuarioController {
     @FXML
     private void handleDetalhesHistorico() {
         EstiloUi.mostrarHistorico(tabelaHistorico.getSelectionModel().getSelectedItem(), true);
+    }
+
+    @FXML
+    private void handleMinhasEmpresas() {
+        if (clienteLogado == null) return;
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Minhas Empresas");
+        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+
+        Label lblMeuCodigo = new Label("Seu código de cliente: " + clienteLogado.getId());
+        ListView<Empresa> listaEmpresas = new ListView<>();
+        listaEmpresas.setPrefHeight(180);
+        listaEmpresas.getItems().setAll(sessao.getControleUsuario().listarEmpresasDoCliente(clienteLogado.getId()));
+
+        TextField campoCodigo = new TextField();
+        campoCodigo.setPromptText("Código da empresa (ex: EMP-1)");
+        HBox.setHgrow(campoCodigo, Priority.ALWAYS);
+
+        Button btnEntrarEmpresa = new Button("Entrar na Empresa");
+        btnEntrarEmpresa.setOnAction(evento -> {
+            try {
+                Empresa empresa = sessao.getControleUsuario().vincularClienteNaEmpresaPorCodigo(
+                        clienteLogado.getId(), campoCodigo.getText());
+                campoCodigo.clear();
+                listaEmpresas.getItems().setAll(sessao.getControleUsuario().listarEmpresasDoCliente(clienteLogado.getId()));
+                EstiloUi.alerta(Alert.AlertType.INFORMATION, "Empresa Vinculada",
+                        "Você entrou na base da empresa " + empresa.getNome() + " (" + empresa.getId() + ").");
+            } catch (Exception erro) {
+                EstiloUi.alerta(Alert.AlertType.WARNING, "Minhas Empresas", erro.getMessage());
+            }
+        });
+
+        VBox conteudo = new VBox(8,
+                lblMeuCodigo,
+                new Label("Empresas em que você está cadastrado:"),
+                listaEmpresas,
+                new Separator(),
+                new Label("Entrar em uma nova empresa pelo código:"),
+                new HBox(6, campoCodigo, btnEntrarEmpresa));
+        conteudo.setPadding(new Insets(12));
+        conteudo.setPrefWidth(460);
+        dialog.getDialogPane().setContent(conteudo);
+        dialog.showAndWait();
     }
 
     @FXML

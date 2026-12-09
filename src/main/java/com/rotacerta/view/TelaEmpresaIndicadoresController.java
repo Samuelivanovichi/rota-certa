@@ -59,7 +59,7 @@ public class TelaEmpresaIndicadoresController {
         lblTotal.setTextFill(EstiloUi.AZUL);
         lblTaxa.setTextFill(EstiloUi.VERDE);
         if (empresaLogada != null) {
-            lblNomeEmpresa.setText(empresaLogada.getNome() + " - " + empresaLogada.getEndereco());
+            lblNomeEmpresa.setText(empresaLogada.getNome() + " (" + empresaLogada.getId() + ") - " + empresaLogada.getEndereco());
         }
 
         colMotivo.setCellValueFactory(celula -> new SimpleStringProperty(celula.getValue().motivo));
@@ -83,7 +83,7 @@ public class TelaEmpresaIndicadoresController {
         IndicadoresResumo resumo = IndicadoresResumo.calcular(
                 sessao.getControlePedido().listarPorEmpresa(empresaLogada.getId()),
                 cbPeriodo.getValue(),
-                sessao.getControleUsuario().listarEntregadores());
+                sessao.getControleUsuario().listarEntregadoresDaEmpresa(empresaLogada.getId()));
 
         lblTotal.setText(String.valueOf(resumo.totalCadastrados));
         lblAndamento.setText(resumo.emAndamento + " em andamento");
@@ -96,7 +96,7 @@ public class TelaEmpresaIndicadoresController {
 
     @FXML
     private void handleGerenciarCadastros() {
-        ModalCadastrosView.abrir(sessao, () -> atualizar());
+        ModalCadastrosView.abrir(sessao, empresaLogada, () -> atualizar());
     }
 
     @FXML
